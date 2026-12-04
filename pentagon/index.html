@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pentagon Duel · dhvl1992</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<!-- Shared look + one installable app for everything (see /DESIGN.md) -->
+<link rel="stylesheet" href="/theme.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+  /* Board: the pentagon is the controls. You = blue (accent), bot = grey. */
+  .board{padding:var(--s1)}
+  #pg{display:block; width:100%; height:auto; max-height:60vh; margin:0 auto; touch-action:manipulation}
+  .node{cursor:pointer}
+  .node:focus{outline:none}
+  .node circle{fill:var(--surface); stroke:var(--line); stroke-width:2; transition:stroke .2s, stroke-width .2s}
+  .node:focus-visible circle{stroke:var(--accent); stroke-width:3}
+  .node .ic{color:var(--ink)}
+  .node text{font:600 13px var(--font); fill:var(--ink); text-anchor:middle; pointer-events:none}
+  .node.you circle{stroke:var(--accent); stroke-width:5}
+  .node.bot circle{stroke:var(--muted); stroke-width:5; stroke-dasharray:6 4}
+  .edge{stroke:var(--faint); stroke-width:1.5; fill:none; opacity:.7}
+  .edge.hot{stroke:var(--accent); stroke-width:4; opacity:1}
+  .mid{font:400 13px var(--font); fill:var(--muted); text-anchor:middle}
+
+  /* Result */
+  .vd{font-size:22px; font-weight:700; letter-spacing:-.02em; margin:0 0 6px}
+  .vd.w{color:var(--accent)}
+  .why{color:var(--muted); font-size:var(--fs-sm); margin:0 0 var(--s1)}
+  .quip{font-size:var(--fs-sm); margin:0}
+  .legend{display:flex; gap:var(--s2); font-size:var(--fs-xs); color:var(--muted); justify-content:center; padding-bottom:4px}
+  .legend i{display:inline-block; width:12px; height:12px; border-radius:50%; border:3px solid var(--accent); vertical-align:-2px; margin-right:4px}
+  .legend i.b{border-color:var(--muted); border-style:dashed}
+
+  /* Score: one grouped card, four cells */
+  .score{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:12px 0}
+  .score div{text-align:center}
+  .score div + div{border-left:1px solid var(--line)}
+  .score b{display:block; font-size:22px; font-weight:700}
+  .score span{font-size:var(--fs-xs); color:var(--muted)}
+
+  /* Grouped list rows (habits, brain) */
+  h2{font-size:22px; font-weight:700; letter-spacing:-.02em; margin:0 0 var(--s1)}
+  .list{padding:0; overflow:hidden}
+  .hrow{padding:12px var(--s2)}
+  .hrow + .hrow{border-top:1px solid var(--line)}
+  .hrow .k{font-size:var(--fs-sm); color:var(--muted)}
+  .meter{height:6px; border-radius:3px; background:var(--soft); margin-top:8px; overflow:hidden; position:relative}
+  .meter i{display:block; height:100%; background:var(--accent); width:0; transition:width .4s}
+  .meter u{position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--muted)}
+  .tbl{overflow-x:auto}
+  table{border-collapse:collapse; width:100%; font-size:var(--fs-xs)}
+  th,td{padding:6px 4px; text-align:right; border-bottom:1px solid var(--line); font-weight:400}
+  th{color:var(--muted)}
+  th:first-child,td:first-child{text-align:left}
+  tr.last td{font-weight:600}
+  details summary{cursor:pointer; font-weight:600; min-height:44px; display:flex; align-items:center; color:var(--accent)}
+  .foot{display:flex; justify-content:center; margin-top:var(--s1)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title">Pentagon Duel</h1>
+  <p class="sub">Each object beats the next two clockwise. The bot learns your habits. Stay unreadable.</p>
+
+  <div class="card board">
+    <svg id="pg" viewBox="0 0 400 400" role="group" aria-label="Pick your move">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+      <g id="edges"></g><g id="nodes"></g>
+      <text class="mid" x="200" y="205" id="mid">tap one</text>
+    </svg>
+    <div class="legend"><span><i></i>You</span><span><i class="b"></i>Bot</span></div>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <p class="vd" id="vd">Your move.</p>
+    <p class="why" id="why">The bot knows nothing about you yet. Every move teaches it something.</p>
+    <p class="quip" id="quip"></p>
+  </div>
+
+  <div class="card score">
+    <div><b id="sY">0</b><span>You</span></div>
+    <div><b id="sB">0</b><span>Bot</span></div>
+    <div><b id="sD">0</b><span>Draws</span></div>
+    <div><b id="sR">–</b><span>Bot read you</span></div>
+  </div>
+
+  <h2>Your habits</h2>
+  <p class="sub" style="margin-bottom:var(--s1)">Plain facts from your own moves. The grey tick shows what pure chance would give.</p>
+  <div class="card list" id="habits"></div>
+
+  <div class="card">
+    <details>
+      <summary>Open the bot's brain</summary>
+      <p class="why">What you played next (columns) after each move (rows). The bot bets on the biggest number in your last row.</p>
+      <div class="tbl"><table id="brain"></table></div>
+      <p class="why" style="margin-top:var(--s2)">It looks at your last two moves first, then your last one, then your overall favourite, whichever has enough data. Then it picks the move with the best expected score. Pure random play wins 40%, loses 40% and draws 20%.</p>
+    </details>
+  </div>
+
+  <div class="foot"><button class="btn" id="reset">New match</button></div>
+</div>
+
+<script>
+{
+const N = ["Black Hole", "Star", "Planet", "Telescope", "Hawking Radiation"];
+const SHORT = ["Black Hole", "Star", "Planet", "Telescope", "Hawking"];
+// How a beats b (each object beats the next two clockwise)
+const VERB = {"0-1":"swallows","0-2":"swallows","1-2":"scorches","1-3":"blinds","2-3":"blocks the view of","2-4":"shields against","3-4":"detects","3-0":"photographs","4-0":"evaporates","4-1":"outlives"};
+const beats = (a, b) => { const d = (b - a + 5) % 5; return d === 1 || d === 2; };
+const outcome = (a, b) => a === b ? 0 : beats(a, b) ? 1 : -1;
+const $ = (id) => document.getElementById(id);
+const pos = (i) => { const a = (-90 + i * 72) * Math.PI / 180; return [200 + 148 * Math.cos(a), 200 + 148 * Math.sin(a)]; };
+const pct = (x) => Math.round(x * 100) + "%";
+
+// ---------- 1. Draw the pentagon ----------
+const R = 40;
+let eh = "";
+for (let a = 0; a < 5; a++) for (const s of [1, 2]) {
+  const b = (a + s) % 5, [x1, y1] = pos(a), [x2, y2] = pos(b), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
+  eh += `<line class="edge" id="e${a}-${b}" x1="${x1 + dx / L * R}" y1="${y1 + dy / L * R}" x2="${x2 - dx / L * (R + 3)}" y2="${y2 - dy / L * (R + 3)}" marker-end="url(#ah)"/>`;
+}
+$("edges").innerHTML = eh;
+const ICON = [
+  '<circle r="12" fill="currentColor"/><ellipse rx="20" ry="5" fill="none" stroke="currentColor" stroke-width="2"/>',
+  '<path d="M0-14L4-5L14-4L6 3L9 13L0 8L-9 13L-6 3L-14-4L-4-5Z" fill="currentColor"/>',
+  '<circle r="10" fill="none" stroke="currentColor" stroke-width="3"/><ellipse rx="18" ry="5" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-20)"/>',
+  '<rect x="-16" y="-6" width="26" height="10" rx="2" fill="currentColor" transform="rotate(-25)"/><path d="M-2 4L-8 15M-2 4L4 15" stroke="currentColor" stroke-width="2.5"/>',
+  '<circle r="5" fill="currentColor"/><path d="M0-9V-16M0 9V16M-9 0H-16M9 0H16M6-6L11-11M-6 6L-11 11M6 6L11 11M-6-6L-11-11" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'
+];
+$("nodes").innerHTML = N.map((n, i) => { const [x, y] = pos(i);
+  return `<g class="node" id="n${i}" tabindex="0" role="button" aria-label="${n}" data-i="${i}" transform="translate(${x},${y})"><circle r="${R}"/><g class="ic" transform="translate(0,-7)">${ICON[i]}</g><text y="27">${SHORT[i]}</text></g>`; }).join("");
+
+// ---------- 2. Saved state: your moves (H) and results (O, from your side) ----------
+const KEY = "games.pentagon";
+let H = [], O = [], S = { y: 0, b: 0, d: 0, reads: 0, rounds: 0 };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.H)) { H = s.H; O = s.O || []; S = s.S; } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ H, O, S })); } catch (e) {} };
+
+// ---------- 3. The bot: guess your next move, then play the best answer ----------
+function counts(filter) { const c = [0, 0, 0, 0, 0]; let n = 0; for (let k = 0; k < H.length; k++) if (filter(k)) { c[H[k]]++; n++; } return { c, n }; }
+function guess(r, lead) {
+  const p = r.c.map((v) => (v + 0.3) / (r.n + 1.5)), s = p.reduce((a, b) => a + b);
+  for (let i = 0; i < 5; i++) p[i] /= s;
+  const g = p.indexOf(Math.max(...p));
+  return { p, g, text: `${lead}${N[g]} ${r.c[g]} of ${r.n} times.` };
+}
+function predict() {
+  const L = H.length;
+  if (L >= 3) { const a = H[L - 2], b = H[L - 1], r = counts((k) => k >= 2 && H[k - 2] === a && H[k - 1] === b);
+    if (r.n >= 2) return guess(r, `After you played ${N[a]} then ${N[b]}, you followed with `); }
+  if (L >= 2) { const b = H[L - 1], r = counts((k) => k >= 1 && H[k - 1] === b);
+    if (r.n >= 2) return guess(r, `After ${N[b]}, you went `); }
+  if (L >= 3) return guess(counts(() => true), "Your favourite so far is ");
+  return null;
+}
+function botMove(pr) {
+  if (!pr) return Math.floor(Math.random() * 5);
+  let best = -9, m = 0;
+  for (let b = 0; b < 5; b++) { let e = Math.random() * 0.01; for (let j = 0; j < 5; j++) e += pr.p[j] * outcome(b, j); if (e > best) { best = e; m = b; } }
+  return m;
+}
+const Q = {
+  win: ["Predictable. You have a pattern; I have a whiteboard.", "As my model foresaw.", "You are a Markov chain with feelings.", "I would explain, but you would need a doctorate."],
+  lose: ["Statistically insignificant.", "Fascinating. Recalibrating.", "A fluke within expected variance.", "I let you have that one. For science."],
+  draw: ["Great minds. Also, yours.", "We think alike. Concerning.", "Symmetry. How elegant."]
+};
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+// ---------- 4. One round ----------
+let busy = false;
+function clearMarks() {
+  document.querySelectorAll(".node").forEach((n) => n.classList.remove("you", "bot"));
+  document.querySelectorAll(".edge").forEach((e) => e.classList.remove("hot"));
+}
+function play(u) {
+  if (busy) return; busy = true;
+  const pr = predict(), b = botMove(pr), o = outcome(u, b);
+  S.rounds++; if (pr && pr.g === u) S.reads++;
+  if (o > 0) S.y++; else if (o < 0) S.b++; else S.d++;
+  H.push(u); O.push(o);
+  if (H.length > 500) { H = H.slice(-500); O = O.slice(-500); }
+
+  clearMarks();
+  $("n" + u).classList.add("you"); $("n" + b).classList.add("bot");
+  const vd = $("vd");
+  if (o === 0) { vd.textContent = `Draw. Both played ${N[u]}.`; vd.className = "vd"; }
+  else { const [w, l] = o > 0 ? [u, b] : [b, u]; $(`e${w}-${l}`).classList.add("hot");
+    vd.textContent = `${o > 0 ? "You win" : "Bot wins"}: ${N[w]} ${VERB[w + "-" + l]} ${N[l]}.`; vd.className = o > 0 ? "vd w" : "vd"; }
+  $("why").textContent = pr
+    ? `Bot's read: ${pr.text} So it guessed ${N[pr.g]} (${pct(pr.p[pr.g])} sure)${pr.g === u ? " and it was right." : ", but you surprised it."}`
+    : "The bot had too little data, so it picked at random.";
+  $("quip").textContent = "Bot: " + pick(o < 0 ? Q.win : o > 0 ? Q.lose : Q.draw);
+  $("mid").textContent = `round ${S.rounds + 1}`;
+  render(); save();
+  setTimeout(() => { busy = false; }, 250);
+}
+
+// ---------- 5. Your habits: facts only, compared with chance ----------
+// shift from one move to the next: 0 = same, 1-2 = clockwise, 3-4 = counter-clockwise
+function shiftsAfter(want) {
+  const r = { same: 0, cw: 0, ccw: 0, n: 0 };
+  for (let k = 1; k < H.length; k++) if (O[k - 1] === want) {
+    const d = (H[k] - H[k - 1] + 5) % 5; r.n++;
+    if (d === 0) r.same++; else if (d <= 2) r.cw++; else r.ccw++;
+  }
+  return r;
+}
+function shiftLine(label, r) {
+  if (r.n < 4) return { k: label, v: `Need a few more (${r.n} so far)`, x: null };
+  const opts = [["repeat the same move", r.same / r.n, 0.2], ["move clockwise", r.cw / r.n, 0.4], ["move counter-clockwise", r.ccw / r.n, 0.4]];
+  opts.sort((a, b) => (b[1] - b[2]) - (a[1] - a[2])); // the one furthest above chance
+  const [what, x, base] = opts[0];
+  return { k: label, v: `You ${what} ${pct(x)} of the time (chance: ${pct(base)})`, x, base };
+}
+function habits() {
+  const rows = [];
+  if (H.length >= 5) {
+    const c = [0, 0, 0, 0, 0]; H.forEach((m) => c[m]++);
+    const f = c.indexOf(Math.max(...c));
+    rows.push({ k: "Favourite object", v: `${N[f]}: ${pct(c[f] / H.length)} of your moves (chance: 20%)`, x: c[f] / H.length, base: 0.2 });
+  } else rows.push({ k: "Favourite object", v: `Need a few more (${H.length} so far)`, x: null });
+  rows.push(shiftLine("After you win", shiftsAfter(1)));
+  rows.push(shiftLine("After you lose", shiftsAfter(-1)));
+  rows.push(shiftLine("After a draw", shiftsAfter(0)));
+  if (H.length >= 8) {
+    const pair = {}; for (let k = 1; k < H.length; k++) { const key = H[k - 1] + "-" + H[k]; pair[key] = (pair[key] || 0) + 1; }
+    const [top, n] = Object.entries(pair).sort((a, b) => b[1] - a[1])[0], [a, b] = top.split("-").map(Number);
+    rows.push({ k: "Your most common pair", v: `${N[a]} → ${N[b]}, ${n} times in ${H.length - 1} pairs (chance: 4%)`, x: n / (H.length - 1), base: 0.04 });
+  }
+  $("habits").innerHTML = rows.map((r) => `<div class="hrow"><div class="k">${r.k}</div><div>${r.v}</div>${r.x == null ? "" :
+    `<div class="meter"><i style="width:${Math.min(100, r.x * 100)}%"></i><u style="left:${r.base * 100}%"></u></div>`}</div>`).join("");
+}
+
+// ---------- 6. Draw scores, habits and the brain table ----------
+function render() {
+  $("sY").textContent = S.y; $("sB").textContent = S.b; $("sD").textContent = S.d;
+  $("sR").textContent = S.rounds >= 5 ? pct(S.reads / S.rounds) : "–";
+  habits();
+  const t = Array.from({ length: 5 }, () => [0, 0, 0, 0, 0]);
+  for (let k = 1; k < H.length; k++) t[H[k - 1]][H[k]]++;
+  const last = H[H.length - 1];
+  $("brain").innerHTML = "<tr><th>After ↓ next →</th>" + SHORT.map((s) => `<th>${s}</th>`).join("") + "</tr>" +
+    t.map((r, i) => `<tr${i === last ? ' class="last"' : ""}><td>${SHORT[i]}${i === last ? " (last)" : ""}</td>${r.map((v) => `<td>${v}</td>`).join("")}</tr>`).join("");
+}
+
+// ---------- 7. Input ----------
+$("nodes").addEventListener("click", (e) => { const g = e.target.closest(".node"); if (g) play(+g.dataset.i); });
+$("nodes").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { const g = e.target.closest(".node"); if (g) { e.preventDefault(); play(+g.dataset.i); } } });
+document.addEventListener("keydown", (e) => { if (e.target.closest("input,textarea")) return; const k = +e.key; if (k >= 1 && k <= 5) play(k - 1); });
+$("reset").addEventListener("click", () => {
+  H = []; O = []; S = { y: 0, b: 0, d: 0, reads: 0, rounds: 0 }; save(); render(); clearMarks();
+  $("vd").textContent = "Your move."; $("vd").className = "vd";
+  $("why").textContent = "New match. The bot has forgotten everything."; $("quip").textContent = ""; $("mid").textContent = "tap one";
+});
+render(); if (S.rounds) $("mid").textContent = `round ${S.rounds + 1}`;
+}
+</script>
+<!-- Shared top bar (logo → home, account menu). Keep this as the last line of <body>. -->
+<script src="/topbar.js"></script>
+</body>
+</html>
