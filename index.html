@@ -12,22 +12,19 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/icon-192.png">
 <style>
-  /* Grouped list of games: one row per game */
-  .list{padding:0; overflow:hidden}
-  .row{display:flex; align-items:center; gap:var(--s2); padding:12px var(--s2); text-decoration:none; color:var(--ink); min-height:72px}
-  .row + .row{border-top:1px solid var(--line)}
-  .row:active{background:var(--soft)}
-  .row svg{width:48px; height:48px; flex:none}
-  .row .t{font-weight:600}
-  .row .d{font-size:var(--fs-sm); color:var(--muted)}
-  .row .go{margin-left:auto; color:var(--faint); font-size:22px}
+  /* Same chooser cards as Investing (sipcalc/index.html) */
+  .pick{display:flex; align-items:center; gap:var(--s2); text-decoration:none; color:var(--ink)}
+  .pick svg{width:48px; height:48px; flex:none}
+  .pick b{display:block; font-weight:600}
+  .pick span{color:var(--muted); font-size:var(--fs-sm)}
+  .pick:active{transform:scale(.98)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1 class="title">Game Time</h1>
   <p class="sub">Short, calm games. No levels, no game over.</p>
-  <div class="card list" id="list"></div>
+  <div id="list"></div>
 </div>
 
 <script>
@@ -42,7 +39,7 @@
   ];
   const tile = (svg) => `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="${S}"/>${svg}</svg>`;
   document.getElementById("list").innerHTML = GAMES.map((g) =>
-    `<a class="row" href="${g.url}">${tile(g.icon)}<div><div class="t">${g.name}</div><div class="d">${g.desc}</div></div><span class="go">›</span></a>`
+    `<a class="card pick" href="${g.url}">${tile(g.icon)}<div><b>${g.name}</b><span>${g.desc}</span></div></a>`
   ).join("");
 }
 </script>
