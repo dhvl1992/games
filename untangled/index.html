@@ -14,7 +14,7 @@
 <style>
   /* Level switch */
   .seg{margin-bottom:var(--s2)}
-  .seg button{min-height:36px}
+  .seg button{min-height:36px; padding:0 2px; white-space:nowrap}
 
   /* Score: one grouped card, four cells (same as Pentagon Duel) */
   .score{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:12px 0}
@@ -33,6 +33,10 @@
   .vd{font-size:22px; font-weight:700; letter-spacing:-.02em; margin:0 0 6px}
   .vd.w{color:var(--accent)}
   .why{color:var(--muted); font-size:var(--fs-sm); margin:0}
+  .more{display:flex; gap:var(--s1); align-items:center; margin-bottom:var(--s2)}
+  .more label{font-size:var(--fs-sm); color:var(--muted); flex:none}
+  .more .input{flex:1; font-size:var(--fs)}
+  .more .btn{flex:none}
   .acts{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s1); margin-bottom:var(--s3)}
   .acts .btn{padding:0 8px}
 </style>
@@ -43,6 +47,11 @@
   <p class="sub">Drag the dots until no lines cross. Red lines cross, blue lines are free.</p>
 
   <div class="seg" id="lv" role="group" aria-label="Level"></div>
+  <form class="more" id="more" novalidate hidden>
+    <label for="cn">How many dots?</label>
+    <input class="input" id="cn" type="number" inputmode="numeric" min="30" max="80" step="1" value="36">
+    <button class="btn btn-primary" type="submit">Start</button>
+  </form>
 
   <div class="card score">
     <div><b id="cc">0</b><span>Crossings</span></div>
@@ -69,13 +78,16 @@
 {
 const $ = (id) => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
-const LV = [{ n: "Calm", l: 5 }, { n: "Flow", l: 6 }, { n: "Focus", l: 7 }, { n: "Deep", l: 8 }]; // l lines → l(l-1)/2 dots
+const LV = [{ n: "Calm", l: 5 }, { n: "Flow", l: 6 }, { n: "Focus", l: 7 }, { n: "Deep", l: 8 }, { n: "More", l: 0 }]; // l lines → l(l-1)/2 dots; More = you pick
+const MIN = 30, MAX = 80;
 
 // ---------- 1. Saved state: level + best time per level ----------
 const KEY = "games.untangle";
-let lvl = 2, best = {};
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { if (s.lvl >= 0 && s.lvl < 4) lvl = s.lvl; best = s.best || {}; } } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ lvl, best })); } catch (e) {} };
+let lvl = 2, best = {}, cn = 36;   // cn = your own dot count for "More"
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { if (s.lvl >= 0 && s.lvl < LV.length) lvl = s.lvl; best = s.best || {}; if (s.cn >= MIN && s.cn <= MAX) cn = s.cn; } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ lvl, best, cn })); } catch (e) {} };
+const bk = () => lvl === 4 ? "c" + cn : lvl;                     // best-time key: each custom size has its own best
+const lname = () => lvl === 4 ? cn + "-dot" : LV[lvl].n;
 
 // ---------- 2. Game state ----------
 let N = [], E = [], adj = [], cross = new Set(), cc = 0, startCC = 1;
@@ -87,6 +99,7 @@ let W = 0, H = 0, C = {};
 // Draw random straight lines. Every meeting point is a dot; neighbours along a line are joined.
 // That picture has no crossings, so every puzzle can be solved. Then scramble the dots on a circle.
 function build() {
+  if (lvl === 4) return buildMore(cn);
   const L = LV[lvl].l, lines = [];
   for (let i = 0; i < L; i++) { const a = Math.random() * Math.PI; lines.push({ px: .2 + .6 * Math.random(), py: .2 + .6 * Math.random(), dx: Math.cos(a), dy: Math.sin(a) }); }
   const on = lines.map(() => []); let n = 0;
@@ -100,6 +113,32 @@ function build() {
   }
   E = [];
   on.forEach((a) => { a.sort((p, q) => p[0] - q[0]); for (let k = 1; k < a.length; k++) E.push([a[k - 1][1], a[k][1]]); });
+  start(n);
+}
+// "More": any number of dots. Spread random points, join the shortest pairs that don't cross
+// (so it is solvable), then remove random lines until each dot has about 4 (like the line puzzles).
+function buildMore(n) {
+  const P = [], md = .6 / Math.sqrt(n); let tries = 0;
+  while (P.length < n) {
+    const p = { x: .05 + .9 * Math.random(), y: .05 + .9 * Math.random() };
+    if (tries++ > 5000 || P.every((q) => (q.x - p.x) ** 2 + (q.y - p.y) ** 2 > md * md)) P.push(p);
+  }
+  const pairs = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([i, j, (P[i].x - P[j].x) ** 2 + (P[i].y - P[j].y) ** 2]);
+  pairs.sort((a, b) => a[2] - b[2]);
+  E = [];
+  for (const [a, b] of pairs) if (E.every(([c, d]) => a === c || a === d || b === c || b === d || !hit(P[a], P[b], P[c], P[d]))) E.push([a, b]);
+  const deg = Array(n).fill(0); E.forEach(([a, b]) => { deg[a]++; deg[b]++; });
+  const target = Math.round(2.1 * n);
+  for (let i = E.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [E[i], E[j]] = [E[j], E[i]]; }
+  let left = E.length;
+  E = E.filter(([a, b]) => {
+    if (left <= target || deg[a] <= 2 || deg[b] <= 2) return true;
+    deg[a]--; deg[b]--; left--; return false;
+  });
+  start(n);
+}
+function start(n) {
   adj = Array.from({ length: n }, () => []); E.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
   N = Array.from({ length: n }, () => ({ x: .5, y: .5, dx: .5, dy: .5 }));  // x,y = real place; dx,dy = drawn place (glides)
   scramble();
@@ -139,12 +178,20 @@ const fmt = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60)
 function ui() {
   $("cc").textContent = cc; $("cc").classList.toggle("ok", cc === 0);
   $("mv").textContent = moves;
-  $("bs").textContent = best[lvl] ? fmt(best[lvl].t) : "–";
+  $("bs").textContent = best[bk()] ? fmt(best[bk()].t) : "–";
+  $("more").hidden = lvl !== 4;
   $("undo").disabled = !undo.length || done;
   document.querySelectorAll("#lv button").forEach((b, i) => b.classList.toggle("on", i === lvl));
 }
-$("lv").innerHTML = LV.map((l, i) => `<button data-i="${i}">${l.n} · ${l.l * (l.l - 1) / 2}</button>`).join("");
+$("lv").innerHTML = LV.map((l, i) => `<button type="button" data-i="${i}">${l.l ? l.n + " " + l.l * (l.l - 1) / 2 : l.n + " +"}</button>`).join("");
 $("lv").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; lvl = +b.dataset.i; save(); build(); });
+$("cn").value = cn;
+$("more").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = Math.round(+$("cn").value);
+  cn = Math.min(MAX, Math.max(MIN, isFinite(v) && v ? v : 36)); $("cn").value = cn;
+  save(); build(); $("cn").blur();
+});
 
 // ---------- 6. Board size + theme colours (follow the phone's light/dark) ----------
 const pad = () => Math.min(W, H) * .07;
@@ -161,7 +208,8 @@ function size() {
 }
 const ro = new ResizeObserver(size); ro.observe(cv);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", colors);
-const rad = () => Math.max(7, Math.min(11, Math.min(W, H) / 46));
+// dot size: smaller when many dots share the circle, so they don't overlap
+const rad = () => Math.max(5, Math.min(11, Math.min(W, H) / 46, Math.min(W, H) * .86 * Math.PI / Math.max(1, N.length) * .32));
 
 // ---------- 7. Dragging ----------
 function pick(px, py, touch) {
@@ -199,11 +247,11 @@ cv.addEventListener("pointerleave", () => { hover = -1; });
 // ---------- 8. Win, undo, hint ----------
 function win() {
   done = true; tEnd = winT = performance.now();
-  const t = tEnd - t0, b = best[lvl], nb = !b || t < b.t;
-  if (nb) { best[lvl] = { t, m: moves }; save(); }
+  const t = tEnd - t0, b = best[bk()], nb = !b || t < b.t;
+  if (nb) { best[bk()] = { t, m: moves }; save(); }
   $("vd").textContent = `Untangled in ${fmt(t)}.`; $("vd").className = "vd w";
   $("why").textContent = `${moves} moves, ${hints} hint${hints === 1 ? "" : "s"}. ` +
-    (nb ? (b ? `New best for ${LV[lvl].n}.` : `First ${LV[lvl].n} puzzle done.`) : `Best is still ${fmt(b.t)}.`) + " Tap New for the next one.";
+    (nb ? (b ? `New best for ${lname()}.` : `First ${lname()} puzzle done.`) : `Best is still ${fmt(b.t)}.`) + " Tap New for the next one.";
   ui();
 }
 function doUndo() {
