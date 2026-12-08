@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bagh-Chal · dhvl1992</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<!-- Shared look + one installable app for everything (see /DESIGN.md) -->
+<link rel="stylesheet" href="/theme.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+/* Base colours come from /theme.css; these repeat them so the board never flashes unstyled, plus tiger + goat colours */
+:root{color-scheme:light dark;--bg:#f2f2f7;--surface:#fff;--soft:rgba(118,118,128,.12);--ink:#1c1c1e;--muted:#6e6e73;--line:rgba(60,60,67,.14);
+  --accent:#007aff;--warn:#d70015;--good:#248a3d;--board:#fff;--grid:rgba(60,60,67,.35);
+  --tiger:#ff9500;--tiger-d:#c96a00;--stripe:#2b1a05;--goat:#fbfbfd;--goat-d:#9a9aa1;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--surface:#1c1c1e;--soft:rgba(118,118,128,.24);--ink:#f2f2f7;--muted:#98989f;--line:rgba(84,84,88,.55);
+  --accent:#0a84ff;--warn:#ff453a;--good:#30d158;--board:#1c1c1e;--grid:rgba(235,235,245,.28);
+  --tiger:#ff9f0a;--tiger-d:#b86e00;--goat:#ececf0;--goat-d:#7c7c84}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg)}
+body{color:var(--ink);font:400 15px/1.4 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{height:calc(100dvh - var(--topbar-h,0px));display:flex;flex-direction:column;gap:8px;max-width:820px;margin:0 auto;
+  padding:10px 12px max(10px,env(safe-area-inset-bottom))}
+.glass{background:color-mix(in srgb,var(--surface) 70%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);border-radius:12px}
+.head{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.ttl{font-size:20px;font-weight:700;letter-spacing:-.02em;margin-right:auto}
+.ttl span{color:var(--tiger);font-weight:600}
+.seg{display:flex;padding:2px;gap:2px}
+.seg button{min-height:30px;border:0;background:none;border-radius:9px;cursor:pointer;font-size:12px;font-weight:500;padding:0 10px;white-space:nowrap}
+.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+.seg[hidden]{display:none}
+.ib{width:32px;height:32px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px;display:grid;place-items:center;padding:0}
+.info{display:flex;align-items:center;gap:12px;padding:6px 12px;min-height:42px}
+.cnt{display:flex;align-items:center;gap:5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cnt svg{width:20px;height:20px}
+.pips{display:flex;gap:3px}
+.pips i{width:8px;height:8px;border-radius:50%;background:var(--soft);border:1px solid var(--line)}
+.pips i.on{background:var(--warn);border-color:var(--warn)}
+.st{margin-left:auto;font-size:13px;color:var(--muted);text-align:right}
+.st.win{color:var(--accent);font-weight:700;font-size:15px}
+.st.lose{color:var(--warn);font-weight:700;font-size:15px}
+.rules{position:fixed;z-index:5;left:50%;top:calc(var(--topbar-h,0px) + 60px);transform:translateX(-50%);width:min(92vw,420px);padding:14px 16px;font-size:14px;
+  background:color-mix(in srgb,var(--surface) 92%,transparent)}
+.rules[hidden]{display:none}
+.rules h2{font-size:17px;margin:0 0 6px}
+.rules ul{margin:0;padding-left:18px}.rules li{margin:3px 0}
+.rules p{margin:8px 0 0;color:var(--muted);font-size:13px}
+</style>
+<div class="app">
+  <div class="head">
+    <div class="ttl">Bagh-Chal <span>tigers &amp; goats</span></div>
+    <div class="seg glass" id="mode" role="group" aria-label="You play">
+      <button data-m="G">Goats</button><button data-m="T">Tigers</button><button data-m="2">2 players</button>
+    </div>
+    <div class="seg glass" id="lvl" role="group" aria-label="Computer level">
+      <button data-l="0">Easy</button><button data-l="1">Medium</button><button data-l="2">Hard</button>
+    </div>
+    <button class="ib glass" id="help" aria-label="How to play">?</button>
+  </div>
+
+  <div class="info glass">
+    <div class="cnt" title="Goats still to place"><svg viewBox="-40 -40 80 80"><use href="#goat"/></svg><span id="hand">20</span></div>
+    <div class="cnt" title="Goats captured (5 = tigers win)"><svg viewBox="-40 -40 80 80"><use href="#tiger"/></svg><div class="pips" id="pips"></div></div>
+    <div class="st" id="st" aria-live="polite"></div>
+  </div>
+
+  <div class="rules glass" id="rules" hidden>
+    <h2>How to play</h2>
+    <ul>
+      <li>4 tigers start on the corners. Goats move first.</li>
+      <li>Goats: place one goat per turn (20 in all). After all are placed, slide a goat to a next point.</li>
+      <li>Tigers: slide to a next point, or jump over one goat in a straight line to an empty point to capture it.</li>
+      <li>Pieces move only along the lines. Diagonals exist only where drawn.</li>
+      <li>Tigers win by capturing 5 goats. Goats win when no tiger can move.</li>
+    </ul>
+    <p>Tap a piece, then tap a dot. Same position 3 times = draw. Tap anywhere to close.</p>
+  </div>
+
+<style>
+.boardwrap{flex:1;min-height:0;display:grid;place-items:center}
+#bd{width:100%;height:100%;max-width:100%;max-height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.frame{fill:var(--board);stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:2}
+.gl{stroke:var(--grid);stroke-width:3;stroke-linecap:round}
+.pt{fill:var(--grid)}
+.hit{fill:transparent;cursor:pointer}
+.tg{fill:var(--accent);opacity:.85;pointer-events:none;animation:fade .2s}
+.tg.cap{fill:none;stroke:var(--warn);stroke-width:5;stroke-dasharray:8 7;opacity:1}
+.selr{fill:none;stroke:var(--accent);stroke-width:5;pointer-events:none}
+.lastl{stroke:var(--accent);stroke-width:5;opacity:.25;stroke-linecap:round;pointer-events:none}
+.lastx{fill:var(--warn);opacity:.25;pointer-events:none}
+.pc{transition:transform .32s cubic-bezier(.3,.7,.3,1),opacity .35s;pointer-events:none}
+.pc>use{animation:pop .28s cubic-bezier(.3,1.5,.5,1)}
+.pc.gone{opacity:0}
+.pc.stuck use{opacity:.55}
+@keyframes pop{from{transform:scale(.2)}to{transform:scale(1)}}
+@keyframes fade{from{opacity:0}}
+.bar{display:flex;gap:6px;justify-content:center}
+.gbtn{min-height:36px;padding:0 14px;border-radius:11px;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.gbtn.pri{background:var(--accent);color:#fff;border-color:transparent}
+.gbtn:disabled{opacity:.35;cursor:default}
+.gbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+  <div class="boardwrap">
+    <svg id="bd" viewBox="0 0 600 600" aria-label="Bagh-Chal board">
+      <defs>
+        <g id="tiger">
+          <circle r="35" fill="var(--tiger)" stroke="var(--tiger-d)" stroke-width="3"/>
+          <path d="M-24-24 l7 10 M24-24 l-7 10" stroke="var(--tiger-d)" stroke-width="7" stroke-linecap="round"/>
+          <g fill="none" stroke="var(--stripe)" stroke-width="4.5" stroke-linecap="round">
+            <path d="M-33-6 q9 3 13 0 M-34 7 q10 2 14-2 M33-6 q-9 3-13 0 M34 7 q-10 2-14-2 M-7-31 q3 8 0 13 M7-31 q-3 8 0 13 M0-34 v8"/>
+          </g>
+          <circle cx="-11" cy="-5" r="4.5" fill="var(--stripe)"/><circle cx="11" cy="-5" r="4.5" fill="var(--stripe)"/>
+          <path d="M-7 8 h14 l-7 7z" fill="var(--stripe)"/>
+          <path d="M-9 20 q9 6 18 0" fill="none" stroke="var(--stripe)" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g id="goat">
+          <path d="M-20-22 q-10-20 6-30 q-6 14 4 24 M20-22 q10-20-6-30 q6 14-4 24" fill="var(--goat-d)"/>
+          <circle r="31" fill="var(--goat)" stroke="var(--goat-d)" stroke-width="3"/>
+          <ellipse cx="-31" cy="-6" rx="10" ry="5" fill="var(--goat-d)" transform="rotate(-20 -31 -6)"/>
+          <ellipse cx="31" cy="-6" rx="10" ry="5" fill="var(--goat-d)" transform="rotate(20 31 -6)"/>
+          <circle cx="-10" cy="-4" r="4" fill="#2c2c2e"/><circle cx="10" cy="-4" r="4" fill="#2c2c2e"/>
+          <ellipse cx="0" cy="14" rx="9" ry="6" fill="#f4c7c3"/>
+        </g>
+      </defs>
+      <rect class="frame" x="8" y="8" width="584" height="584" rx="30"/>
+      <g id="grid"></g>
+      <g id="marks"></g>
+      <g id="pcs"></g>
+      <g id="hits"></g>
+    </svg>
+  </div>
+
+  <div class="bar">
+    <button class="gbtn glass" id="undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+    <button class="gbtn glass pri" id="new"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>New game</button>
+  </div>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const X = (i) => 60 + 120 * (i % 5), Y = (i) => 60 + 120 * Math.floor(i / 5);
+
+// ---------- 1. Board graph: which points connect, and which jumps exist ----------
+// Orthogonal lines everywhere; diagonals only from points where row+col is even.
+const ADJ = [], JMP = [];
+for (let i = 0; i < 25; i++) {
+  const r = Math.floor(i / 5), c = i % 5; ADJ[i] = []; JMP[i] = [];
+  for (const [dr, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    if (dr && dc && (r + c) % 2) continue;
+    const r1 = r + dr, c1 = c + dc, r2 = r + 2 * dr, c2 = c + 2 * dc;
+    if (r1 < 0 || r1 > 4 || c1 < 0 || c1 > 4) continue;
+    ADJ[i].push(r1 * 5 + c1);
+    if (r2 >= 0 && r2 <= 4 && c2 >= 0 && c2 <= 4) JMP[i].push([r1 * 5 + c1, r2 * 5 + c2]);
+  }
+}
+
+// ---------- 2. Rules. State: b[25] (0 empty, 1 tiger, 2 goat), hand, cap, turn (2 goats, 1 tigers) ----------
+const T = 1, G = 2;
+const fresh = () => { const b = new Int8Array(25); b[0] = b[4] = b[20] = b[24] = T; return { b, hand: 20, cap: 0, turn: G }; };
+function moves(s) {
+  const out = [], b = s.b;
+  if (s.turn === G) {
+    if (s.hand > 0) { for (let i = 0; i < 25; i++) if (!b[i]) out.push({ f: -1, t: i, x: -1 }); }
+    else for (let i = 0; i < 25; i++) if (b[i] === G) for (const j of ADJ[i]) if (!b[j]) out.push({ f: i, t: j, x: -1 });
+  } else {
+    for (let i = 0; i < 25; i++) if (b[i] === T) {
+      for (const [o, j] of JMP[i]) if (b[o] === G && !b[j]) out.push({ f: i, t: j, x: o });
+      for (const j of ADJ[i]) if (!b[j]) out.push({ f: i, t: j, x: -1 });
+    }
+  }
+  return out;
+}
+function apply(s, m) {
+  const b = s.b.slice();
+  if (m.f < 0) b[m.t] = G; else { b[m.t] = b[m.f]; b[m.f] = 0; }
+  if (m.x >= 0) b[m.x] = 0;
+  return { b, hand: s.hand - (m.f < 0 ? 1 : 0), cap: s.cap + (m.x >= 0 ? 1 : 0), turn: s.turn === G ? T : G };
+}
+const key = (s) => s.b.join("") + s.turn;
+
+// ---------- 3. Computer player: negamax + alpha-beta, deepening until time runs out ----------
+const WIN = 100000, ABORT = {};
+function evalTiger(s) {           // score from the tigers' side
+  const b = s.b; let mob = 0, trapped = 0, threats = 0;
+  for (let i = 0; i < 25; i++) if (b[i] === T) {
+    let m = 0;
+    for (const j of ADJ[i]) if (!b[j]) m++;
+    for (const [o, j] of JMP[i]) if (b[o] === G && !b[j]) { m++; threats++; }
+    mob += m; if (!m) trapped++;
+  }
+  return s.cap * 130 + mob * 4 + threats * (s.turn === T ? 45 : 18) - trapped * 50;
+}
+let deadline = 0, nodes = 0, canStop = false;
+function neg(s, d, a, bt, ply) {
+  if (canStop && (++nodes & 1023) === 0 && performance.now() > deadline) throw ABORT;
+  if (s.cap >= 5) return -(WIN - ply);          // goats to move after the 5th capture: goats lost
+  const ms = moves(s);
+  if (!ms.length) return -(WIN - ply);          // side to move is stuck: it lost
+  if (d <= 0) return s.turn === T ? evalTiger(s) : -evalTiger(s);
+  let best = -Infinity;
+  for (const m of ms) {                         // captures come first from moves() for tigers
+    const v = -neg(apply(s, m), d - 1, -bt, -a, ply + 1);
+    if (v > best) best = v; if (v > a) a = v; if (a >= bt) break;
+  }
+  return best;
+}
+const LEVELS = [{ d: 2, ms: 150, margin: 70 }, { d: 5, ms: 450, margin: 12 }, { d: 14, ms: 1300, margin: 0 }];
+function think(s, lv) {
+  const cfg = LEVELS[lv]; let root = moves(s), pick = root;
+  deadline = performance.now() + cfg.ms; nodes = 0;
+  for (let d = 1; d <= cfg.d; d++) {
+    canStop = d > 1;                            // depth 1 always finishes, so there is always a move
+    try {
+      let a = -Infinity; const res = [];
+      for (const m of root) {
+        const v = -neg(apply(s, m), d - 1, -Infinity, -(a - cfg.margin - 1), 1);
+        res.push({ m, v }); if (v > a) a = v;
+      }
+      res.sort((p, q) => q.v - p.v);
+      root = res.map((r) => r.m);
+      pick = res.filter((r) => r.v >= res[0].v - cfg.margin).map((r) => r.m);
+      if (Math.abs(res[0].v) > WIN - 100) break; // a forced win or loss is found
+    } catch (e) { if (e !== ABORT) throw e; break; }
+  }
+  return pick[Math.floor(Math.random() * pick.length)];
+}
+
+// ---------- 4. Game flow ----------
+let mode = "G", lvl = 1;
+try { const p = JSON.parse(localStorage.getItem("games.baghchal")); if (p) { if ("GT2".includes(p.mode)) mode = p.mode; if (p.lvl >= 0 && p.lvl < 3) lvl = p.lvl; } } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem("games.baghchal", JSON.stringify({ mode, lvl })); } catch (e) {} };
+let S, ids, nextId, hist, sel, last, over, busy, aiTimer;
+const human = (s) => mode === "2" || (mode === "G" ? s.turn === G : s.turn === T);
+function newGame() {
+  clearTimeout(aiTimer);
+  S = fresh(); ids = Array(25).fill(-1); [0, 4, 20, 24].forEach((p, k) => ids[p] = k); nextId = 4;
+  hist = []; sel = -1; last = null; over = null; busy = false;
+  render(); maybeAI();
+}
+function play(m) {
+  hist.push({ S, ids: ids.slice(), nextId, last });
+  if (m.f < 0) ids[m.t] = nextId++; else { ids[m.t] = ids[m.f]; ids[m.f] = -1; }
+  if (m.x >= 0) ids[m.x] = -1;
+  S = apply(S, m); last = m; sel = -1;
+  over = result();
+  render(); maybeAI();
+}
+function result() {
+  if (S.cap >= 5) return "T";
+  if (!moves(S).length) return S.turn === T ? "G" : "T";
+  if (S.hand === 0) { const k = key(S); let n = 1; for (const h of hist) if (h.S.hand === 0 && key(h.S) === k) n++; if (n >= 3) return "D"; }
+  return null;
+}
+function maybeAI() {
+  if (over || human(S)) return;
+  busy = true; render();
+  aiTimer = setTimeout(() => { const m = think(S, lvl); busy = false; play(m); }, 380);
+}
+function undo() {
+  if (busy || !hist.length) return;
+  do { const h = hist.pop(); S = h.S; ids = h.ids; nextId = h.nextId; last = h.last; } while (hist.length && !human(S));
+  if (!human(S)) { newGame(); return; }        // only the computer's first move was left
+  sel = -1; over = null; render();
+}
+function tap(i) {
+  if (over || busy || !human(S)) return;
+  const ms = moves(S);
+  if (S.turn === G && S.hand > 0) { const m = ms.find((m) => m.t === i); if (m) play(m); return; }
+  if (sel >= 0) { const m = ms.find((m) => m.f === sel && m.t === i); if (m) { play(m); return; } }
+  sel = ms.some((m) => m.f === i) && sel !== i ? i : -1;
+  render();
+}
+
+// ---------- 5. Drawing ----------
+(function drawGrid() {
+  const L = (a, b) => `<line class="gl" x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}"/>`;
+  let h = "";
+  for (let k = 0; k < 5; k++) h += L(k * 5, k * 5 + 4) + L(k, 20 + k);
+  h += L(0, 24) + L(4, 20) + L(2, 10) + L(10, 22) + L(22, 14) + L(14, 2);
+  for (let i = 0; i < 25; i++) h += `<circle class="pt" cx="${X(i)}" cy="${Y(i)}" r="7"/>`;
+  $("grid").innerHTML = h;
+  $("hits").innerHTML = Array.from({ length: 25 }, (_, i) => `<circle class="hit" data-i="${i}" cx="${X(i)}" cy="${Y(i)}" r="56"/>`).join("");
+})();
+$("hits").addEventListener("click", (e) => { const c = e.target.closest("[data-i]"); if (c) tap(+c.dataset.i); });
+const pcs = new Map();
+function render() {
+  // pieces (keyed so moves slide and placements pop in)
+  const seen = new Set(), stuck = new Set();
+  if (S.turn === T || over === "G") for (let i = 0; i < 25; i++) if (S.b[i] === T && !ADJ[i].some((j) => !S.b[j]) && !JMP[i].some(([o, j]) => S.b[o] === G && !S.b[j])) stuck.add(i);
+  ids.forEach((id, i) => {
+    if (id < 0) return; seen.add(id);
+    let g = pcs.get(id);
+    if (!g) { g = document.createElementNS(NS, "g"); g.setAttribute("class", "pc"); g.innerHTML = `<use href="#${id < 4 ? "tiger" : "goat"}"/>`; $("pcs").appendChild(g); pcs.set(id, g); }
+    g.style.transform = `translate(${X(i)}px,${Y(i)}px)`;
+    g.classList.toggle("stuck", stuck.has(i));
+  });
+  for (const [id, g] of pcs) if (!seen.has(id)) { g.classList.add("gone"); pcs.delete(id); setTimeout(() => g.remove(), 400); }
+  // marks: last move, selection, legal targets
+  let mk = "";
+  if (last) {
+    if (last.f >= 0) mk += `<line class="lastl" x1="${X(last.f)}" y1="${Y(last.f)}" x2="${X(last.t)}" y2="${Y(last.t)}"/>`;
+    if (last.x >= 0) mk += `<circle class="lastx" cx="${X(last.x)}" cy="${Y(last.x)}" r="20"/>`;
+  }
+  if (!over && !busy && human(S)) {
+    const ms = moves(S);
+    if (sel >= 0) {
+      mk += `<circle class="selr" cx="${X(sel)}" cy="${Y(sel)}" r="44"/>`;
+      for (const m of ms) if (m.f === sel) mk += m.x >= 0 ? `<circle class="tg cap" cx="${X(m.t)}" cy="${Y(m.t)}" r="22"/>` : `<circle class="tg" cx="${X(m.t)}" cy="${Y(m.t)}" r="11"/>`;
+    } else if (S.turn === G && S.hand > 0) for (const m of ms) mk += `<circle class="tg" cx="${X(m.t)}" cy="${Y(m.t)}" r="8" opacity=".35"/>`;
+  }
+  $("marks").innerHTML = mk;
+  // info row
+  $("hand").textContent = S.hand;
+  $("pips").innerHTML = Array.from({ length: 5 }, (_, k) => `<i class="${k < S.cap ? "on" : ""}"></i>`).join("");
+  const st = $("st"); st.className = "st";
+  const who = S.turn === G ? "Goats" : "Tigers";
+  if (over) {
+    const youWin = mode !== "2" && over === mode, youLose = mode !== "2" && over !== mode && over !== "D";
+    st.textContent = over === "D" ? "Draw: same position 3 times." :
+      (over === "G" ? "Goats win: every tiger is trapped." : "Tigers win: 5 goats captured.") + (youWin ? " Well played!" : "");
+    st.classList.add(youLose ? "lose" : "win");
+  } else if (busy) st.textContent = `Computer (${who.toLowerCase()}) is thinking…`;
+  else {
+    const pre = mode === "2" ? who : "Your turn";
+    st.textContent = S.turn === G ? (S.hand > 0 ? `${pre}: place a goat` : `${pre}: move a goat`) : `${pre}: move or jump a tiger`;
+  }
+  $("undo").disabled = busy || !hist.length || (mode !== "2" && !hist.some((h) => human(h.S)));
+  document.querySelectorAll("#mode button").forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
+  document.querySelectorAll("#lvl button").forEach((b) => b.classList.toggle("on", +b.dataset.l === lvl));
+  $("lvl").hidden = mode === "2";
+}
+
+// ---------- 6. Controls ----------
+$("mode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || b.dataset.m === mode) return; mode = b.dataset.m; savePrefs(); newGame(); });
+$("lvl").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; lvl = +b.dataset.l; savePrefs(); render(); });
+$("undo").addEventListener("click", undo);
+$("new").addEventListener("click", newGame);
+$("help").addEventListener("click", (e) => { e.stopPropagation(); $("rules").hidden = !$("rules").hidden; });
+document.addEventListener("click", (e) => { if (!$("rules").hidden && e.target.id !== "help") $("rules").hidden = true; });
+document.addEventListener("keydown", (e) => { if (e.key === "u" || ((e.ctrlKey || e.metaKey) && e.key === "z")) { e.preventDefault(); undo(); } else if (e.key === "n") newGame(); else if (e.key === "Escape") $("rules").hidden = true; });
+newGame();
+}
+</script>
+<!-- Shared top bar (logo → home, account menu). Keep this as the last line of <body>. -->
+<script src="/topbar.js"></script>
+</body>
+</html>
