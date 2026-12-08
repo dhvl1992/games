@@ -21,6 +21,7 @@ Live: https://dhvl1992.github.io/games/
 - Each puzzle is made from random straight lines: every meeting point is a dot, neighbours on a line are joined. So it always has a solution with no crossings. The dots are then scrambled on a circle.
 - Red lines cross, blue lines are free. A dot turns blue when none of its lines cross.
 - Four levels: Calm (10 dots), Flow (15), Focus (21, about 3–4 minutes), Deep (28).
+- **More +**: type your own number of dots (30–80). These puzzles are made a different way: random dots, joined by the shortest lines that don't cross, then thinned to about 4 lines per dot. Each size keeps its own best time.
 - Undo, Hint (rings the dot with the most crossings), New. Keys: U, H, N.
 - Best time per level is saved only on your phone (browser storage, key `games.untangle`).
 
