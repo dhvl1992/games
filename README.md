@@ -6,6 +6,7 @@ Live: https://dhvl1992.github.io/games/
 
 - `/` – chooser: lists every game
 - `pentagon/` – **Pentagon Duel**: 5-way rock-paper-scissors (Black Hole, Star, Planet, Telescope, Hawking Radiation) against a bot that learns your habits
+- `untangled/` – **Untangle**: drag the dots until no lines cross (planar graph puzzle)
 
 ## Pentagon Duel (`pentagon/`)
 
@@ -15,8 +16,17 @@ Live: https://dhvl1992.github.io/games/
 - **Bot's brain** – the table of what you played after each move.
 - Saved only on your phone (browser storage, key `games.pentagon`).
 
+## Untangle (`untangled/`)
+
+- Each puzzle is made from random straight lines: every meeting point is a dot, neighbours on a line are joined. So it always has a solution with no crossings. The dots are then scrambled on a circle.
+- Red lines cross, blue lines are free. A dot turns blue when none of its lines cross.
+- Four levels: Calm (10 dots), Flow (15), Focus (21, about 3–4 minutes), Deep (28).
+- Undo, Hint (rings the dot with the most crossings), New. Keys: U, H, N.
+- Best time per level is saved only on your phone (browser storage, key `games.untangle`).
+
 ## Files
 - `index.html` — the chooser. Add a game = add a folder + one line in its `GAMES` list.
+- `untangled/index.html` — the whole Untangle game (plain HTML/CSS/JS, no build step).
 - `pentagon/index.html` — the whole game (plain HTML/CSS/JS, no build step). Uses `/theme.css` and `/topbar.js` from the hub.
 
 ## Turn on
