@@ -6,6 +6,7 @@ Live: https://dhvl1992.github.io/games/
 
 - `/` – chooser: lists every game
 - `pentagon/` – **Pentagon Duel**: 5-way rock-paper-scissors (Black Hole, Star, Planet, Telescope, Hawking Radiation) against a bot that learns your habits
+- `baghchal/` – **Bagh-Chal**: Nepal's tigers-and-goats board game, vs the computer (3 levels) or 2 players
 - `untangle3d/` – **Untangle 3D**: drag the balls until no tubes cross, on a full-screen 3D board (zoom, rotate, top view)
 
 ## Pentagon Duel (`pentagon/`)
@@ -17,6 +18,14 @@ Live: https://dhvl1992.github.io/games/
 - Saved only on your phone (browser storage, key `games.pentagon`).
 
 
+## Bagh-Chal (`baghchal/`)
+
+- 5×5 board, diagonals only where drawn. 4 tigers start on the corners; goats move first.
+- Goats place 20 goats one per turn, then slide. Tigers slide or jump one goat to capture.
+- Tigers win with 5 captures; goats win when no tiger can move; same position 3 times = draw.
+- Play as Goats, Tigers, or 2 players. Computer: Easy / Medium / Hard (negamax + alpha-beta, deepens until its time is up; Hard ≈ 1 s a move).
+- Tap a piece, then a dot. Undo takes back your move and the reply. Side and level saved in the browser (key `games.baghchal`).
+
 ## Untangle 3D (`untangle3d/`)
 
 - Each puzzle is built from random straight lines (meeting points become balls), so it always has a no-crossing solution. Levels: Calm 10, Flow 15, Focus 21, Deep 28, and More + (30–80 balls). Drawn with Three.js: glossy balls, tubes, soft shadows, round board.
@@ -27,6 +36,7 @@ Live: https://dhvl1992.github.io/games/
 
 ## Files
 - `index.html` — the chooser. Add a game = add a folder + one line in its `GAMES` list.
+- `baghchal/index.html` — the whole Bagh-Chal game (plain HTML/CSS/JS).
 - `untangle3d/index.html` — the 3D game; `untangle3d/vendor/three.min.js` is the 3D library.
 - `pentagon/index.html` — the whole game (plain HTML/CSS/JS, no build step). Uses `/theme.css` and `/topbar.js` from the hub.
 
