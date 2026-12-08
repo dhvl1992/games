@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Untangle 3D · dhvl1992</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<!-- Shared look + one installable app for everything (see /DESIGN.md) -->
+<link rel="stylesheet" href="/theme.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+/* Colours come from /theme.css. Two extra ones for the 3D board: */
+:root{--board:#e9e9ef;--ball:#f7f7fa}
+@media (prefers-color-scheme:dark){:root{--board:#2a2a2e;--ball:#d8d8de}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:400 17px/1.47 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* Full-screen board; every control floats on it as small frosted glass */
+html,body{height:100%;overflow:hidden}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage.drag{cursor:grabbing}
+#stage canvas{display:block;width:100%!important;height:100%!important}
+.loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);font-size:15px}
+.glass{background:color-mix(in srgb,var(--surface) 42%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
+  border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:12px}
+.hud{position:fixed;z-index:2;pointer-events:none}
+.hud>*{pointer-events:auto}
+.top{top:calc(var(--topbar-h,0px) + 12px);left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;justify-content:space-between}
+.brand{font-size:17px;font-weight:700;letter-spacing:-.02em;padding:6px 4px;pointer-events:none}
+.brand span{color:var(--accent);font-weight:600}
+.stats{display:flex;gap:0;padding:4px 2px}
+.stats div{padding:0 10px;text-align:center;line-height:1.1}
+.stats div+div{border-left:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.stats b{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats b.ok{color:var(--good)}
+.stats span{font-size:11px;color:var(--muted)}
+.row2{position:fixed;z-index:2;top:calc(var(--topbar-h,0px) + 62px);left:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.seg{display:flex;padding:2px;gap:2px}
+.seg button{min-height:30px;border:0;background:none;border-radius:9px;cursor:pointer;font-size:12px;font-weight:500;padding:0 9px;white-space:nowrap;color:var(--ink)}
+.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+.more{display:flex;gap:6px;align-items:center;padding:4px 4px 4px 10px}
+.more[hidden]{display:none}
+.more label{font-size:12px;color:var(--muted)}
+.more input{width:58px;min-height:30px;border:0;border-radius:8px;background:var(--soft);padding:0 8px;font-size:16px;outline:none}
+.gbtn{min-height:34px;min-width:34px;padding:0 12px;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:11px;cursor:pointer;
+  background:color-mix(in srgb,var(--surface) 42%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  color:var(--ink);font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .15s,opacity .15s}
+.gbtn:active{transform:scale(.94)}.gbtn:disabled{opacity:.35;cursor:default;transform:none}
+.gbtn.pri{background:var(--accent);border-color:transparent;color:#fff}
+.gbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.zoom{position:fixed;z-index:2;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
+.zoom .gbtn{padding:0;width:36px;height:36px;font-size:18px}
+.zoom .gbtn.txt{font-size:11px}
+.bar{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:6px;padding:5px}
+.toast{position:fixed;z-index:2;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 58px);transform:translate(-50%,8px);max-width:min(92vw,440px);
+  padding:8px 14px;text-align:center;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast b{display:block;font-size:15px}.toast b.w{color:var(--accent)}
+.toast span{font-size:12px;color:var(--muted)}
+@media (max-width:520px){.row2{top:calc(var(--topbar-h,0px) + 106px)}.top{flex-direction:column}.stats{align-self:stretch;justify-content:space-around}}
+</style>
+<div class="loading" id="load">Loading 3D…</div>
+<div id="stage" aria-label="3D puzzle board"></div>
+
+<header class="hud top">
+  <div class="brand">Untangle <span>3D</span></div>
+  <div class="stats glass">
+    <div><b id="cc">0</b><span>crossings</span></div>
+    <div><b id="tm">0:00</b><span>time</span></div>
+    <div><b id="mv">0</b><span>moves</span></div>
+    <div><b id="bs">–</b><span>best</span></div>
+  </div>
+</header>
+<div class="row2">
+  <div class="seg glass" id="lv" role="group" aria-label="Level"></div>
+  <form class="more glass" id="more" novalidate hidden>
+    <label for="cn">Balls</label>
+    <input id="cn" type="number" inputmode="numeric" min="30" max="80" value="36">
+    <button class="gbtn pri" type="submit">Go</button>
+  </form>
+</div>
+
+<div class="zoom">
+  <button class="gbtn" id="zin" aria-label="Zoom in">+</button>
+  <button class="gbtn" id="zout" aria-label="Zoom out">−</button>
+  <button class="gbtn txt" id="view" aria-label="Switch top view or 3D view">Top</button>
+  <button class="gbtn txt" id="home" aria-label="Reset view">Fit</button>
+</div>
+
+<div class="toast glass" id="toast" aria-live="polite"><b id="vd">Your move.</b><span id="why">Drag balls so no tubes cross. Drag empty space to rotate.</span></div>
+
+<div class="bar glass">
+  <button class="gbtn" id="undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+  <button class="gbtn" id="hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg>Hint</button>
+  <button class="gbtn pri" id="new"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>New</button>
+</div>
+
+<!-- Three.js r128, copied into this repo (no CDNs, see /DESIGN.md rule 11) -->
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+if (!window.THREE) { $("load").textContent = "3D library could not load. Reload the page."; throw new Error("no three"); }
+$("load").remove();
+
+// ---------- 1. Levels + saved state ----------
+const LV = [{ n: "Calm", l: 5 }, { n: "Flow", l: 6 }, { n: "Focus", l: 7 }, { n: "Deep", l: 8 }, { n: "More", l: 0 }];
+const MIN = 30, MAX = 80, KEY = "games.untangle3d";
+let lvl = 2, best = {}, cn = 36;
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { if (s.lvl >= 0 && s.lvl < LV.length) lvl = s.lvl; best = s.best || {}; if (s.cn >= MIN && s.cn <= MAX) cn = s.cn; } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ lvl, best, cn })); } catch (e) {} };
+const bk = () => lvl === 4 ? "c" + cn : lvl;
+const lname = () => lvl === 4 ? cn + "-ball" : LV[lvl].n;
+
+// ---------- 2. Game state (positions are 0..1 on the board, like the 2D game) ----------
+let N = [], E = [], adj = [], cross = new Set(), cc = 0;
+let moves = 0, hints = 0, t0 = 0, tEnd = 0, done = false, winT = 0;
+let undo = [], drag = -1, hover = -1, hintN = -1, hintT = 0, snap = null, moved = false;
+
+// ---------- 3. Puzzles (always solvable) ----------
+function build() {
+  if (lvl === 4) return buildMore(cn);
+  const L = LV[lvl].l, lines = [];
+  for (let i = 0; i < L; i++) { const a = Math.random() * Math.PI; lines.push({ px: .2 + .6 * Math.random(), py: .2 + .6 * Math.random(), dx: Math.cos(a), dy: Math.sin(a) }); }
+  const on = lines.map(() => []); let n = 0;
+  for (let i = 0; i < L; i++) for (let j = i + 1; j < L; j++) {
+    const A = lines[i], B = lines[j], den = A.dx * B.dy - A.dy * B.dx;
+    if (Math.abs(den) < 1e-3) continue;
+    const ex = B.px - A.px, ey = B.py - A.py;
+    on[i].push([(ex * B.dy - ey * B.dx) / den, n]); on[j].push([(ex * A.dy - ey * A.dx) / den, n]); n++;
+  }
+  E = []; on.forEach((a) => { a.sort((p, q) => p[0] - q[0]); for (let k = 1; k < a.length; k++) E.push([a[k - 1][1], a[k][1]]); });
+  start(n);
+}
+function buildMore(n) {
+  const P = [], md = .6 / Math.sqrt(n); let tries = 0;
+  while (P.length < n) { const p = { x: .05 + .9 * Math.random(), y: .05 + .9 * Math.random() };
+    if (tries++ > 5000 || P.every((q) => (q.x - p.x) ** 2 + (q.y - p.y) ** 2 > md * md)) P.push(p); }
+  const pairs = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([i, j, (P[i].x - P[j].x) ** 2 + (P[i].y - P[j].y) ** 2]);
+  pairs.sort((a, b) => a[2] - b[2]);
+  E = [];
+  for (const [a, b] of pairs) if (E.every(([c, d]) => a === c || a === d || b === c || b === d || !hit(P[a], P[b], P[c], P[d]))) E.push([a, b]);
+  const deg = Array(n).fill(0); E.forEach(([a, b]) => { deg[a]++; deg[b]++; });
+  for (let i = E.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [E[i], E[j]] = [E[j], E[i]]; }
+  let left = E.length; const target = Math.round(2.1 * n);
+  E = E.filter(([a, b]) => { if (left <= target || deg[a] <= 2 || deg[b] <= 2) return true; deg[a]--; deg[b]--; left--; return false; });
+  start(n);
+}
+function start(n) {
+  adj = Array.from({ length: n }, () => []); E.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
+  N = Array.from({ length: n }, () => ({ x: .5, y: .5, dx: .5, dy: .5, h: 0 }));  // dx,dy glide; h = lift height
+  meshes(); scramble();
+}
+function scramble() {
+  const n = N.length;
+  for (let tries = 0; tries < 30; tries++) {
+    const p = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [p[i], p[j]] = [p[j], p[i]]; }
+    const off = Math.random() * 6.28;
+    N.forEach((v, i) => { const t = off + 6.2832 * p[i] / n; v.x = .5 + .44 * Math.cos(t); v.y = .5 + .44 * Math.sin(t); });
+    calc(); if (cc >= Math.max(3, n / 2)) break;
+  }
+  moves = 0; hints = 0; t0 = 0; tEnd = 0; done = false; undo = []; hintN = -1;
+  $("vd").textContent = `${n} balls, ${cc} crossings`; $("vd").className = "";
+  $("why").textContent = "Blue ball = all its tubes are free. Drag empty space to rotate.";
+  toast(false); ui();
+}
+
+// ---------- 4. Crossings (checked from straight above) ----------
+const orient = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+function hit(a, b, c, d) {
+  const d1 = orient(c, d, a), d2 = orient(c, d, b), d3 = orient(a, b, c), d4 = orient(a, b, d);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+function calc() {
+  cross = new Set(); cc = 0;
+  for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) {
+    const [a, b] = E[i], [c, d] = E[j];
+    if (a === c || a === d || b === c || b === d) continue;
+    if (hit(N[a], N[b], N[c], N[d])) { cross.add(i); cross.add(j); cc++; }
+  }
+}
+
+// ---------- 5. Numbers on screen ----------
+let tt = 0;
+function toast(stay) { const t = $("toast"); t.classList.add("show"); clearTimeout(tt); if (!stay) tt = setTimeout(() => t.classList.remove("show"), 3500); }
+const fmt = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function ui() {
+  $("cc").textContent = cc; $("cc").classList.toggle("ok", cc === 0);
+  $("mv").textContent = moves;
+  $("bs").textContent = best[bk()] ? fmt(best[bk()].t) : "–";
+  $("undo").disabled = !undo.length || done;
+  $("more").hidden = lvl !== 4;
+  document.querySelectorAll("#lv button").forEach((b, i) => b.classList.toggle("on", i === lvl));
+}
+$("lv").innerHTML = LV.map((l, i) => `<button type="button" data-i="${i}">${l.l ? l.n + " " + l.l * (l.l - 1) / 2 : l.n + " +"}</button>`).join("");
+$("lv").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; lvl = +b.dataset.i; save(); build(); });
+$("cn").value = cn;
+$("more").addEventListener("submit", (e) => {
+  e.preventDefault(); const v = Math.round(+$("cn").value);
+  cn = Math.min(MAX, Math.max(MIN, isFinite(v) && v ? v : 36)); $("cn").value = cn; save(); build(); $("cn").blur();
+});
+
+// ---------- 6. The 3D scene ----------
+const stage = $("stage"), S = 20, BR = S * .62;   // board: S units across, round, radius BR
+const wx = (x) => (x - .5) * S, wz = (y) => (y - .5) * S;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, .1, 400);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, .75));
+const sun = new THREE.DirectionalLight(0xffffff, .85);
+sun.position.set(-8, 22, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 60 }); sun.shadow.radius = 4;
+scene.add(sun);
+
+const css = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const M = {
+  board: new THREE.MeshStandardMaterial({ roughness: .9 }),
+  rim: new THREE.MeshStandardMaterial({ roughness: .5, metalness: .2 }),
+  free: new THREE.MeshStandardMaterial({ roughness: .35, metalness: .1, transparent: true, opacity: .85 }),
+  bad: new THREE.MeshStandardMaterial({ roughness: .4, emissiveIntensity: .35 }),
+  ballFree: new THREE.MeshStandardMaterial({ roughness: .15, metalness: .25 }),
+  ballBad: new THREE.MeshStandardMaterial({ roughness: .18, metalness: .05 }),
+  ballNear: new THREE.MeshStandardMaterial({ roughness: .18, metalness: .05, emissiveIntensity: .55 }),
+  ring: new THREE.MeshBasicMaterial({ transparent: true }),
+};
+function colors() {
+  const c = (k) => new THREE.Color(css(k)).convertSRGBToLinear();   // CSS colours are sRGB; the renderer works in linear
+  scene.background = c("--surface"); scene.fog = new THREE.Fog(c("--surface"), 110, 260);
+  M.board.color = c("--board"); M.rim.color = c("--board").multiplyScalar(.85);
+  M.free.color = c("--accent"); M.free.emissive = c("--accent"); M.free.emissiveIntensity = 0;
+  M.bad.color = c("--warn"); M.bad.emissive = c("--warn");
+  M.ballFree.color = c("--accent"); M.ballBad.color = c("--ball"); M.ballNear.color = c("--ball"); M.ballNear.emissive = c("--accent");
+  M.ring.color = c("--accent");
+}
+colors();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", colors);
+
+// round board with a soft rim
+const disk = new THREE.Mesh(new THREE.CylinderGeometry(BR, BR * 1.02, .6, 96), M.board);
+disk.position.y = -.3; disk.receiveShadow = true; scene.add(disk);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(BR, .18, 16, 120), M.rim);
+rim.rotation.x = Math.PI / 2; rim.receiveShadow = true; scene.add(rim);
+
+const tubeG = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), ballG = new THREE.SphereGeometry(1, 32, 20);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 8, 48), M.ring);
+ring.rotation.x = Math.PI / 2; ring.visible = false; scene.add(ring);
+let balls = [], tubes = [], R = .5;
+function meshes() {
+  balls.forEach((m) => scene.remove(m)); tubes.forEach((m) => scene.remove(m));
+  const n = N.length;
+  R = Math.max(.22, Math.min(.55, 2 * Math.PI * .44 * S / n * .3));       // smaller balls when many share the circle
+  balls = N.map(() => { const m = new THREE.Mesh(ballG, M.ballBad); m.scale.setScalar(R); m.castShadow = true; scene.add(m); return m; });
+  tubes = E.map(() => { const m = new THREE.Mesh(tubeG, M.free); m.castShadow = true; scene.add(m); return m; });
+}
+const up = new THREE.Vector3(0, 1, 0), tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), dir = new THREE.Vector3();
+
+// ---------- 7. Camera: orbit, zoom, pan (smooth) ----------
+const HOME = { d: 38, phi: .78, th: 0, tx: 0, tz: 0 };
+const cam = { ...HOME }, want = { ...HOME };
+const clampCam = () => {
+  want.d = Math.min(130, Math.max(9, want.d)); want.phi = Math.min(1.3, Math.max(.001, want.phi));
+  const r = Math.hypot(want.tx, want.tz); if (r > BR) { want.tx *= BR / r; want.tz *= BR / r; }
+};
+const zoom = (f) => { want.d *= f; clampCam(); };
+function placeCamera() {
+  for (const k in cam) cam[k] += (want[k] - cam[k]) * .18;
+  const sp = Math.sin(cam.phi);
+  camera.position.set(cam.tx + cam.d * sp * Math.sin(cam.th), cam.d * Math.cos(cam.phi), cam.tz + cam.d * sp * Math.cos(cam.th));
+  camera.lookAt(cam.tx, 0, cam.tz);
+  $("view").textContent = want.phi < .05 ? "3D" : "Top";
+}
+$("zin").onclick = () => zoom(.8); $("zout").onclick = () => zoom(1.25);
+$("home").onclick = () => Object.assign(want, HOME);
+$("view").onclick = () => { want.phi = want.phi < .05 ? HOME.phi : .001; if (want.phi < .05) want.th = 0; };
+function size() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  // start far enough back that the whole round board fits the narrower side of the screen
+  const half = Math.atan(Math.tan(20 * Math.PI / 180) * Math.min(1, w / h)), fit = Math.round(BR * 1.06 / Math.tan(half) + 2);
+  if (fit !== HOME.d) { if (want.d === HOME.d) cam.d = want.d = fit; HOME.d = fit; }
+  camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(size); ro.observe(stage);
+
+// ---------- 8. Input: drag a ball, or move the camera ----------
+const ray = new THREE.Raycaster(), ground = new THREE.Plane(up, 0), ndc = new THREE.Vector2(), hitP = new THREE.Vector3();
+function boardPoint(e) {   // where the pointer meets the board, in 0..1 board units
+  const r = stage.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.ray.intersectPlane(ground, hitP) ? { x: hitP.x / S + .5, y: hitP.z / S + .5 } : null;
+}
+function pick(e, touch) {
+  const r = stage.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects(balls)[0]; if (h) return balls.indexOf(h.object);
+  const p = boardPoint(e); if (!p) return -1;               // near-miss: closest ball within a finger's reach
+  const reach = (touch ? .05 : .03) * cam.d / S + R / S;
+  let bi = -1, bd = reach * reach;
+  N.forEach((v, i) => { const d = (v.x - p.x) ** 2 + (v.y - p.y) ** 2; if (d < bd) { bd = d; bi = i; } });
+  return bi;
+}
+const ptrs = new Map(); let mode = null, last = null, pinch = null, ballPtr = null;
+stage.addEventListener("contextmenu", (e) => e.preventDefault());
+stage.addEventListener("pointerdown", (e) => {
+  stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2 && mode !== "ball") {
+    const [a, b] = [...ptrs.values()];
+    mode = "pinch"; pinch = { span: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), d: want.d, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; return;
+  }
+  if (ptrs.size > 1) return;
+  const i = done ? -1 : pick(e, e.pointerType !== "mouse");
+  if (i >= 0 && e.button === 0) { mode = "ball"; ballPtr = e.pointerId; drag = i; moved = false; snap = N.map((v) => [v.x, v.y]); if (hintN === i) hintN = -1; }
+  else mode = e.button === 2 || e.shiftKey ? "pan" : "orbit";
+  last = { x: e.clientX, y: e.clientY }; stage.classList.add("drag");
+});
+function panBy(dx, dy) {
+  const k = cam.d * .0016, c = Math.cos(cam.th), s = Math.sin(cam.th);
+  want.tx -= (dx * c + dy * s) * k; want.tz -= (-dx * s + dy * c) * k; clampCam();
+}
+stage.addEventListener("pointermove", (e) => {
+  if (!ptrs.has(e.pointerId)) { if (e.pointerType === "mouse") hover = pick(e, false); return; }
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (mode === "pinch" && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()], span = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    want.d = pinch.d * pinch.span / Math.max(20, span); panBy(mx - pinch.mx, my - pinch.my); pinch.mx = mx; pinch.my = my; clampCam(); return;
+  }
+  const dx = e.clientX - last.x, dy = e.clientY - last.y; last = { x: e.clientX, y: e.clientY };
+  if (mode === "ball") {
+    if (e.pointerId !== ballPtr) return;
+    const p = boardPoint(e); if (!p) return;
+    let ox = p.x - .5, oy = p.y - .5; const r = Math.hypot(ox, oy), lim = (BR - .6) / S;
+    if (r > lim) { ox *= lim / r; oy *= lim / r; }               // stay on the round board
+    const v = N[drag]; v.x = v.dx = .5 + ox; v.y = v.dy = .5 + oy;
+    if (!moved) { moved = true; if (!t0) t0 = performance.now(); }
+    calc(); ui();
+  } else if (mode === "orbit") { want.th -= dx * .008; want.phi -= dy * .006; clampCam(); }
+  else if (mode === "pan") panBy(dx, dy);
+});
+function release(e) {
+  ptrs.delete(e.pointerId);
+  if (mode === "ball" && drag >= 0 && e.pointerId === ballPtr) {
+    if (moved) { undo.push(snap); if (undo.length > 200) undo.shift(); moves++; }
+    drag = -1; calc(); ui(); if (cc === 0 && moved) win();
+  }
+  if (!ptrs.size) { mode = null; stage.classList.remove("drag"); }
+  else if (mode === "pinch") { mode = "orbit"; const p = [...ptrs.values()][0]; last = { ...p }; }
+}
+stage.addEventListener("pointerup", release); stage.addEventListener("pointercancel", release);
+stage.addEventListener("pointerleave", () => { if (!ptrs.size) hover = -1; });
+stage.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * .0012)); }, { passive: false });
+
+// ---------- 9. Win, undo, hint, keys ----------
+function win() {
+  done = true; tEnd = winT = performance.now();
+  const t = tEnd - t0, b = best[bk()], nb = !b || t < b.t;
+  if (nb) { best[bk()] = { t, m: moves }; save(); }
+  $("vd").textContent = `Untangled in ${fmt(t)}.`; $("vd").className = "w";
+  $("why").textContent = `${moves} moves, ${hints} hint${hints === 1 ? "" : "s"}. ` +
+    (nb ? (b ? `New best for ${lname()}.` : `First ${lname()} puzzle done.`) : `Best is still ${fmt(b.t)}.`);
+  toast(true);
+  want.phi = .001; want.th = 0;            // swing to the top view to admire the clean picture
+  ui();
+}
+function doUndo() { if (!undo.length || done) return; undo.pop().forEach((p, i) => { N[i].x = p[0]; N[i].y = p[1]; }); moves++; calc(); ui(); }
+function doHint() {
+  if (done || !cc) return;
+  const sc = N.map(() => 0); cross.forEach((k) => { sc[E[k][0]]++; sc[E[k][1]]++; });
+  let bi = 0; sc.forEach((s, i) => { if (s > sc[bi]) bi = i; }); hintN = bi; hintT = performance.now(); hints++;
+}
+$("undo").onclick = doUndo; $("hint").onclick = doHint; $("new").onclick = () => { build(); Object.assign(want, HOME); };
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input")) return; const k = e.key.toLowerCase();
+  if (k === "u" || (k === "z" && (e.ctrlKey || e.metaKey))) { e.preventDefault(); doUndo(); }
+  else if (k === "h") doHint(); else if (k === "n") $("new").click();
+  else if (k === "+" || k === "=") zoom(.8); else if (k === "-") zoom(1.25);
+});
+
+// ---------- 10. Draw every frame ----------
+function frame(now) {
+  placeCamera();
+  const pulse = done ? .5 + .5 * Math.sin((now - winT) / 260) : 0;
+  M.free.emissiveIntensity = done ? .15 + .45 * pulse : 0;
+  const badN = new Set(); if (!done) cross.forEach((k) => { badN.add(E[k][0]); badN.add(E[k][1]); });
+  const near = drag >= 0 ? new Set(adj[drag]) : null;
+  N.forEach((v, i) => {
+    if (i !== drag) { v.dx += (v.x - v.dx) * .22; v.dy += (v.y - v.dy) * .22; }
+    let h = i === drag ? R * 1.6 : i === hover ? R * .4 : 0;
+    if (done) h = Math.max(0, Math.sin((now - winT) / 180 - Math.hypot(v.x - .5, v.y - .5) * 12)) * R * 1.2 * Math.max(0, 1 - (now - winT) / 2600);
+    v.h += (h - v.h) * .25;
+    const m = balls[i]; m.position.set(wx(v.dx), R + v.h, wz(v.dy));
+    m.material = !badN.has(i) ? M.ballFree : near && near.has(i) ? M.ballNear : M.ballBad;
+    m.scale.setScalar(R * (i === drag ? 1.25 : 1));
+  });
+  E.forEach(([a, b], k) => {
+    const m = tubes[k]; tmpA.copy(balls[a].position); tmpB.copy(balls[b].position);
+    dir.subVectors(tmpB, tmpA); const L = dir.length(); if (L < 1e-4) { m.visible = false; return; } m.visible = true;
+    m.position.addVectors(tmpA, tmpB).multiplyScalar(.5);
+    m.quaternion.setFromUnitVectors(up, dir.divideScalar(L));
+    const act = drag >= 0 && (a === drag || b === drag), w = R * (act ? .32 : .2);
+    m.scale.set(w, L, w);
+    m.material = cross.has(k) && !done ? M.bad : M.free;
+  });
+  if (hintN >= 0 && !done) {
+    const t = ((now - hintT) % 1200) / 1200, p = balls[hintN].position;
+    ring.visible = true; ring.position.set(p.x, .05, p.z); ring.scale.setScalar(R * (1.4 + t * 3)); M.ring.opacity = 1 - t;
+  } else ring.visible = false;
+  $("tm").textContent = t0 ? fmt((done ? tEnd : now) - t0) : "0:00";
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+size(); build(); requestAnimationFrame(frame);
+}
+</script>
+<!-- Shared top bar (logo → home, account menu). Keep this as the last line of <body>. -->
+<script src="/topbar.js"></script>
+</body>
+</html>

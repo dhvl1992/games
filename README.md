@@ -6,6 +6,7 @@ Live: https://dhvl1992.github.io/games/
 
 - `/` – chooser: lists every game
 - `pentagon/` – **Pentagon Duel**: 5-way rock-paper-scissors (Black Hole, Star, Planet, Telescope, Hawking Radiation) against a bot that learns your habits
+- `untangle3d/` – **Untangle 3D**: the same puzzle on a full-screen 3D board (zoom, rotate, top view)
 - `untangled/` – **Untangle**: drag the dots until no lines cross (planar graph puzzle)
 
 ## Pentagon Duel (`pentagon/`)
@@ -25,8 +26,17 @@ Live: https://dhvl1992.github.io/games/
 - Undo, Hint (rings the dot with the most crossings), New. Keys: U, H, N.
 - Best time per level is saved only on your phone (browser storage, key `games.untangle`).
 
+## Untangle 3D (`untangle3d/`)
+
+- Same puzzles, levels and More + as Untangle, drawn with Three.js: glossy balls, tubes, soft shadows, round board.
+- Board fills the screen; small frosted controls float on top. Crossings are always counted from straight above, so tilting never changes the answer.
+- Controls: drag a ball to move it; drag empty space to rotate; pinch / wheel / + − to zoom; two fingers, right-drag or Shift+drag to pan; Top/3D and Fit buttons.
+- Three.js r128 is copied in `untangle3d/vendor/` (no CDNs — DESIGN.md rule 11), with its MIT license.
+- Best times saved only on your phone (key `games.untangle3d`).
+
 ## Files
 - `index.html` — the chooser. Add a game = add a folder + one line in its `GAMES` list.
+- `untangle3d/index.html` — the 3D game; `untangle3d/vendor/three.min.js` is the 3D library.
 - `untangled/index.html` — the whole Untangle game (plain HTML/CSS/JS, no build step).
 - `pentagon/index.html` — the whole game (plain HTML/CSS/JS, no build step). Uses `/theme.css` and `/topbar.js` from the hub.
 
