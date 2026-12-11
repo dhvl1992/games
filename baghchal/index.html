@@ -1,25 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="--h:148">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bagh-Chal · dhvl1992</title>
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#122b1e">
 <!-- Shared look + one installable app for everything (see /DESIGN.md) -->
 <link rel="stylesheet" href="/theme.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/icon-192.png">
 <style>
-/* Base colours come from /theme.css; these repeat them so the board never flashes unstyled, plus tiger + goat colours */
-:root{color-scheme:light dark;--bg:#f2f2f7;--surface:#fff;--soft:rgba(118,118,128,.12);--ink:#1c1c1e;--muted:#6e6e73;--line:rgba(60,60,67,.14);
-  --accent:#007aff;--warn:#d70015;--good:#248a3d;--board:#fff;--grid:rgba(60,60,67,.35);
-  --tiger:#ff9500;--tiger-d:#c96a00;--stripe:#2b1a05;--goat:#fbfbfd;--goat-d:#9a9aa1;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--surface:#1c1c1e;--soft:rgba(118,118,128,.24);--ink:#f2f2f7;--muted:#98989f;--line:rgba(84,84,88,.55);
-  --accent:#0a84ff;--warn:#ff453a;--good:#30d158;--board:#1c1c1e;--grid:rgba(235,235,245,.28);
-  --tiger:#ff9f0a;--tiger-d:#b86e00;--goat:#ececf0;--goat-d:#7c7c84}}
+/* Base colours come from /theme.css (Stage look, hue on <html>); these are the board, tiger and goat colours */
+:root{--board:hsl(var(--h) 30% 17%);--grid:rgba(247,243,234,.26);
+  --tiger:#ffa64d;--tiger-d:#b86e00;--stripe:#2b1a05;--goat:#f4f1ea;--goat-d:#8d8a84}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg)}
@@ -40,7 +34,7 @@ button{font:inherit;color:inherit}
 .ttl span{color:var(--tiger);font-weight:600}
 .seg{display:flex;padding:2px;gap:2px}
 .seg button{min-height:30px;border:0;background:none;border-radius:9px;cursor:pointer;font-size:12px;font-weight:500;padding:0 10px;white-space:nowrap}
-.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+.seg button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
 .seg[hidden]{display:none}
 .ib{width:32px;height:32px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px;display:grid;place-items:center;padding:0}
 .info{display:flex;align-items:center;gap:12px;padding:6px 12px;min-height:42px}
@@ -109,7 +103,7 @@ button{font:inherit;color:inherit}
 @keyframes fade{from{opacity:0}}
 .bar{display:flex;gap:6px;justify-content:center}
 .gbtn{min-height:36px;padding:0 14px;border-radius:11px;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
-.gbtn.pri{background:var(--accent);color:#fff;border-color:transparent}
+.gbtn.pri{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .gbtn:disabled{opacity:.35;cursor:default}
 .gbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>

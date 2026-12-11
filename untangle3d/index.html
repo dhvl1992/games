@@ -1,20 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="--h:148">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Untangle 3D · dhvl1992</title>
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#122b1e">
 <!-- Shared look + one installable app for everything (see /DESIGN.md) -->
 <link rel="stylesheet" href="/theme.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/icon-192.png">
 <style>
 /* Colours come from /theme.css. Two extra ones for the 3D board: */
-:root{--board:#e9e9ef;--ball:#f7f7fa}
-@media (prefers-color-scheme:dark){:root{--board:#2a2a2e;--ball:#d8d8de}}
+:root{--board:hsl(var(--h) 24% 24%);--ball:#efece4}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg)}
 body{color:var(--ink);font:400 17px/1.47 var(--font);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
@@ -47,7 +45,7 @@ html,body{height:100%;overflow:hidden}
 .row2{position:fixed;z-index:2;top:calc(var(--topbar-h,0px) + 62px);left:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .seg{display:flex;padding:2px;gap:2px}
 .seg button{min-height:30px;border:0;background:none;border-radius:9px;cursor:pointer;font-size:12px;font-weight:500;padding:0 9px;white-space:nowrap;color:var(--ink)}
-.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+.seg button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
 .more{display:flex;gap:6px;align-items:center;padding:4px 4px 4px 10px}
 .more[hidden]{display:none}
 .more label{font-size:12px;color:var(--muted)}
@@ -56,7 +54,7 @@ html,body{height:100%;overflow:hidden}
   background:color-mix(in srgb,var(--surface) 42%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   color:var(--ink);font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .15s,opacity .15s}
 .gbtn:active{transform:scale(.94)}.gbtn:disabled{opacity:.35;cursor:default;transform:none}
-.gbtn.pri{background:var(--accent);border-color:transparent;color:#fff}
+.gbtn.pri{background:var(--accent);border-color:transparent;color:var(--on-accent)}
 .gbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .zoom{position:fixed;z-index:2;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
 .zoom .gbtn{padding:0;width:36px;height:36px;font-size:18px}
@@ -229,7 +227,8 @@ sun.position.set(-8, 22, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048
 Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 60 }); sun.shadow.radius = 4;
 scene.add(sun);
 
-const css = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const cssProbe = document.createElement("i"); cssProbe.style.display = "none"; document.body.appendChild(cssProbe);
+const css = (k) => { cssProbe.style.color = `var(${k})`; return getComputedStyle(cssProbe).color; }; // always plain rgb(), even for hsl(var(--h) …) formulas
 const M = {
   board: new THREE.MeshStandardMaterial({ roughness: .9 }),
   rim: new THREE.MeshStandardMaterial({ roughness: .5, metalness: .2 }),
