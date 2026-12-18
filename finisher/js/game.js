@@ -96,7 +96,7 @@ function choose(){
  $('situation').innerHTML='Defend <em>'+(target-score)+'</em> off <em>'+balls+'</em>'
  $('sides').innerHTML=shirtIcon(kits.bowl)+'<b>'+bowlingSide()+'</b><i>v</i>'+shirtIcon(kits.bat)+'<b>'+battingSide()+'</b>'
  $('gear').hidden=$('reroll').hidden=!!history.length
- cover=performance.now();crowd(true);$('target').textContent=score+'/'+outs+'  ·  Target '+target+'  ·  '+(10-outs)+' wicket'+(outs===9?'':'s')+' left'
+ cover=performance.now();music(.42);crowd(true);$('target').textContent=score+'/'+outs+'  ·  Target '+target+'  ·  '+(10-outs)+' wicket'+(outs===9?'':'s')+' left'
  showConditions()
  $('overNum').textContent='Over '+(21-oversLeft+history.length/6)+' of 20'
  $('summary').textContent=history.length?current().who.name+'  •  '+figures(history.slice(-6)):''
@@ -143,7 +143,7 @@ function next(){
  document.body.classList.toggle('final',balls<=6)
  stance=readBatter();dust.length=0;sayOff();landMark.visible=false;aimSpot.visible=true;excite=0;view.style.transform=''
  resetPlayers();resetCam();dressBatters();pitchMark.visible=false;drawBeam(null)
- hud();updateChoice();mood(balls<=6?.034:.02)
+ hud();updateChoice();music(balls<=6?.24:.36)
 }
 function hud(){
  $('total').textContent=score+'/'+outs;$('overs').textContent=(20-oversLeft+floor(history.length/6))+'.'+(history.length%6)
@@ -191,7 +191,7 @@ function play(){
  phase='live';elapsed=0;lastFrame=performance.now()
  document.body.classList.add('live');$('play').blur();$('spot').className='';placeAim()
  $('dock').inert=true
- mood(balls<=6?.075:.045)
+ music(.13,.35)
  if(taught<3)say('Tap when the hand is in the ring','',0)
 }
 let taught=0,sayTimer=0
@@ -246,7 +246,7 @@ function settle(){
  banner.firstChild.textContent=wicket?wicket.toUpperCase()+'!':shot.wide?'WIDE':['DOT BALL','SINGLE','TWO','','FOUR','','SIX'][run]
  banner.firstChild.style.color=wicket||!run?'var(--lime)':'#fff'
  banner.lastChild.textContent=why;banner.className='show'
- if(!wicket)sound(run>=4?'cheer':'clap')
+ if(!wicket&&run<4)sound('clap')
  if(run>=4||wicket)excite=1
  if(!balls||outs===10||score>=target){
   records=[...records,history].slice(-40);if(score!==target-1)adjust(score<target-1)
@@ -266,7 +266,7 @@ function report(){
  return out+'<p>'+(best?best.text:h.length<25?'They need a few more overs to learn your habits.':'No clear habit. You are hard to read.')+'</p>'
 }
 function modal(done){
- paused=true;audioCtx?.suspend();const menu=$('menu'),win=score<target-1,tie=score===target-1
+ paused=true;if(!done)audioCtx?.suspend();const menu=$('menu'),win=score<target-1,tie=score===target-1
  $('label').textContent=done?battingSide()+'  '+score+'/'+outs+'  ·  Target '+target:bowlingSide()+' bowling'
  menu.querySelector('h1').textContent=done?(tie?'Match tied':win?'You held them':battingSide()+' win'):'Time out'
  let n=win?target-1-score:10-outs,unit=win?'run':'wicket'
@@ -297,54 +297,6 @@ addEventListener('keydown',e=>{
  }
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&['live','replay','joy'].includes(phase)&&!paused)modal(false)})
-
-// A short wooden impact and a filtered crowd swell, synthesized locally.
-let audioCtx,master,noiseBuffer
-let bed
-function mood(v){
- if(!audioCtx)return
- if(!bed){
-  const s=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter();bed=audioCtx.createGain();bed.gain.value=0
-  s.buffer=noiseBuffer;s.loop=true;f.type='bandpass';f.frequency.value=520;f.Q.value=.5
-  s.connect(f).connect(bed).connect(master);s.start()
- }
- bed.gain.setTargetAtTime(v,audioCtx.currentTime,.5)
-}
-function tone(type,from,to,vol,len,wait=0){
- if(muted||!audioCtx)return
- const t=audioCtx.currentTime+wait,o=audioCtx.createOscillator(),g=audioCtx.createGain()
- o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len)
- g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+len)
- o.connect(g).connect(master);o.start(t);o.stop(t+len+.02)
-}
-const buzz=p=>{if(!muted)try{navigator.vibrate?.(p)}catch{}}
-function sound(event){
- if(muted||!window.AudioContext)return
- if(!audioCtx){
-  audioCtx=new AudioContext();master=audioCtx.createGain();master.connect(audioCtx.destination)
-  noiseBuffer=audioCtx.createBuffer(1,3*audioCtx.sampleRate,audioCtx.sampleRate)
-  let data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=rnd()*2-1
- }
- if(audioCtx.state==='suspended')audioCtx.resume()
- let t=audioCtx.currentTime
- let [freq,vol,length]=({edge:[2040,.36,.095],turf:[310,.11,.11],tap:[440,.025,.08],hit:[1150,.68,.16],bounce:[295,.24,.13],wicket:[2700,.47,.19],cheer:[980,.23,2.5],roar:[820,.62,3.6],roar2:[1500,.26,2.8],step:[190,.10,.06],release:[1900,.06,.12],clap:[700,.09,1.1]})[event]
- let source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),env=audioCtx.createGain()
- source.buffer=noiseBuffer;filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=length<1?.65:1.56
- source.connect(filter).connect(env).connect(master)
- env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(vol,t+(length>1?.19:.004));env.gain.exponentialRampToValueAtTime(.0001,t+length)
- source.start(t);source.stop(t+length)
- if(event==='wicket'){[980,1310,760,1120].forEach((f,i)=>tone('triangle',f,f*.6,.3-.05*i,.13,i*.045));tone('sine',150,48,.55,.3);buzz([45,30,110])}
- if(event==='hit')tone('sine',190,70,.4,.12)
- if(event==='hit'||event==='wicket'){
-  let wood=audioCtx.createOscillator(),g=audioCtx.createGain();wood.frequency.value=event==='hit'?410:740;wood.frequency.exponentialRampToValueAtTime(115,t+.08);g.gain.value=.33;g.gain.exponentialRampToValueAtTime(.001,t+.105)
-  wood.connect(g).connect(master);wood.start();wood.stop(t+.11)
- }
-}
-$('audio').onclick=()=>{
- muted=!muted;if(master)master.gain.value=muted?0:1
- buzz(0);$('waves').setAttribute('d',muted?'M16 9l6 6m0-6l-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14')
- $('audio').setAttribute('aria-label',muted?'Enable sound':'Mute sound');sound('tap')
-}
 
 let freeze=0,jolt=0,lastFlight=0
 function ring(s,t){
@@ -403,7 +355,7 @@ function flight(t){
  }else{bowler.hidden=runner.hidden=ump.hidden=hitter.hidden=false;follow(s,v);focus=v;size=13}
  if(u>=s.first&&!s.bounced){s.bounced=true;sound('bounce');landMark.visible=true;landMark.position.x=s.pitch.x;landMark.position.z=s.pitch.z;puff(s.pitch,surfaceType===4?22:surfaceType===2?15:slippery()?5:9,pitches[surfaceType].dust,.9,.8)}
  if(after>=0){
-  if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit');if(!s.edge&&s.exitSpeed>20){freeze=.055;jolt=s.exitSpeed>30?1:.6;buzz(s.exitSpeed>30?35:18)}}else if(s.padHit)sound('bounce')}
+  if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit',clamp((s.exitSpeed-8)/28));if(!s.edge&&s.exitSpeed>20){freeze=.055;jolt=s.exitSpeed>30?1:.6;buzz(s.exitSpeed>30?35:18)}}else if(s.padHit)sound('bounce')}
   if(s.events.length&&at>=s.events[0]&&!s.landed){s.landed=true;sound('turf')}
   moveField(s,at)
   if((s.run===1||s.run===2)&&!s.wide&&after>.50){
@@ -412,8 +364,8 @@ function flight(t){
    runner.moving=hitter.moving=true;hitter.heading=out?PI:0;runner.heading=out?0:PI
   }
  }
- if(smash>=0&&!s.smashed){s.smashed=true;sound('wicket');sound('roar');sound('roar2');freeze=.13;jolt=1.7;excite=1;puff(new V(0,.2,10.06),14,'#d6bd8e',1.3,1.3)}
- if(s.run>=4&&!s.wicket&&ratio>.72&&!s.roared){s.roared=true;sound('cheer');excite=1}
+ if(smash>=0&&!s.smashed){s.smashed=true;sound('wicket');sound('roar');freeze=.13;jolt=1.7;excite=1;puff(new V(0,.2,10.06),14,'#d6bd8e',1.3,1.3)}
+ if(s.run>=4&&!s.wicket&&ratio>.72&&!s.roared){s.roared=true;sound('cheer',s.run===6?1:.4);excite=1}
  drawDust(clamp(t-lastFlight,0,.05));lastFlight=t
  // Place the ball. Until the release it lives in his fingers.
  if(t<s.release){}
@@ -432,7 +384,7 @@ function startJoy(){
  aimSpot.visible=landMark.visible=false
  settle();phase='joy';elapsed=0;resetPlayers()
  document.body.classList.remove('replaying');document.body.classList.add('joy')
- if(shot.wicket!=='Bowled'){sound('roar');sound('roar2');buzz([30,40,90])}
+ if(shot.wicket!=='Bowled'){sound('roar');buzz([30,40,90])}
  const hero=shot.wicket==='Caught'&&!field.includes(shot.fielder.p)?null:shot.fielder?.p
  mates=[...(hero&&hero!==bowler?[hero]:[]),...field.filter(f=>f!==hero)].slice(0,4)
  mates.forEach((m,i)=>{m.joy=2+i*.9;m.slot=null;m.reach=null;m.dive=0})
