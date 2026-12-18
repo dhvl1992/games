@@ -35,9 +35,11 @@
 <button id="play" class="primary">Bowl</button>
 </div>
 
-<div id="fieldList" class="choice" role="group" aria-label="Choose a field" hidden></div>
+<svg id="map" aria-label="The ground from above. Drag your fielders."></svg>
+<div id="mapbar"><p id="mapHint" role="status"></p><div id="plans" role="group" aria-label="Ready-made fields"></div><button id="mapDone" class="primary">Set field</button></div>
+<button id="mapClose" aria-label="Close without changing"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 
-<div id="result" role="status"><b></b><span></span></div>
+<div id="result" role="status"><b></b><span></span><em></em></div>
 <div id="film"><span id="cameraLabel"></span><button id="skip">Skip</button></div>
 <div id="review"></div>
 
@@ -61,6 +63,14 @@
 
 <dialog id="menu"><div id="label"></div><h1></h1><div id="details"></div><button id="resume" class="primary">Resume</button><button id="again">New match</button></dialog>
 
+<dialog id="book" aria-label="Ball by ball">
+<div id="bookHead"></div>
+<svg id="chart" viewBox="0 0 300 216"></svg>
+<div class="row"><button id="seePath">Ball path</button><button id="seeWheel">Shots</button></div>
+<div id="bookText"></div><div id="bookBalls"></div>
+<button id="bookDone" class="primary">Done</button>
+</dialog>
+
 <dialog id="setup" aria-label="Settings">
 <h1>Players</h1><p id="tally"></p>
 <div id="scroll"><table id="people"></table></div><p id="nameNote" role="status"></p>
@@ -78,6 +88,7 @@
 <script src="assets/ground/trees-sky.js"></script>
 <script src="assets/ground/crowd.js"></script>
 <script src="assets/gear/loft.js"></script>
+<script src="assets/ground/village.js"></script>
 <script src="assets/gear/bat.js"></script>
 <script src="assets/players/sculpt.js"></script>
 <script src="assets/players/shapes.js"></script>
@@ -100,6 +111,8 @@
 <script src="js/mind.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/field.js"></script>
+<script src="js/review.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

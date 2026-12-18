@@ -66,6 +66,11 @@ function readBatter(){
  s.aggro=clamp(m.fire+(required-1.7)*.16+(6-outs)*.035+bell()*.5);
  if(required<=1&&balls>1)s.aggro=min(s.aggro,.3);
  if(balls===1&&required>1)s.aggro=1;
+ // A batter who has seen the same ball twice from this bowler sets himself for a third. That is your chance to change it.
+ const spell=history.filter(b=>b.bowler===active&&b.name===striker.name).slice(-3),again=k=>spell.length>1&&spell.every(b=>b[k]===spell[0][k]),sure=spell.length===3;
+ s.setup=false;
+ if(again('swing')&&spell[0].swing){s.setup=true;s.lean=lerp(s.lean,spell[0].swing,sure?.93:.65)}
+ if(again('len'))s.depth=lerp(s.depth,feetFor[spell[0].len],sure?.85:.58);
  // If you always bowl away from what his body says, he starts to show one thing and play another.
  const most=clamp(.24+level*.014,.10,.42),lie=q=>clamp((q[0]/(q[0]+q[1])-.42)/.42)*most;
  s.fake=0;s.real={lean:s.lean,depth:s.depth};

@@ -86,7 +86,13 @@ clothMat.onBeforeCompile=s=>{
 };
 const fence=new THREE.Mesh(new THREE.CylinderGeometry(73.2,73.2,1.05,180,1,true),clothMat);fence.position.y=.53;still(fence);
 const rim=new THREE.Mesh(new THREE.TorusGeometry(73.2,.06,6,180).rotateX(PI/2),new THREE.MeshLambertMaterial({color:'#4b4d66'}));rim.position.y=1.08;still(rim);
+// Sight screens: boards painted white for the red ball, covered in black for the white ball (see dressPitch).
+const screenMat=new THREE.MeshLambertMaterial({color:'#ffffff'});
+screenMat.onBeforeCompile=s=>{
+ s.vertexShader='varying vec3 vB;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vB=position;');
+ s.fragmentShader='varying vec3 vB;\n'+s.fragmentShader.replace('#include <color_fragment>',`float b=fract(vB.y*2.6),aa=fwidth(vB.y*2.6),up=abs(fract(vB.x/2.2)-.5)*2.2;diffuseColor.rgb*=mix(.80,1.,smoothstep(.04,.10+aa,b))*mix(.86,1.,smoothstep(.04,.08,up))*(.92+.08*smoothstep(-2.7,2.7,vB.y));`);
+};
 for(const z of [-1,1]){
- const s=new THREE.Mesh(new THREE.BoxGeometry(11,5.4,.25),new THREE.MeshLambertMaterial({color:'#44475f'}));s.position.set(0,3.1,75.5*z);still(s);
+ const s=new THREE.Mesh(new THREE.BoxGeometry(11,5.4,.25),screenMat);s.position.set(0,3.1,75.5*z);still(s);
  for(const x of [-4.6,0,4.6]){const l=new THREE.Mesh(new THREE.BoxGeometry(.14,3,.14),s.material);l.position.set(x,.6,75.8*z);still(l)}
 }

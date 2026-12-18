@@ -21,8 +21,8 @@ const skies=[
  {name:'Rain',  note:'slippery ball',swing:.92, grip:.72, slick:1,soft:.97, roll:2.45,help:[-.03,.02,.07],cloud:1.1,gray:.85,sun:.36,amb:1.30,near:45,far:300}
 ];
 const times=[
- {name:'Day',    top:'#7ba3d8',mid:'#b9d2ea',low:'#f1ebdf',gray:'#a9adb8',clouds:'#ffffff',light:'#fff3dc',power:3.15,amb:1.75,fog:'#dfe3e4',hill:['#b0bacf','#98a6b2'],way:[24,34,-27],dark:0},
- {name:'Evening',top:'#5d5691',mid:'#c98fa0',low:'#f8c79a',gray:'#8f869c',clouds:'#ffd9bd',light:'#ffc896',power:2.85,amb:1.60,fog:'#dcb7ac',hill:['#94789c','#7b6b88'],way:[38,17,-24],dark:.12},
+ {name:'Day',    top:'#7ba3d8',mid:'#b9d2ea',low:'#f1ebdf',gray:'#a9adb8',clouds:'#ffffff',light:'#fff3dc',power:3.15,amb:1.75,fog:'#dfe3e4',hill:['#a9bacb','#86a08c'],way:[24,34,-27],dark:0},
+ {name:'Evening',top:'#7c8bb8',mid:'#f0b982',low:'#ffdf9c',gray:'#a3949a',clouds:'#fff0cf',light:'#ffb966',power:3.15,amb:1.50,fog:'#eec797',hill:['#cda48c','#ab876c'],way:[36,14,-22],dark:.06},
  {name:'Night',  top:'#070c20',mid:'#131c3c',low:'#2c3860',gray:'#171d30',clouds:'#3a4568',light:'#f2f5ff',power:2.75,amb:1.05,fog:'#1a2340',hill:['#1b2342','#131a33'],way:[16,40,-19],dark:1}
 ];
 let dayTime=0,wind={x:0,z:0};
