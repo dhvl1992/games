@@ -18,7 +18,6 @@
 | `assets/ground/` (rest) | Grass, pitch drawing, fence, trees, sky, floodlights, rain, crowd | improve the place |
 | `assets/fonts/` | Barlow (SIL Open Font License) | |
 | `js/physics.js` | Ball flight, bat contact, result of a ball | change the cricket |
-| `js/sound.js`, `assets/sounds/` | Bat and crowd recordings, small noises, music and how loud each is | change a sound: replace the file, keep its name |
 | `js/mind.js` | How batters learn your habits, bluff, and match difficulty | change the opponent |
 | `js/sync.js` | Saving, two devices, backup file | |
 | `js/game.js` | Match flow, screens, cameras, sound | |
