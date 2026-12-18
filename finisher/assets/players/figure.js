@@ -8,18 +8,18 @@ function aimQ(out,d0,f0,d,f){tm.makeBasis(d0,f0,va.crossVectors(d0,f0).clone());
 class Figure{
  constructor(kind,{name='',num='',tone=0,beard=.8,job='field'}={}){
   this.tag=[name,num];
-  const kit=kits[kind],g=this.root=new THREE.Group();this.job=job;this.kit=kit;
+  const kit=kind==='ump'?umpireKit:kits[kind],g=this.root=new THREE.Group();this.job=job;this.kit=kit;
   this.bones=names.map(()=>{const b=new THREE.Bone();g.add(b);return b});this.b=Object.fromEntries(names.map((n,i)=>[n,this.bones[i]]));
   const inv=names.map(n=>new THREE.Matrix4().makeTranslation(-J[n][0],-J[n][1],-J[n][2]));
-  this.cloth=clothes(kit,skins[tone],shirtText(name,num,kit.front,kit.ink));this.face=faceMat(skins[tone],beard);
+  this.cloth=clothes(kit,skins[tone],shirtText(name,num,'',readable(kit.shirt)));this.face=faceMat(skins[tone],beard);
   const body=this.body=new THREE.SkinnedMesh(bodyGeo,this.cloth);this.parts=[];body.frustumCulled=false;body.castShadow=body.receiveShadow=true;g.add(body);
   g.updateMatrixWorld(true);body.bind(new THREE.Skeleton(this.bones,inv),new THREE.Matrix4());
   const pin=(bone,geo,mat,local)=>{const m=new THREE.Mesh(geo,mat);if(!local)m.position.set(-J[bone][0],-J[bone][1],-J[bone][2]);m.castShadow=true;m.receiveShadow=true;this.b[bone].add(m);this.parts.push(m);return m};
   pin('head',G.head,this.face);
-  const dark=new THREE.MeshLambertMaterial({color:kit.helm}),hairMat=new THREE.MeshLambertMaterial({color:'#17110f'});
-  if(job==='bat'||job==='partner'){pin('head',G.helmet,flat(kit.helm,.42));for(const p of G.grille)pin('head',p,steel)}
+  const dark=this.hatMat=job==='bat'||job==='partner'?flat(kit.helm,.42):new THREE.MeshLambertMaterial({color:kit.helm}),hairMat=new THREE.MeshLambertMaterial({color:'#17110f'});
+  if(job==='bat'||job==='partner'){pin('head',G.helmet,dark);for(const p of G.grille)pin('head',p,steel)}
   else{pin('head',G.hair,hairMat);if(job==='ump')pin('head',G.hat,dark);else if(job!=='pace')pin('head',G.cap,dark)}
-  const shoe=new THREE.MeshLambertMaterial({color:kit.shoe}),skinMat=new THREE.MeshLambertMaterial({color:skins[tone]});
+  const shoe=new THREE.MeshLambertMaterial({color:kit.shoe}),skinMat=this.skinMat=new THREE.MeshLambertMaterial({color:skins[tone]});
   for(const s of ['L','R']){
    pin('ft'+s,G['shoe'+s],shoe);
    if(job==='bat'||job==='partner')pin('ha'+s,G['glove'+s],gloveMat,true);else if(job==='keeper')pin('ha'+s,G['mitt'+s],mittMat,true);else pin('ha'+s,G['fist'+s],skinMat,true);
@@ -28,8 +28,13 @@ class Figure{
   if(job==='bat'||job==='partner'){this.bat=new THREE.Mesh(G.bat,batMat);this.bat.castShadow=true;this.bat.receiveShadow=true;g.add(this.bat)}
   this.shoulder={L:new V(),R:new V()};
  }
- wear(name,num,tone){const old=this.cloth.userData.u.uText.value;this.cloth.userData.u.uText.value=shirtText(name,num,this.kit.front,this.kit.ink);old.dispose();
-  if(tone!=null){this.cloth.userData.u.uSkin.value.set(skins[tone]);this.face.userData.u.uSkin.value.set(skins[tone])}}
+ // Put on a shirt: colours, pattern, name and number.
+ wear(kit,{name='',num='',tone=null}={},front=''){
+  const u=this.cloth.userData.u,old=u.uText.value;this.kit=kit;
+  u.uShirt.value.set(kit.shirt);u.uSecond.value.set(kit.second);u.uTrim.value.set(kit.trim);u.uTrim2.value.set(kit.stripe);u.uPants.value.set(kit.pants);u.uPat.value=kit.pat;u.uArm.value=kit.arm;
+  u.uText.value=shirtText(name,num,front,readable(kit.shirt),readable(kit.pat===1?kit.second:kit.shirt));old.dispose();this.hatMat.color.set(kit.helm);
+  if(tone!=null){u.uSkin.value.set(skins[tone]);this.face.userData.u.uSkin.value.set(skins[tone]);this.skinMat?.color.set(skins[tone])}
+ }
  // Far players use a lighter body and drop the tiny parts.
  detail(far,shade){if(far!==this.far){this.far=far;this.body.geometry=far?bodyFar:bodyGeo}if(shade!==this.shade){this.shade=shade;this.body.castShadow=shade;for(const m of this.parts)m.castShadow=shade}}
  // Put the body into a pose. Hands and feet are given as places; elbows and knees follow.

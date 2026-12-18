@@ -1,7 +1,11 @@
 "use strict";
 const radius=.036,gravity=9.81,dt=1/120,rope=68.75
-const lines=['Wide off','Off stump','Middle','Leg stump'],lengths=['Yorker','Full','Good length','Short']
-const lineX=[.56,.145,0,-.135],lengthZ=[.72,3.25,5.95,8.85]
+const lines=['wide','off','middle','leg'],lengths=['Yorker','Full','Good','Short']
+const lengthZ=[.72,3.25,5.95,8.85]
+// You aim at a spot on the pitch: x metres to the off side of middle stump, L metres in front of the batter.
+const lineOf=x=>x>.42?0:x>.075?1:x>-.085?2:3,lenOf=L=>L<2?0:L<4.6?1:L<7.4?2:3
+// The same length on a smooth 0-3 scale, so a spot between two lengths plays between them.
+function lenScale(L){if(L<=lengthZ[0])return 0;for(let i=0;i<3;i++)if(L<lengthZ[i+1])return i+(L-lengthZ[i])/(lengthZ[i+1]-lengthZ[i]);return 3}
 const swingName=n=>active===0?['Off break','Arm ball','Leg break'][n+1]:n>0?'Outswing':n<0?'Inswing':'Straight'
 const between=(a,b)=>a+(b-a)*Math.random(),bell=()=>Math.random()+Math.random()+Math.random()-1.5
 const wrap=a=>((a+540)%360)-180
@@ -43,8 +47,8 @@ function incomingPosition(s,u,out){
  return out.set(lerp(s.origin.x,s.base,f)+s.curve*f**2.65+s.turn*h/s.last,max(radius,y),z)
 }
 function decide(){
- const plan={...selection,bowler:active,name:striker.name}
- const {line,len,swing}=plan
+ const plan={...selection,line:lineOf(selection.x),len:lenOf(selection.L),bowler:active,name:striker.name}
+ const {line,len,swing}=plan,fine=lenScale(plan.L)
  const belief=stance,man=striker,late=tapError()
  const slip0=clamp((abs(late)-38)/115,0,1.25)*Math.sign(late),perfect=!slip0
  const same=history.length&&history.at(-1).bowler===active&&history.at(-1).swing===swing&&history.at(-1).line===line&&history.at(-1).len===len&&abs(history.at(-1).speed-plan.speed)<=8
@@ -56,10 +60,9 @@ function decide(){
  const bounce=[.476,.53,.61][surfaceType]-(dew?.043:0)
  const speed=(plan.speed+bell()*3.4)/3.6
  const accuracy=(.037+max(0,plan.speed-current().stock)*.003+(dew?.017:0))*(perfect?.7:1)+.17*abs(slip0)
- let length=lengthZ[len]+bell()*(len===0?.62:.59)*(perfect?.62:1)+slip0*(len===3?1.2:2.3)
+ let length=plan.L+bell()*(perfect?.34:.60)+slip0*(len===3?1.5:2.3)
  const toss=length<.12
  if(toss)length=min(length,-.35)
- const base=lineX[line]+bell()*accuracy
  // Drift acts in flight. Seam and spin change lateral velocity at the bounce.
  const air=(seam?.164:.12)*[1,1.32,.81][weather]*(1+(current().stock-plan.speed)*.011)
  const curve=swing*(spin?-.036:air+bell()*.024)
@@ -68,6 +71,9 @@ function decide(){
  const seamTurn=(surfaceType===1?.067:.016)*(seam?1:.7)*clamp(length/4)
  const turn=swing*(spin?spinTurn:seamTurn)+bell()*.014
  const first=(8.6-origin.z-length)/speed,last=toss?1e-4:length/(speed*skid),incoming=toss?(8.6-origin.z)/speed:first+last
+ // Work back from the spot: where must the ball be heading so that it lands there?
+ const reachK=clamp(first/incoming),land=plan.x+bell()*accuracy
+ const base=toss?land:clamp(origin.x+(land-origin.x-curve*reachK**2.65)/reachK,-1.5,1.7)
  const fall=(radius-origin.y+.5*gravity*first*first)/first
  const rebound=(gravity*first-fall)*(bounce+bell()*.066)
  const incomingData={speed,origin,first,last,incoming,fall,rebound,base,curve,turn,skid}
@@ -82,12 +88,12 @@ function decide(){
  const surprise=clamp(abs(movement-expectation)/.305)
  const pressure=(favoured?[.12,.15,.36][active]:-.06)+(weather===0&&spin||weather===1&&seam||dew&&active===2?.095:0)
  // How well he guessed. A right guess is a boundary ball, a wrong one is your wicket ball.
- const feet=clamp((1.65-len),-1,1),guess=.5*max(0,belief.lean*swing)+.5*max(0,belief.depth*feet)+(abs(belief.lean)<.1&&!swing?.35:0)+tune.again*familiar+(belief.guess?.n===line&&belief.lineSure>.25?.3*belief.lineSure:0)
+ const feet=clamp((1.65-fine),-1,1),guess=.5*max(0,belief.lean*swing)+.5*max(0,belief.depth*feet)+(abs(belief.lean)<.1&&!swing?.35:0)+tune.again*familiar+(belief.guess?.n===line&&belief.lineSure>.25?.3*belief.lineSure:0)
  const early=belief.pace+5*belief.aggro-plan.speed
  // A hitter is through his shot too soon. A patient man waits for the slow ball and puts it away.
  const speedError=early/33*(early>0?.35+.95*belief.aggro:.8)
  const sitting=clamp((current().stock-plan.speed)/(current().stock-current().low))*(1-belief.aggro)
- const footError=abs(belief.depth-clamp((1.65-len),-1,1))
+ const footError=abs(belief.depth-clamp((1.65-fine),-1,1))
  const difficulty=clamp(tune.base-level*.025-tune.guess*guess+pressure+.46*surprise+.21*footError+.25*abs(speedError)-.29*familiar-.38*sitting-(toss?.42:0)+(perfect?.05:0)+.26*(1-man.skill))
  const timing=bell()*tune.noise*(.44+.62*difficulty-.12*familiar)+speedError*.42
  let across=(movement-expectation)*(.20+.21*confidence)*(toss?.4:1)+bell()*tune.noise*(.040+.030*difficulty-.01*familiar+.022*(1-man.skill))
