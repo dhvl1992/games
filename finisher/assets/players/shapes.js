@@ -19,6 +19,8 @@ function bodyField(x,y,z){
  d=smin(d,smin(arm,ell(a-.535,y-1.428,z+.008,.10,.046,.046),.03),.035);
  const sleeve=max(cone(a,y,z,.19,1.426,-.011,.40,1.422,-.011,.071,.076),a-.398);
  d=smin(d,sleeve,.008);
+ // Forearm and calf muscle, elbow and knee bones.
+ d=smin(d,smin(cone(a,y,z,.50,1.432,-.006,.60,1.432,-.006,.040,.034),ell(a-.468,y-1.43,z+.032,.026,.026,.022),.02),.02);
  let leg=smin(cone(a,y,z,.094,.93,-.002,.104,.515,.008,.094,.071),cone(a,y,z,.104,.515,.006,.104,.11,-.012,.070,.058),.04);
  leg=smin(leg,ell(a-.104,y-.385,z+.024,.066,.13,.068),.04);
  return smin(d,leg,.03);
@@ -28,7 +30,7 @@ function headField(x,y,z){
  let d=ell(a,y-1.700,z+.014,.077,.094,.098);
  d=smin(d,ell(a,y-1.645,z-.016,.063,.084,.078),.035);
  d=smin(d,ell(a,y-1.598,z-.036,.044,.036,.046),.035);
- d=smin(d,cone(a,y,z,0,1.50,-.012,0,1.60,-.012,.055,.053),.03);
+ d=smin(d,cone(a,y,z,0,1.545,-.010,0,1.61,-.012,.045,.053),.03);
  d=smin(d,cone(a,y,z,0,1.676,.088,0,1.640,.108,.0085,.0135),.014);
  d=smin(d,ell(a-.011,y-1.634,z-.100,.009,.007,.010),.008);
  d=smin(d,cone(a,y,z,.010,1.685,.086,.046,1.684,.070,.008,.007),.014);
@@ -38,33 +40,14 @@ function headField(x,y,z){
  return d;
 }
 const hairField=(x,y,z)=>max(ell(x,y-1.706,z+.018,.083,.098,.105),-(y-1.665+clamp((z+.02)*1.1,-.07,.075)*-.62));
-const shoeField=(x,y,z)=>max(smin(cone(x,y,z,.104,.052,-.050,.106,.038,.12,.042,.036),cone(x,y,z,.104,.055,-.02,.104,.105,-.014,.047,.048),.03),-y+.002);
 function fistField(x,y,z){// wrist at 0, fingers curl round a handle lying along y
  let d=ell(x-.045,y,z+.004,.044,.040,.021);
  for(let i=0;i<4;i++){const q=.030-.020*i,l=i===3?.004:0;d=smin(d,cone(x,y,z,.074-l,q,.004,.070-l,q,.032,.0115,.011),.010);d=smin(d,cone(x,y,z,.070-l,q,.032,.040,q,.038,.011,.0105),.008)}
  d=smin(d,cone(x,y,z,.022,.030,.012,.056,.034,.044,.0135,.011),.012);
  return smin(d,cone(x,y,z,-.03,0,0,.02,0,0,.027,.027),.02);
 }
-function gloveField(x,y,z){
- let d=box(x-.046,y,z+.006,.046,.050,.026,.018);
- for(let i=0;i<4;i++){const q=.037-.025*i;d=smin(d,cone(x,y,z,.086,q,.002,.080,q,.042,.0165,.0155),.006);d=smin(d,cone(x,y,z,.080,q,.042,.040,q,.050,.0155,.014),.006)}
- d=smin(d,cone(x,y,z,.020,.042,.014,.064,.044,.054,.019,.016),.008);
- return smin(d,cone(x,y,z,-.075,0,0,.0,0,0,.043,.036),.014);
-}
 const mittField=(x,y,z)=>smin(smin(ell(x-.10,y,z-.004,.095,.085,.034),cone(x,y,z,.04,.06,.01,.13,.105,.03,.026,.022),.03),cone(x,y,z,-.08,0,0,.02,0,0,.044,.045),.03);
-const capField=(x,y,z)=>min(max(ell(x,y-1.700,z+.012,.088,.108,.110),1.706-y+clamp(z,-.1,.1)*.10),max(ell(x,y-1.716+z*z*1.2+x*x*2.6,z-.108,.077,.011,.082),-(z-.03)));
 const hatField=(x,y,z)=>min(max(ell(x,y-1.700,z+.010,.090,.112,.108),1.705-y),ell(x,y-1.712+(x*x+z*z)*.5,z,.185,.010,.195));
-function helmetField(x,y,z){
- const a=abs(x),shell=max(ell(a,y-1.695,z+.008,.113,.122,.132),-ell(a,y-1.690,z+.008,.098,.108,.117));
- const open=max(-(z-.028),y-1.708),low=1.600-y+clamp(-z,0,.1)*-.25;
- return min(max(shell,-open,low),max(ell(a,y-1.722+a*a*1.4,z-.118,.092,.0115,.072),-(z-.03)));
-}
-function padField(x,y,z){
- const u=x-.104,bend=z-.072+u*u*4.2,rib=.0055*Math.pow(abs(sin(u*62)),.6);
- let d=box(u,y-.335,bend,.090,.255,.026,.022)+(y<.56?rib:0)-.003;
- for(const q of [.515,.575])d=smin(d,box(u,y-q,bend+.002,.094,.034,.038,.03),.012);
- return smin(d,box(u,y-.665,bend+.004,.080,.075,.020,.018),.016);
-}
 const mirror=g=>{const m=g.clone().scale(-1,1,1),i=m.index.array;for(let k=0;k<i.length;k+=3){const t=i[k];i[k]=i[k+1];i[k+1]=t}return m};
 
 function makeBody(res){
@@ -85,11 +68,8 @@ function makeBody(res){
  bodyGeo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(I,4));bodyGeo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(Wt,4));
  return bodyGeo;
 }
-const bodyGeo=makeBody(.0225),bodyFar=makeBody(.042);
-const G={head:sculpt(headField,[-.11,1.47,-.14],[.11,1.82,.14],.0078),hair:sculpt(hairField,[-.11,1.54,-.15],[.11,1.84,.12],.0095),
- cap:sculpt(capField,[-.12,1.66,-.15],[.12,1.84,.22],.0085),hat:sculpt(hatField,[-.21,1.66,-.22],[.21,1.84,.22],.0105),helmet:sculpt(helmetField,[-.14,1.55,-.17],[.14,1.85,.22],.0078),
- shoeL:sculpt(shoeField,[.03,-.02,-.12],[.18,.17,.19],.0095),fistL:sculpt(fistField,[-.07,-.07,-.05],[.11,.07,.08],.0062),
- gloveL:sculpt(gloveField,[-.13,-.09,-.07],[.13,.09,.09],.0078),mittL:sculpt(mittField,[-.14,-.12,-.08],[.22,.15,.09],.0105),padL:sculpt(padField,[-.01,.05,-.02],[.22,.77,.14],.0085),bat:batGeo()};
-for(const k of ['shoe','fist','glove','mitt','pad'])G[k+'R']=mirror(G[k+'L']);
-G.grille=(()=>{const parts=[];for(const [y,r] of [[1.688,.122],[1.664,.130],[1.640,.133],[1.616,.130]]){const pts=[];for(let i=0;i<=14;i++){const a=lerp(-1.02,1.02,i/14);pts.push(new V(sin(a)*.112,y-.012*cos(a),cos(a)*r+.030))}parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),18,.0032,5))}
- for(const a of [-.42,.42])parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([1.69,1.65,1.605].map((y,i)=>new V(sin(a)*.112,y,cos(a)*(.124+.006*i)+.030))),8,.003,5));return parts})();
+const bodyGeo=makeBody(.019),bodyFar=makeBody(.042);
+const G={head:sculpt(headField,[-.11,1.47,-.14],[.11,1.82,.14],.0062),hair:sculpt(hairField,[-.11,1.54,-.15],[.11,1.84,.12],.0095),
+ hat:sculpt(hatField,[-.21,1.66,-.22],[.21,1.84,.22],.0105),
+ fistL:sculpt(fistField,[-.07,-.07,-.05],[.11,.07,.08],.0062),
+ mittL:sculpt(mittField,[-.14,-.12,-.08],[.22,.15,.09],.0085),bat:batGeo()};

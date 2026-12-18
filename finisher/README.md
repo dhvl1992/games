@@ -12,7 +12,8 @@
 | `assets/players/clothes.js` | Skin, face, shirt patterns | improve looks |
 | `assets/players/figure.js` | Moves the joints (hands and feet lead, elbows and knees follow) | rarely |
 | `assets/moves/` | Bowling, batting, fielding, running, as key poses over time | make an action more natural |
-| `assets/gear/` | Bat, stumps, bails, ball, dust, the aim spot | improve equipment |
+| `assets/players/kitbag.js` | Helmet, cap, pads, gloves, shoes, cuffs | improve what players wear |
+| `assets/gear/` | `bat.js`, `ball.js`, stumps, bails, dust, the aim spot. `loft.js` has the shape helpers | improve equipment. The name on bat and ball is `brand` in `bat.js` |
 | `assets/ground/conditions.js` | Every pitch, weather and time of day: look and behaviour in one table | add or rebalance conditions |
 | `assets/ground/` (rest) | Grass, pitch drawing, fence, trees, sky, floodlights, rain, crowd | improve the place |
 | `assets/fonts/` | Barlow (SIL Open Font License) | |

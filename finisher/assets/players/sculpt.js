@@ -11,7 +11,7 @@ function sculpt(f,lo,hi,s){
  const nx=Math.ceil((hi[0]-lo[0])/s)+1,ny=Math.ceil((hi[1]-lo[1])/s)+1,nz=Math.ceil((hi[2]-lo[2])/s)+1;
  const g=new Float32Array(nx*ny*nz),id=new Int32Array(nx*ny*nz).fill(-1),at=(i,j,k)=>i+nx*(j+ny*k);
  for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)g[at(i,j,k)]=f(lo[0]+i*s,lo[1]+j*s,lo[2]+k*s);
- const pos=[],nor=[],idx=[],e=s*.2;
+ const pos=[],nor=[],idx=[],shade=[],e=s*.2;
  const grad=(x,y,z)=>{let a=f(x+e,y,z)-f(x-e,y,z),b=f(x,y+e,z)-f(x,y-e,z),d=f(x,y,z+e)-f(x,y,z-e),l=hypot(a,b,d)||1;return [a/l,b/l,d/l]};
  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
   let n=0,x=0,y=0,z=0;
@@ -21,7 +21,10 @@ function sculpt(f,lo,hi,s){
   if(!n)continue;
   x=lo[0]+(i+x/n)*s;y=lo[1]+(j+y/n)*s;z=lo[2]+(k+z/n)*s;
   for(let r=0;r<2;r++){const d=f(x,y,z),[a,b,q]=grad(x,y,z),m=clamp(d,-s*.5,s*.5);x-=a*m;y-=b*m;z-=q*m}
-  id[at(i,j,k)]=pos.length/3;pos.push(x,y,z);nor.push(...grad(x,y,z));
+  const m=grad(x,y,z);id[at(i,j,k)]=pos.length/3;pos.push(x,y,z);nor.push(...m);
+  // How open is this place? Look outwards: if the body is close again, light cannot get in.
+  let open=0;for(const [h,w] of [[.018,.4],[.045,.35],[.09,.25]])open+=w*clamp(f(x+m[0]*h,y+m[1]*h,z+m[2]*h)/h);
+  const light=lerp(.34,1,clamp(open))*(.93+.07*m[1]);shade.push(light,light,light);
  }
  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){
   const p=g[at(i,j,k)]<0;
@@ -31,6 +34,6 @@ function sculpt(f,lo,hi,s){
   quad(g[at(i,j,k+1)]<0,[i-1,j-1,k],[i,j-1,k],[i,j,k],[i-1,j,k]);
  }
  const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));geo.setIndex(idx);
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(shade,3));geo.setIndex(idx);
  return geo;
 }

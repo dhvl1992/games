@@ -1,5 +1,5 @@
 "use strict";
-// ---------- stumps, ball, trail, dust ----------
+// ---------- stumps, ball trail, dust ----------
 const stumpMat=new THREE.MeshStandardMaterial({color:'#f0dba6',roughness:.55}),lampMat=()=>new THREE.MeshStandardMaterial({color:'#d9774a',roughness:.4,emissive:'#ff2c12',emissiveIntensity:0});
 const stumpGeo=new THREE.CapsuleGeometry(.0185,.67,4,12).translate(0,.355,0),topGeo=new THREE.CylinderGeometry(.0195,.0195,.055,12).translate(0,.672,0),bailGeo=new THREE.CapsuleGeometry(.0085,.092,3,8).rotateZ(PI/2);
 const sets=[-10.06,10.06].map(z=>{const lamp=lampMat(),g=new THREE.Group();g.position.z=z;
@@ -19,14 +19,11 @@ function breakStumps(b){
  q.bails.forEach((m,j)=>{const k=j*2-1;m.rotation.set(0,0,0);m.position.set(k*.057,.722,0);if(!(b>0))return;
   const f=min(b,1.25);m.position.set(k*.057+(k>0?.75:-.35)*f,max(.012,.722+(k>0?3.3:2.5)*f-4.905*f*f),(.7+.3*k)*f);m.rotation.set(f*21,f*9,f*17*k)});
 }
-const seamMat=new THREE.MeshLambertMaterial({color:'#f6ead4'});
-const ball=new THREE.Group(),leather=new THREE.Mesh(new THREE.SphereGeometry(.036,24,16),new THREE.MeshStandardMaterial({color:'#b5202a',roughness:.38,emissive:'#5a0a10',emissiveIntensity:.5}));
-leather.castShadow=true;ball.add(leather,...[-.006,0,.006].map(x=>{const s=new THREE.Mesh(new THREE.TorusGeometry(.0357,.0011,5,30),seamMat);s.position.z=x;return s}));scene.add(ball);
 const trail=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:'#fff3e0',transparent:true,opacity:.16,depthWrite:false}),14);trail.frustumCulled=false;scene.add(trail);
 function showBall(v,back,spin){// back(i) gives earlier places for a short blur
  ball.visible=!!v;trail.visible=!!(v&&back);if(!v)return;
  ball.position.copy(v);const far=camera.position.distanceTo(v)*H/F,big=clamp(far*.0036/.036*(portrait?1.25:1.1),1,8);ball.scale.setScalar(big);
- ball.rotation.set(-spin*17,.3,.2);leather.castShadow=big<3;
+ ball.rotation.set(-spin*17,.3,.2);leather.castShadow=big<3;ballDetail(big);
  if(back)for(let i=0;i<14;i++){const q=back(i+1);put.position.copy(q);put.rotation.set(0,0,0);put.scale.setScalar(.034*big*(1-i/15));put.updateMatrix();trail.setMatrixAt(i,put.matrix)}
  trail.instanceMatrix.needsUpdate=true;
 }
