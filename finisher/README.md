@@ -13,7 +13,8 @@
 | `assets/players/figure.js` | Moves the joints (hands and feet lead, elbows and knees follow) | rarely |
 | `assets/moves/` | Bowling, batting, fielding, running, as key poses over time | make an action more natural |
 | `assets/gear/` | Bat, stumps, bails, ball, dust, the aim spot | improve equipment |
-| `assets/ground/` | Grass, pitch, fence, trees, sky, weather, crowd | improve the place |
+| `assets/ground/conditions.js` | Every pitch, weather and time of day: look and behaviour in one table | add or rebalance conditions |
+| `assets/ground/` (rest) | Grass, pitch drawing, fence, trees, sky, floodlights, rain, crowd | improve the place |
 | `assets/fonts/` | Barlow (SIL Open Font License) | |
 | `js/physics.js` | Ball flight, bat contact, result of a ball | change the cricket |
 | `js/mind.js` | How batters learn your habits, bluff, and match difficulty | change the opponent |
@@ -33,6 +34,13 @@ The game talks to a player only through `Figure` in `figure.js`: `pose()`, `wear
 ## Choosing a ball
 
 Touch the pitch: that is where the ball lands if the release tap is perfect. Early lands fuller, late lands shorter, and both drift sideways. A dark mark shows where it really landed. Code: `aimAt()` in `js/game.js`, `decide()` in `js/physics.js`.
+
+## Conditions and fields
+
+- **Pitch:** Green, Flat, Dry, Wet, Dusty, Dead, Hard. **Weather:** Sunny, Cloudy, Windy, Humid, Rain. **Time:** Day, Evening, Night (white ball, floodlights, dew on clear or humid nights).
+- Wind moves the landing spot, so aim off against it. It also carries big hits.
+- **Fields:** eight, in `fields` in `js/game.js`, as `[angle, metres]` from the batter. Keep to the rules: 9 men, at most 5 outside the circle, 5 on the leg side, 2 behind square leg.
+- Batters aim for the gaps, and step across if they learn you always bowl wide.
 
 ## Players and records
 

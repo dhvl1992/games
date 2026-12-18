@@ -53,29 +53,28 @@ function decide(){
  const slip0=clamp((abs(late)-38)/115,0,1.25)*Math.sign(late),perfect=!slip0
  const same=history.length&&history.at(-1).bowler===active&&history.at(-1).swing===swing&&history.at(-1).line===line&&history.at(-1).len===len&&abs(history.at(-1).speed-plan.speed)<=8
  const familiar=(same?min(1,(belief.repeated-.65)*.40):0)*(level<0?max(.15,1+level/16):1)
- const spin=active===0,seam=active===1,dew=weather===2
+ const spin=active===0,seam=active===1,ground=pitches[surfaceType],air1=skies[weather],wet=slippery()
  const release=releases[active],origin=new V(.47,spin?2.07:2.18,-9.34)
- const favoured=active===surfaceType
- const skid=[.77,.81,.86][surfaceType]+(dew?.046:0)
- const bounce=[.476,.53,.61][surfaceType]-(dew?.043:0)
+ const skid=ground.skid+(wet?.04:0)
+ const bounce=ground.bounce-(wet?.035:0)
  const speed=(plan.speed+bell()*3.4)/3.6
- const accuracy=(.037+max(0,plan.speed-current().stock)*.003+(dew?.017:0))*(perfect?.7:1)+.17*abs(slip0)
- let length=plan.L+bell()*(perfect?.34:.60)+slip0*(len===3?1.5:2.3)
+ const accuracy=(.037+max(0,plan.speed-current().stock)*.003+(wet?.017:0))*(perfect?.7:1)+.17*abs(slip0)
+ let length=plan.L+bell()*(perfect?.34:.60)+slip0*(len===3?1.5:2.3)-wind.z*.035
  const toss=length<.12
  if(toss)length=min(length,-.35)
  // Drift acts in flight. Seam and spin change lateral velocity at the bounce.
- const air=(seam?.164:.12)*[1,1.32,.81][weather]*(1+(current().stock-plan.speed)*.011)
+ const air=(seam?.164:.12)*air1.swing*(1+(current().stock-plan.speed)*.011)
  const curve=swing*(spin?-.036:air+bell()*.024)
- const grip=[1.24,.89,.76][surfaceType]*[1.08,1,.68][weather]
+ const grip=ground.grip*air1.grip*(dewy()?.74:1)
  const spinTurn=(.234+(84-plan.speed)*.003)*grip*clamp(length/5,0,1.32)
- const seamTurn=(surfaceType===1?.067:.016)*(seam?1:.7)*clamp(length/4)
+ const seamTurn=ground.seam*(seam?1:.7)*clamp(length/4)
  const turn=swing*(spin?spinTurn:seamTurn)+bell()*.014
  const first=(8.6-origin.z-length)/speed,last=toss?1e-4:length/(speed*skid),incoming=toss?(8.6-origin.z)/speed:first+last
  // Work back from the spot: where must the ball be heading so that it lands there?
- const reachK=clamp(first/incoming),land=plan.x+bell()*accuracy
+ const reachK=clamp(first/incoming),land=plan.x+bell()*accuracy+wind.x*(spin?.020:.013)// the wind is yours to allow for
  const base=toss?land:clamp(origin.x+(land-origin.x-curve*reachK**2.65)/reachK,-1.5,1.7)
  const fall=(radius-origin.y+.5*gravity*first*first)/first
- const rebound=(gravity*first-fall)*(bounce+bell()*.066)
+ const rebound=(gravity*first-fall)*(bounce+bell()*(.066+ground.uneven))
  const incomingData={speed,origin,first,last,incoming,fall,rebound,base,curve,turn,skid}
  const pitch=incomingPosition(incomingData,first,new V())
  const impact=incomingPosition(incomingData,incoming,new V())
@@ -86,9 +85,9 @@ function decide(){
  const confidence=abs(belief.lean)**2
  const movement=curve+turn
  const surprise=clamp(abs(movement-expectation)/.305)
- const pressure=(favoured?[.12,.15,.36][active]:-.06)+(weather===0&&spin||weather===1&&seam||dew&&active===2?.095:0)
+ const pressure=ground.help[active]+air1.help[active]+(dewy()&&active===2?.06:0)
  // How well he guessed. A right guess is a boundary ball, a wrong one is your wicket ball.
- const feet=clamp((1.65-fine),-1,1),guess=.5*max(0,belief.lean*swing)+.5*max(0,belief.depth*feet)+(abs(belief.lean)<.1&&!swing?.35:0)+tune.again*familiar+(belief.guess?.n===line&&belief.lineSure>.25?.3*belief.lineSure:0)
+ const feet=clamp((1.65-fine),-1,1),guess=.5*max(0,belief.lean*swing)+.5*max(0,belief.depth*feet)+(abs(belief.lean)<.1&&!swing?.35:0)+tune.again*familiar+(belief.guess?.n===line&&belief.lineSure>.25?.45*belief.lineSure:0)
  const early=belief.pace+5*belief.aggro-plan.speed
  // A hitter is through his shot too soon. A patient man waits for the slow ball and puts it away.
  const speedError=early/33*(early>0?.35+.95*belief.aggro:.8)
@@ -98,7 +97,9 @@ function decide(){
  const timing=bell()*tune.noise*(.44+.62*difficulty-.12*familiar)+speedError*.42
  let across=(movement-expectation)*(.20+.21*confidence)*(toss?.4:1)+bell()*tune.noise*(.040+.030*difficulty-.01*familiar+.022*(1-man.skill))
  across+=timing*.025
- const stretch=clamp((impact.x-.36)/.42),jamLen=length>.1&&length<1.5
+ // Once he knows you keep going wide he steps across: easier to reach, and he can hit it to the leg side.
+ const across1=line===0&&belief.guess?.n===0?clamp((belief.lineSure-.15)*1.7):0
+ const stretch=clamp((impact.x-.36)/.42)*(1-.85*across1),jamLen=length>.1&&length<1.5
  let offset=timing*.134+bell()*(.05+.05*footError)+(jamLen&&belief.depth<.35?.06:0)
  let miss=abs(across)>.091||offset>.234||offset<-.24||impact.x>.80&&Math.random()<.35+.6*(1-belief.aggro)||impact.x<-.47
  if(!miss&&!toss&&guess<.12){
@@ -110,14 +111,14 @@ function decide(){
  // Select a shot with the chase, field and anticipated line in mind.
  const required=(target-score)/balls
  const ballLine=lerp(impact.x,base+expectation,.51)
- const natural=length>7?(ballLine>.16?84:-76):clamp(ballLine*183-tune.work*clamp((.13-ballLine)/.1),-64,70)
+ const natural=(length>7?(ballLine>.16?84:-76):clamp(ballLine*183-tune.work*clamp((.13-ballLine)/.1),-64,70))-across1*(Math.random()<.65?115:0)
  mode=belief.aggro>.56?2:belief.aggro>.2?1:0
  const jam=length>=.12&&length<1.65&&belief.depth<.35
  let angle=natural,top=-Infinity
  for(let i=0;i<9;i++){
-  let a=natural+between(-37,37)
+  let a=natural+between(-52,52)
   let gap=min(...field.filter(f=>!f.slot).map(f=>abs(wrap(f.a-a))))
-  let points=min(20,gap)-abs(a-natural)*.29+between(0,10)
+  let points=min(tune.gap,gap)*1.2-abs(a-natural)*.20+between(0,10)
   if(points>top){top=points;angle=a}
  }
  let centre=clamp(1-.72*(across/.092)**2-.48*(offset/.22)**2)
@@ -125,7 +126,7 @@ function decide(){
  let batMass=.40+.54*solid
  let restitution=.16+.34*solid
  let transfer=(1+restitution)/(1+.156/batMass)
- const desiredSpeed=([15.5,30.4,37.6][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*(.80+.20*man.power)*(1-tune.wide*stretch)
+ const desiredSpeed=([15.5,30.4,37.6][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)
  let elevation=[-6,1,31][mode]+between(-2.4,2.4)+offset*52
  if(mode===2&&jam)elevation-=14
  let desired=pos(angle,cos(elevation*rad),sin(elevation*rad));desired.z-=9
@@ -171,10 +172,10 @@ function decide(){
   time=i*dt
   if(!rolling){
    let drag=1-.0081*velocity.length()*dt
-   velocity.multiplyScalar(drag);velocity.y-=gravity*dt
+   velocity.multiplyScalar(drag);velocity.y-=gravity*dt;velocity.x+=wind.x*.16*dt;velocity.z+=wind.z*.16*dt
   }else{
    let u=velocity.length()
-   velocity.multiplyScalar(max(0,1-((dew?1.39:1.82)+.005*u*u)*dt/max(.01,u)))
+   velocity.multiplyScalar(max(0,1-((dewy()?1.42:air1.roll)+.005*u*u)*dt/max(.01,u)))
   }
   let oldZ=v.z
   v.addScaledVector(velocity,dt)

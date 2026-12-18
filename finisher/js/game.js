@@ -3,24 +3,30 @@ let bench=[],oversLeft=3,tally=[]
 // Runs to defend for an even match, from simulated matches: [overs left][wickets in hand 2 to 8].
 const par={2:[13,18,22,23,24,26,27],3:[16,23,27,29,32,34,37],4:[16,26,31,35,40,43,46],5:[17,26,34,39,45,51,56]}
 const fairRuns=(overs,hand)=>par[overs][hand-2]
+// Each man: [angle, metres] from the batter. 0 is straight back past the bowler, plus is the off side, minus the leg side.
+// All follow the rules: at most 5 outside the circle and 5 on the leg side.
 const fields=[
  {name:'Attack',slips:2,at:[[-24,71],[30,68],[72,28],[112,27],[-38,28],[-72,60],[-128,27]]},
  {name:'Balanced',slips:1,at:[[-21,72],[19,71],[62,28],[84,60],[128,27],[-40,29],[-68,62],[-122,52]]},
- {name:'Defend',slips:0,at:[[-16,72],[20,71],[46,29],[78,61],[118,27],[-34,29],[-60,64],[-92,30],[-128,50]]}
+ {name:'Defend',slips:0,at:[[-16,72],[20,71],[46,29],[78,61],[118,27],[-34,29],[-60,64],[-92,27],[-128,50]]},
+ {name:'Yorker',slips:0,at:[[-12,73],[14,73],[-42,69],[46,69],[18,31],[74,28],[112,27],[-72,28],[-146,46]]},
+ {name:'Off side',slips:1,at:[[24,71],[50,69],[84,62],[38,30],[66,28],[104,27],[136,54],[-30,29]]},
+ {name:'Leg side',slips:0,at:[[-20,72],[-56,66],[-96,58],[-36,28],[-80,27],[25,70],[58,28],[92,27],[128,27]]},
+ {name:'Short ball',slips:1,at:[[-20,71],[-58,66],[-92,59],[-126,52],[-40,28],[130,53],[60,28],[100,27]]},
+ {name:'Spin',slips:1,at:[[-14,72],[24,71],[-62,62],[62,28],[92,27],[-38,28],[-52,6],[48,7]]}
 ]
 let fieldPick=1,feed=[]
 // One place to tune the contest.
-const tune={base:-.32,guess:.35,drive:4,noise:.55,wide:.15,gate:.30,work:45,again:.60,step:[1,2,3]}
+const tune={base:-.32,guess:.35,drive:4,noise:.55,wide:.15,gate:.30,work:45,again:.60,gap:34,step:[1,2,3]}
 const attack=[
  {name:'Spinner',low:72,high:98,stock:84,run:4.6,num:21},
  {name:'Medium',low:105,high:132,stock:122,run:8.8,num:14},
  {name:'Fast',low:133,high:154,stock:144,run:12.6,num:18}
 ]
-const pitches=['Dry & dusty','Green top','Hard & bouncy'],skies=['Clear','Overcast','Heavy dew']
 let target,surfaceType,weather,remaining,active,overStart,opening
 const pick=n=>floor(Math.random()*n)
 const current=()=>attack[active]
-const conditions=()=>pitches[surfaceType]+' · '+skies[weather]
+const conditions=()=>pitches[surfaceType].name+' pitch · '+skies[weather].name+' · '+times[dayTime].name
 let score,outs,balls,striker,partner,history,stance,mode,phase,shot,paused=false,elapsed=0,muted=false,lastFrame=0
 let cover=0
 let selection={x:.16,L:5.95,swing:1,speed:138},card={bat:{},bowl:{}}
@@ -41,17 +47,38 @@ function arrange(jump=true){
   else{const [a,d]=plan.at[i-plan.slips];p.slot=null;p.a=a;p.base=pos(a,d)}
   if(jump)p.position.copy(p.base)
  })
- const dot=p=>'<circle cx="'+(-p.x/68.75*25+28).toFixed(1)+'" cy="'+(-p.z/68.75*25+28).toFixed(1)+'" r="2.5" fill="#ffcc54"/>'
- $('fieldset').innerHTML='<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="26.5" fill="#0f131880" stroke="#fffc"/><circle cx="28" cy="28" r="11" fill="none" stroke="#fff6"/><rect x="26.6" y="23.5" width="2.8" height="9" rx="1" fill="#fffc"/>'+field.map(f=>dot(f.base)).join('')+'</svg><span>'+plan.name+'</span>'
+ $('fieldset').innerHTML=fieldMap(plan)+'<span>'+plan.name+'</span>'
 }
-$('fieldset').onclick=()=>{if(phase==='ready'&&!paused){fieldPick=(fieldPick+1)%3;arrange(false);sound('tap')}}
+// A tiny map of a field: the batter is at the top, as you see him.
+function fieldMap(plan){
+ const dot=(x,z,r=2.6)=>'<circle cx="'+(-x/68.75*25+28).toFixed(1)+'" cy="'+(-z/68.75*25+28).toFixed(1)+'" r="'+r+'" fill="#ffd25e" stroke="none"/>'
+ const men=[...[[1.96,16.35],[3.65,15.8]].slice(0,plan.slips),...plan.at.map(([a,d])=>{const p=pos(a,d);return [p.x,p.z]})]
+ return '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26.5" fill="#0f131880" stroke="#fffc"/><circle cx="28" cy="28" r="11" fill="none" stroke="#fff6"/><rect x="26.6" y="23.5" width="2.8" height="9" rx="1" fill="#fffc" stroke="none"/>'+men.map(m=>dot(...m)).join('')+'</svg>'
+}
+$('fieldList').innerHTML=fields.map((f,i)=>'<button data-field="'+i+'">'+fieldMap(f)+'<span>'+f.name+'</span></button>').join('')
+function closeFields(){$('fieldList').hidden=true;$('dock').hidden=false}
+$('fieldset').onclick=()=>{if(phase!=='ready'||paused)return;for(const b of $('fieldList').children)b.setAttribute('aria-pressed',+b.dataset.field===fieldPick);$('fieldList').hidden=false;$('dock').hidden=true;sound('tap')}
+$('fieldList').onclick=e=>{const b=e.target.closest('button');if(!b)return;fieldPick=+b.dataset.field;arrange(false);closeFields();sound('tap')}
+// Pitch, weather and time on the first screen: an icon, its name, and what it does.
+const marks={
+ pitch:'<path d="M8 3h8l4 18H4zM8 7h8M6 16h12"/>',
+ sky:['<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/>','<path d="M7 18.5a4 4 0 0 1 .3-8 5.2 5.2 0 0 1 10 1.2 3.4 3.4 0 0 1 .2 6.8z"/>','<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>','<path d="M12 3.5q6 7 6 11a6 6 0 0 1-12 0q0-4 6-11zM9.5 15a2.6 2.6 0 0 0 2.5 2.5"/>','<path d="M7 14a4 4 0 0 1 .3-8 5.2 5.2 0 0 1 10 1.2A3.4 3.4 0 0 1 17.5 14zM8 17l-1 3.5M12.5 17l-1 3.5M17 17l-1 3.5"/>'],
+ time:['<circle cx="12" cy="12" r="4.5" fill="currentColor"/>','<path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0M12 5v3M4.5 9.5l2 1.5M19.5 9.5l-2 1.5M7 21h10"/>','<path d="M19.5 14.5A8 8 0 1 1 10 4.5a6.5 6.5 0 0 0 9.5 10z"/>']
+}
+function showConditions(){
+ const cell=(d,name,note)=>'<div><svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg><b>'+name+'</b><small>'+note+'</small></div>',p=pitches[surfaceType],w=skies[weather]
+ $('sky').innerHTML=cell(marks.pitch,p.name,p.note)+cell(marks.sky[weather],w.name,w.note)+cell(marks.time[dayTime],times[dayTime].name,dewy()?'dew: ball skids':dayTime===2?'under lights':'red ball')
+ // The arrow points the way the wind blows, as you see it from behind the bowler.
+ $('wind').hidden=weather!==2;$('wind').innerHTML='<svg viewBox="0 0 24 24" style="transform:rotate('+round(Math.atan2(-wind.x,wind.z)/rad)+'deg)"><path d="M12 21V4M6 10l6-6 6 6"/></svg>Wind'
+}
 function reset(){
+ closeFields()
  drawSides();drawKits();attack.forEach((a,i)=>a.who=bowlers[i]);card={bat:{},bowl:{}}
- surfaceType=pick(3);weather=pick(3)
+ drawConditions()
  oversLeft=[2,3,3,4,4,5][pick(6)]
  let inHand=[2,3,4,4,5,5,6,6,7,8][pick(10)];if(oversLeft>3&&inHand<4)inHand+=2
  outs=10-inHand;balls=oversLeft*6;target=148+pick(66)
- score=opening=target-max(7,round((fairRuns(oversLeft,inHand)+(pick(13)-6)*oversLeft/3)*squeeze()))
+ score=opening=target-max(7,round((fairRuns(oversLeft,inHand)+(pick(13)-6)*oversLeft/3)*pitches[surfaceType].runs*squeeze()))
  const quota={2:[1,1,1],3:[1,2,1],4:[2,2,1],5:[2,2,2]}[oversLeft];remaining=quota.sort(()=>Math.random()-.5);active=-1
  // How long each man has been in: a set batter, or one who has just walked out.
  const been=(b,rate)=>({r:round(b*between(rate-.25,rate+.3)),b})
@@ -73,7 +100,7 @@ function choose(){
  $('sides').innerHTML=shirtIcon(kits.bowl)+'<b>'+bowlingSide()+'</b><i>v</i>'+shirtIcon(kits.bat)+'<b>'+battingSide()+'</b>'
  $('gear').hidden=$('reroll').hidden=!!history.length
  cover=performance.now();crowd(true);$('target').textContent=score+'/'+outs+'  ·  Target '+target+'  ·  '+(10-outs)+' wicket'+(outs===9?'':'s')+' left'
- $('sky').textContent=conditions()
+ showConditions()
  $('overNum').textContent='Over '+(21-oversLeft+history.length/6)+' of 20'
  $('summary').textContent=history.length?current().who.name+'  •  '+figures(history.slice(-6)):''
  for(let [i,b] of Array.from($('options').children).entries()){
@@ -139,6 +166,7 @@ function updateChoice(){
 let spotTimer=0
 function aimAt(x,L){
  if(phase!=='ready'||paused)return
+ closeFields()
  selection.x=clamp(x,-.80,1.10);selection.L=clamp(L,.20,9.4);updateChoice()
  const q=project(selection.x,0,8.6-selection.L),e=$('spot');e.textContent=lengths[lenOf(selection.L)]+' · '+lines[lineOf(selection.x)]
  e.style.left=clamp(q.x,78,W-78)+'px';e.style.top=q.y-58+'px';e.className='show';clearTimeout(spotTimer);spotTimer=setTimeout(()=>e.className='',900)
@@ -155,7 +183,7 @@ for(const b of document.querySelectorAll('[data-swing]'))b.onclick=()=>{
 $('speed').oninput=e=>{if(phase==='ready'&&!paused){selection.speed=+e.target.value;updateChoice()}}
 function play(){
  if(phase!=='ready'||paused)return
- sound('tap')
+ sound('tap');closeFields()
  shot={release:releases[active],contact:releases[active]+.9,duration:1,batSpeed:20,impact:new V(0,.6,8.6),across:0,offset:0,batter:striker,from:clamp(elapsed/.95),tap:null}
  phase='live';elapsed=0;lastFrame=performance.now()
  document.body.classList.add('live');$('play').blur();$('spot').className='';placeAim()
@@ -186,7 +214,7 @@ function letGo(){
  if(tapped&&taught<3){taught++;try{localStorage.setItem('finisher.taught',taught)}catch{}}
  sound('release')
 }
-addEventListener('pointerdown',e=>{if(!paused&&!e.target.closest?.('#settings,#skip,dialog,#play'))tapNow()})
+addEventListener('pointerdown',e=>{if(!paused&&!e.target.closest?.('#settings,#skip,dialog,#play,#fieldList'))tapNow()})
 $('play').onclick=play
 function settle(){
  if(shot.scored)return
@@ -369,7 +397,7 @@ function flight(t){
  }else if((s.edge||s.miss)&&v.z<18||s.fielder?.p.slot||s.fielder?.p===keeper){
   setCamera(v.x*.8+.25,1.5,9.9,PI,.36,portrait?.95:1.3);hitter.hidden=true;focus=new V(1.5,0,15.5)
  }else{bowler.hidden=runner.hidden=ump.hidden=hitter.hidden=false;follow(s,v);focus=v;size=13}
- if(u>=s.first&&!s.bounced){s.bounced=true;sound('bounce');landMark.visible=true;landMark.position.x=s.pitch.x;landMark.position.z=s.pitch.z;puff(s.pitch,surfaceType===0?16:9,['#cdb183','#a3ab74','#cbb991'][surfaceType],.9,.8)}
+ if(u>=s.first&&!s.bounced){s.bounced=true;sound('bounce');landMark.visible=true;landMark.position.x=s.pitch.x;landMark.position.z=s.pitch.z;puff(s.pitch,surfaceType===4?22:surfaceType===2?15:slippery()?5:9,pitches[surfaceType].dust,.9,.8)}
  if(after>=0){
   if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit');if(!s.edge&&s.exitSpeed>20){freeze=.055;jolt=s.exitSpeed>30?1:.6;buzz(s.exitSpeed>30?35:18)}}else if(s.padHit)sound('bounce')}
   if(s.events.length&&at>=s.events[0]&&!s.landed){s.landed=true;sound('turf')}
