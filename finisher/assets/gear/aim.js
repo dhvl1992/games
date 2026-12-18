@@ -7,6 +7,6 @@ aimSpot.add(new THREE.Mesh(flatDisc(.15),paint('#ffffff',.20)),new THREE.Mesh(fl
 aimSpot.position.y=.012;aimSpot.visible=false;scene.add(aimSpot);
 // A dark ball mark stays on the pitch after it bounces.
 const landMark=new THREE.Mesh(flatDisc(.07),paint('#7d1420',.85));landMark.position.y=.014;landMark.visible=false;scene.add(landMark);
-function placeAim(){aimSpot.position.x=selection.x;aimSpot.position.z=8.6-selection.L;
+function placeAim(){const x=batSide()*selection.x;aimSpot.position.x=x;aimSpot.position.z=8.6-selection.L;
  // Flat circles look squashed from far away: stretch along the pitch a little so the spot reads as round-ish.
- const far=hypot(camera.position.x-selection.x,camera.position.z-aimSpot.position.z);aimSpot.scale.set(1,1,phase==='ready'?clamp(far*.17,1.4,3.2):1.6)}
+ const far=hypot(camera.position.x-x,camera.position.z-aimSpot.position.z);aimSpot.scale.set(1,1,phase==='ready'?clamp(far*.17,1.4,3.2):1.6)}

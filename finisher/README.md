@@ -6,7 +6,7 @@
 
 | Folder | What | Change it to… |
 |---|---|---|
-| `assets/players/names.js` | The 16 people, batting positions, the shuffle | add numbers, rebalance positions |
+| `assets/players/names.js` | The 16 people, who is left-handed, batting positions, the shuffle | make someone left-handed (`bat:-1` bats left, `arm:-1` bowls left), rebalance positions |
 | `assets/players/kits.js` | 20 shirt designs, two picked per match | add or change shirts (one line each) |
 | `assets/players/shapes.js` | Body, head, helmet, pads, gloves, joints | improve the body |
 | `assets/players/clothes.js` | Skin, face, shirt patterns | improve looks |
@@ -44,6 +44,8 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 
 ## Players and records
 
+- Every match is the last three overs. Wickets, runs, pitch, weather and time change.
+- Poses and ball paths are worked out for a right-hander, then mirrored with `batSide()` and `armOf()`. Lines and fields mean off side or leg side of whoever is batting.
 - Every match shuffles all 16 people, so nobody bats and bowls in the same match.
 - Records belong to a person's `id`. Renaming someone in the game changes only the name, so old records stay with that player.
 - Only runs, balls and wickets from balls bowled in the game count.

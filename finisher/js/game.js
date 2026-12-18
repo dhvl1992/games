@@ -1,8 +1,7 @@
 "use strict";
-let bench=[],oversLeft=3,tally=[]
-// Runs to defend for an even match, from simulated matches: [overs left][wickets in hand 2 to 8].
-const par={2:[13,18,22,23,24,26,27],3:[16,23,27,29,32,34,37],4:[16,26,31,35,40,43,46],5:[17,26,34,39,45,51,56]}
-const fairRuns=(overs,hand)=>par[overs][hand-2]
+let bench=[],tally=[]
+// Every match is the last three overs. Runs to defend for an even match, from simulated matches: [wickets in hand 2 to 8].
+const par=[16,23,27,29,32,34,37]
 // Each man: [angle, metres] from the batter. 0 is straight back past the bowler, plus is the off side, minus the leg side.
 // All follow the rules: at most 5 outside the circle and 5 on the leg side.
 const fields=[
@@ -24,11 +23,11 @@ const attack=[
  {name:'Fast',low:133,high:154,stock:144,run:12.6,num:18}
 ]
 let target,surfaceType,weather,remaining,active,overStart,opening
-const pick=n=>floor(Math.random()*n)
+const oversLeft=3,pick=n=>floor(Math.random()*n)
 const current=()=>attack[active]
 const conditions=()=>pitches[surfaceType].name+' pitch · '+skies[weather].name+' · '+times[dayTime].name
 let score,outs,balls,striker,partner,history,stance,mode,phase,shot,paused=false,elapsed=0,muted=false,lastFrame=0
-let cover=0
+let cover=0,facing=1// which hand the last batter used
 let selection={x:.16,L:5.95,swing:1,speed:138},card={bat:{},bowl:{}}
 const recordsKey='finisher.three.v1'
 // Wins tighten the chase a little, losses loosen it, so a match stays near fifty-fifty.
@@ -41,23 +40,22 @@ function fieldName(a){
  return k<10?'Straight':a>0?k<26?'Long off':k<46?'Extra cover':k<70?'Cover':k<97?'Point':k<122?'Backward point':k<159?'Third man':'The keeper':k<26?'Long on':k<50?'Midwicket':k<72?'Deep midwicket':k<106?'Square leg':k<129?'Backward square':k<161?'Fine leg':'The keeper'
 }
 function arrange(jump=true){
- const plan=fields[fieldPick]
+ const plan=fields[fieldPick],m=batSide()
  field.forEach((p,i)=>{
-  if(i<plan.slips){p.slot=['first slip','second slip'][i];p.base=new V(i?3.65:1.96,0,i?15.8:16.35);p.a=175}
-  else{const [a,d]=plan.at[i-plan.slips];p.slot=null;p.a=a;p.base=pos(a,d)}
+  if(i<plan.slips){p.slot=['first slip','second slip'][i];p.base=new V(m*(i?3.65:1.96),0,i?15.8:16.35);p.a=175}
+  else{const [a,d]=plan.at[i-plan.slips];p.slot=null;p.a=a;p.base=pos(m*a,d)}
   if(jump)p.position.copy(p.base)
  })
  $('fieldset').innerHTML=fieldMap(plan)+'<span>'+plan.name+'</span>'
 }
 // A tiny map of a field: the batter is at the top, as you see him.
 function fieldMap(plan){
- const dot=(x,z,r=2.6)=>'<circle cx="'+(-x/68.75*25+28).toFixed(1)+'" cy="'+(-z/68.75*25+28).toFixed(1)+'" r="'+r+'" fill="#ffd25e" stroke="none"/>'
+ const m=batSide(),dot=(x,z,r=2.6)=>'<circle cx="'+(-m*x/68.75*25+28).toFixed(1)+'" cy="'+(-z/68.75*25+28).toFixed(1)+'" r="'+r+'" fill="#ffd25e" stroke="none"/>'
  const men=[...[[1.96,16.35],[3.65,15.8]].slice(0,plan.slips),...plan.at.map(([a,d])=>{const p=pos(a,d);return [p.x,p.z]})]
  return '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26.5" fill="#0f131880" stroke="#fffc"/><circle cx="28" cy="28" r="11" fill="none" stroke="#fff6"/><rect x="26.6" y="23.5" width="2.8" height="9" rx="1" fill="#fffc" stroke="none"/>'+men.map(m=>dot(...m)).join('')+'</svg>'
 }
-$('fieldList').innerHTML=fields.map((f,i)=>'<button data-field="'+i+'">'+fieldMap(f)+'<span>'+f.name+'</span></button>').join('')
 function closeFields(){$('fieldList').hidden=true;$('dock').hidden=false}
-$('fieldset').onclick=()=>{if(phase!=='ready'||paused)return;for(const b of $('fieldList').children)b.setAttribute('aria-pressed',+b.dataset.field===fieldPick);$('fieldList').hidden=false;$('dock').hidden=true;sound('tap')}
+$('fieldset').onclick=()=>{if(phase!=='ready'||paused)return;$('fieldList').innerHTML=fields.map((f,i)=>'<button data-field="'+i+'" aria-pressed="'+(i===fieldPick)+'">'+fieldMap(f)+'<span>'+f.name+'</span></button>').join('');$('fieldList').hidden=false;$('dock').hidden=true;sound('tap')}
 $('fieldList').onclick=e=>{const b=e.target.closest('button');if(!b)return;fieldPick=+b.dataset.field;arrange(false);closeFields();sound('tap')}
 // Pitch, weather and time on the first screen: an icon, its name, and what it does.
 const marks={
@@ -75,11 +73,10 @@ function reset(){
  closeFields()
  drawSides();drawKits();attack.forEach((a,i)=>a.who=bowlers[i]);card={bat:{},bowl:{}}
  drawConditions()
- oversLeft=[2,3,3,4,4,5][pick(6)]
- let inHand=[2,3,4,4,5,5,6,6,7,8][pick(10)];if(oversLeft>3&&inHand<4)inHand+=2
+ const inHand=[2,3,4,4,5,5,6,6,7,8][pick(10)]
  outs=10-inHand;balls=oversLeft*6;target=148+pick(66)
- score=opening=target-max(7,round((fairRuns(oversLeft,inHand)+(pick(13)-6)*oversLeft/3)*pitches[surfaceType].runs*squeeze()))
- const quota={2:[1,1,1],3:[1,2,1],4:[2,2,1],5:[2,2,2]}[oversLeft];remaining=quota.sort(()=>Math.random()-.5);active=-1
+ score=opening=target-max(7,round((par[inHand-2]+pick(13)-6)*pitches[surfaceType].runs*squeeze()))
+ remaining=[1,2,1].sort(()=>Math.random()-.5);active=-1
  // How long each man has been in: a set batter, or one who has just walked out.
  const been=(b,rate)=>({r:round(b*between(rate-.25,rate+.3)),b})
  const order=batters.slice(),set=order.splice(pick(10-inHand+1),1)[0],fresh=order.slice(9-inHand+0,11)
@@ -106,22 +103,18 @@ function choose(){
  for(let [i,b] of Array.from($('options').children).entries()){
   let lock=active===i,quota=remaining[i],a=attack[i]
   b.disabled=(lock||!quota)&&remaining.some((q,j)=>q&&j!==active)||!quota
-  b.querySelector('b').textContent=a.who.name;b.querySelector('small').textContent=a.name+' · '+a.low+'–'+a.high+' km/h'
+  b.querySelector('b').textContent=a.who.name;b.querySelector('small').textContent=(a.who.arm<0?'Left-arm '+a.name.toLowerCase():a.name)+' · '+a.low+'–'+a.high+' km/h'
   b.querySelector('span').textContent=!quota?'Used up':lock?'Resting':quota+(quota===1?' over':' overs')
  }
 }
 function pickBowler(i){
  if(phase!=='choose'||paused||!remaining[i]||i===active&&remaining.some((q,j)=>q&&j!==active))return
- active=i;remaining[i]--
+ active=i;remaining[i]--;around=false;facing=batSide()
  const a=current()
  selection={x:.16,L:5.95,swing:1,speed:a.stock}
  const slider=$('speed')
  slider.min=a.low;slider.max=a.high;slider.value=a.stock
  dressFielders();$('bowler').textContent=a.who.name
- for(const b of document.querySelectorAll('[data-swing]')){
-  const label=swingName(+b.dataset.swing)
-  b.lastChild.textContent=label;b.setAttribute('aria-label',label)
- }
  $('brief').hidden=true;document.body.classList.remove('selecting')
  sound('tap');next()
 }
@@ -131,16 +124,20 @@ function figures(log){
  const runs=log.reduce((r,b)=>r+(Number(b.result)||0),0),wk=log.filter(b=>b.result==='W').length
  return runs+' run'+(runs===1?'':'s')+', '+wk+' wkt'+(wk===1?'':'s')
 }
-function poseHitter(k){hitter.position.set(-.33+stance.lean*.245*k,0,9.16-stance.depth*.30*k)}
+function poseHitter(k){hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,9.16-stance.depth*.30*k)}
 function resetPlayers(){
  for(const p of players){p.moving=p.hidden=false;p.joy=0;p.reach=null;p.dive=0;p.destination=null;p.heading=0;p.snap=true}
- bowler.position.set(1,0,bowlerZ(0));poseHitter(1)
- runner.position.set(-1.47,0,-9.3);keeper.position.set(.39,0,16.9)
+ const s=laneSide();// the runner and the umpire keep out of his way
+ bowler.position.set(s,0,bowlerZ(0));poseHitter(1)
+ runner.position.set(-1.47*s,0,-9.3);ump.position.x=-.25*s;keeper.position.set(.39*batSide(),0,16.9)
  field.forEach(f=>f.position.copy(f.base))
 }
 const sayOff=()=>{$('timing').className=''}
 function next(){
  phase='ready';elapsed=0;shot=null
+ // A left-hander after a right-hander: the field changes over. A spinner keeps the same spin, a quick keeps the same swing.
+ if(facing!==batSide()){facing=batSide();if(active===0)selection.swing*=-1}
+ arrange()
  $('dock').inert=false
  document.body.classList.remove('live','replaying','joy');$('result').className=''
  document.body.classList.toggle('final',balls<=6)
@@ -159,26 +156,32 @@ function hud(){
 }
 function updateChoice(){
  $('km').textContent=selection.speed
- for(const b of document.querySelectorAll('[data-swing]')){const on=+b.dataset.swing===selection.swing;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on)}
+ for(const b of document.querySelectorAll('[data-swing]')){const w=+b.dataset.swing,on=w*batSide()===selection.swing,label=swingName(w);b.lastChild.textContent=label;b.setAttribute('aria-label',label);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on)}
+ $('side').lastChild.textContent=around?'Around':'Over';$('side').setAttribute('aria-label','Bowling '+(around?'around':'over')+' the wicket. Tap to change.')
  placeAim();render()
 }
+$('side').onclick=()=>{if(phase!=='ready'||paused)return
+ const was=handX();around=!around;sound('tap')
+ // From the other side the ball comes at another angle. Move the spot so that it still reaches him on the same line.
+ selection.x=clamp(selection.x+batSide()*(handX()-was)*selection.L/17.94,-.80,1.10)
+ resetPlayers();resetCam();updateChoice()}
 // Aim by touching the pitch. A small word beside the spot names the length while you move it.
 let spotTimer=0
 function aimAt(x,L){
  if(phase!=='ready'||paused)return
  closeFields()
  selection.x=clamp(x,-.80,1.10);selection.L=clamp(L,.20,9.4);updateChoice()
- const q=project(selection.x,0,8.6-selection.L),e=$('spot');e.textContent=lengths[lenOf(selection.L)]+' · '+lines[lineOf(selection.x)]
+ const q=project(batSide()*selection.x,0,8.6-selection.L),e=$('spot');e.textContent=lengths[lenOf(selection.L)]+' · '+lines[lineOf(selection.x)]
  e.style.left=clamp(q.x,78,W-78)+'px';e.style.top=q.y-58+'px';e.className='show';clearTimeout(spotTimer);spotTimer=setTimeout(()=>e.className='',900)
 }
 let aiming=false
-function aimFrom(e,first){const g=groundAt(e.clientX,e.clientY);if(!g)return false;const L=8.6-g.z;if(first&&(abs(g.x)>1.9||L<-1.6||L>11.5))return false;aimAt(g.x,L);return true}
+function aimFrom(e,first){const g=groundAt(e.clientX,e.clientY);if(!g)return false;const L=8.6-g.z;if(first&&(abs(g.x)>1.9||L<-1.6||L>11.5))return false;aimAt(batSide()*g.x,L);return true}
 view.addEventListener('pointerdown',e=>{if(phase==='ready'&&!paused&&aimFrom(e,true)){aiming=true;try{view.setPointerCapture(e.pointerId)}catch{}}})
 view.addEventListener('pointermove',e=>{if(aiming)aimFrom(e)})
 for(const n of ['pointerup','pointercancel'])view.addEventListener(n,()=>{aiming=false})
 for(const b of document.querySelectorAll('[data-swing]'))b.onclick=()=>{
  if(phase!=='ready'||paused)return
- selection.swing=+b.dataset.swing;updateChoice()
+ selection.swing=+b.dataset.swing*batSide()||0;updateChoice()
 }
 $('speed').oninput=e=>{if(phase==='ready'&&!paused){selection.speed=+e.target.value;updateChoice()}}
 function play(){
@@ -274,7 +277,7 @@ function modal(done){
   seq+='<div class="log"><strong>'+(21-oversLeft+j/6)+'  '+attack[log[0].bowler].who.name+'</strong><div>'+log.map(b=>'<i class="'+(b.result==='W'?'out':'')+'">'+(b.result===0?'•':b.result)+'</i>').join('')+'</div><b>'+figures(log)+'</b></div>'
  }
  $('details').innerHTML=done?'<p>'+line+'</p>'+seq+'<div class="eyebrow">How well they read you</div>'+report():
- '<p><b>'+max(0,target-score)+' to defend off '+balls+'.</b> '+conditions()+'.</p><p><b>Touch the pitch</b> to choose where the ball should land. Pick the movement and pace, then Bowl.</p><p><b>Tap again</b> when the bowling hand is in the ring. Early lands too full, late lands too short.</p><p>Watch the batter’s body before you choose. Tap the small ground to change the field.</p>'
+ '<p><b>'+max(0,target-score)+' to defend off '+balls+'.</b> '+conditions()+'.</p><p><b>Touch the pitch</b> to choose where the ball should land. Pick the movement and pace, then Bowl. <b>Over / Around</b> changes the side of the stumps you bowl from.</p><p><b>Tap again</b> when the bowling hand is in the ring. Early lands too full, late lands too short.</p><p>Watch the batter’s body before you choose. Tap the small ground to change the field.</p>'
  $('resume').textContent=done?'New match':'Resume';$('again').hidden=done
  if(!menu.open)menu.showModal()
 }
@@ -287,7 +290,7 @@ $('pause').onclick=()=>modal(false);$('resume').onclick=()=>closeMenu(false);$('
 addEventListener('keydown',e=>{
  if(paused||phase==='choose')return
  const step={ArrowUp:[0,-.35],ArrowDown:[0,.35],ArrowLeft:[.06,0],ArrowRight:[-.06,0]}[e.key]
- if(step&&phase==='ready'&&e.target.id!=='speed'){e.preventDefault();aimAt(selection.x+step[0],selection.L+step[1]);return}
+ if(step&&phase==='ready'&&e.target.id!=='speed'){e.preventDefault();aimAt(selection.x+batSide()*step[0],selection.L+step[1]);return}
  if(e.key==='Escape'){modal(false);return}
  if(e.code==='Space'&&!e.repeat&&e.target.tagName!=='BUTTON'){
   e.preventDefault();if(!tapNow())play()
@@ -347,7 +350,7 @@ let freeze=0,jolt=0,lastFlight=0
 function ring(s,t){
  c.clearRect(0,0,W,H)
  const rel=t-s.release;if(rel<-.62||rel>0||s.decided)return
- const q=project(.53,2.02,-9.34),k=clamp((-tapLead-rel)/.55),r=max(17,q.s*.19),on=abs(rel+tapLead)<.024
+ const q=project(handX()+armOf()*.06,2.02,-9.34),k=clamp((-tapLead-rel)/.55),r=max(17,q.s*.19),on=abs(rel+tapLead)<.024
  c.globalAlpha=clamp((rel+.62)/.12);c.lineWidth=on?4.5:2.4;c.strokeStyle=on?'#ffcc54':'#fff';c.beginPath();c.arc(q.x,q.y,r,0,tau);c.stroke()
  if(rel<-tapLead){c.globalAlpha*=.8;c.lineWidth=2.2;c.strokeStyle='#ffcc54';c.beginPath();c.arc(q.x,q.y,r*(1+2.3*k),0,tau);c.stroke()}
  c.globalAlpha=1
@@ -379,9 +382,9 @@ function render(){
  bowler.hidden=ump.hidden=runner.hidden=true;showBall(null);show(0,0,hitter.position,7)
 }
 function bowlerZ(t){const rel=t-releases[active],v=paceV(),T0=releases[active]-.55;return rel<-.55?Z0+bodyZ[0][1][0]-(runOut(T0,v)-runOut(t,v)):Z0+track(bodyZ,rel)[0]}
-const runCam=t=>{const z=min(bowlerZ(t),Z0-.1);return portrait?[1.75,2.35,z-6.3,PI+.07,.345,1.02]:[2.35,2.2,z-5.9,PI+.10,.30,1.25]}
+const runCam=t=>{const z=min(bowlerZ(t),Z0-.1);const s=laneSide();return portrait?[s*1.75,2.35,z-6.3,PI+s*.07,.345,1.02]:[s*2.35,2.2,z-5.9,PI+s*.10,.30,1.25]}
 function flight(t){
- const s=shot,after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:-1
+ const s=shot,m=batSide(),cross=m!==laneSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:-1
  const u=clamp((t-s.release)/1.64,0,s.incoming||1),at=s.time*ratio,v=ball.position
  const placeAt=(a,b)=>{const o=new V();return a<0?incomingPosition(s,max(0,b),o):sample(s,max(0,a),o)}
  if(t<s.release){commit(ease(clamp((t-s.release+.62)/.5)));poseHitter(min(1,(s.from||0)+t/.6));const beat=floor((runOut(t,paceV())/strideLen(paceV()))*2);if(t<s.release-.3&&beat!==s.beat){s.beat=beat;sound('step')}}
@@ -390,12 +393,13 @@ function flight(t){
  if(t<s.release){setCamera(...runCam(t));bowler.hidden=runner.hidden=ump.hidden=hitter.hidden=false;focus=new V(bowler.position.x,0,bowlerZ(t)+2);size=10}
  else if(after<(quick?.20:.50)||s.padHit||s.wicket==='Bowled'){
   const f=ease(clamp((t-s.release)/.85)),[x,y,z,ya,lev,zoom]=runCam(s.release),close=s.wicket==='Bowled'&&after>0?ease(clamp(after/(s.duration+.12))):0
-  const X=lerp(x,home.x,f),Y=lerp(y,home.y,f)+.55*sin(PI*f),Z=lerp(z,home.z,f)
-  setCamera(lerp(X,2.55,close),lerp(Y,1.20,close),lerp(Z,5.05,close),lerp(lerp(ya,PI+homeAngle(),f),PI+(portrait?.56:.50),close),lerp(lerp(lev,portrait?.37:.30,f),portrait?.42:.38,close),lerp(lerp(zoom,homeZoom()*(portrait?1.06:1.08),f),portrait?.88:1.16,close))
+  const g=cross?ease(clamp((f-.42)/.58)):f// pass the bowler on his own side first
+  const X=lerp(x,m*home.x,g),Y=lerp(y,home.y,f)+.55*sin(PI*f),Z=lerp(z,home.z,f)
+  setCamera(lerp(X,m*2.55,close),lerp(Y,1.20,close),lerp(Z,5.05,close),lerp(lerp(ya,PI+m*homeAngle(),g),PI+m*(portrait?.56:.50),close),lerp(lerp(lev,portrait?.37:.30,f),portrait?.42:.38,close),lerp(lerp(zoom,homeZoom()*(portrait?1.06:1.08),f),portrait?.88:1.16,close))
   focus=new V(0,0,lerp(-7,9,f));size=lerp(11,6,f)
   if(f>=1)bowler.hidden=ump.hidden=runner.hidden=true
  }else if((s.edge||s.miss)&&v.z<18||s.fielder?.p.slot||s.fielder?.p===keeper){
-  setCamera(v.x*.8+.25,1.5,9.9,PI,.36,portrait?.95:1.3);hitter.hidden=true;focus=new V(1.5,0,15.5)
+  setCamera(v.x*.8+m*.25,1.5,9.9,PI,.36,portrait?.95:1.3);hitter.hidden=true;focus=new V(m*1.5,0,15.5)
  }else{bowler.hidden=runner.hidden=ump.hidden=hitter.hidden=false;follow(s,v);focus=v;size=13}
  if(u>=s.first&&!s.bounced){s.bounced=true;sound('bounce');landMark.visible=true;landMark.position.x=s.pitch.x;landMark.position.z=s.pitch.z;puff(s.pitch,surfaceType===4?22:surfaceType===2?15:slippery()?5:9,pitches[surfaceType].dust,.9,.8)}
  if(after>=0){
@@ -404,7 +408,7 @@ function flight(t){
   moveField(s,at)
   if((s.run===1||s.run===2)&&!s.wide&&after>.50){
    const progress=clamp((at-.5)/2.8,0,s.run),travel=1-abs(progress-1),out=progress<1
-   hitter.position.set(-.33-clamp(travel*5)*1.2,0,9.16-18.46*travel);runner.position.set(-1.47+clamp(travel*4)*2.5,0,-9.3+18.46*travel)
+   const w=laneSide();hitter.position.set(lerp(-.33*m,-1.53*w,clamp(travel*5)),0,9.16-18.46*travel);runner.position.set(w*(-1.47+clamp(travel*4)*2.5),0,-9.3+18.46*travel)
    runner.moving=hitter.moving=true;hitter.heading=out?PI:0;runner.heading=out?0:PI
   }
  }
@@ -417,7 +421,7 @@ function flight(t){
   if(after<0)incomingPosition(s,u,v);else sample(s,at,v)
   if(!s.gap)s.gap=(bowler.hand||s.origin).clone().sub(s.origin)
   v.addScaledVector(s.gap,max(0,1-(t-s.release)/.20))
-  if(smash>0){const f=min(smash,.9);v.x+=f*1.0;v.z+=f*1.8;v.y=max(radius,v.y+f*1.6-4.9*f*f)}
+  if(smash>0){const f=min(smash,.9);v.x+=m*f;v.z+=f*1.8;v.y=max(radius,v.y+f*1.6-4.9*f*f)}
   showBall(v.clone(),smash>0||t-s.release<.12?null:i=>after<0?placeAt(-1,u-i*.0042):at-i*.004>0?placeAt(at-i*.004):placeAt(-1,s.incoming-(i*.004-at)),t)
  }
  show(t,max(0,smash),focus,size)
@@ -467,11 +471,11 @@ function startReplay(){
  sound('clap')
 }
 function replay(t){
- const s=shot,dest=s.path.at(-1),v=new V()
+ const s=shot,m=batSide(),dest=s.path.at(-1),v=new V()
  runner.hidden=ump.hidden=bowler.hidden=false
  if(s.padHit){
   // Ball tracking: from behind the bowler's stumps, batter taken away.
-  setCamera(.10,1.75,1.2-.5*ease(clamp(t/2.4)),PI+.012,.30,portrait?1.32:1.72)
+  setCamera(m*.10,1.75,1.2-.5*ease(clamp(t/2.4)),PI+m*.012,.30,portrait?1.32:1.72)
   hitter.hidden=bowler.hidden=runner.hidden=ump.hidden=true
   const time=1-(1-clamp(t/1.25))**2,n=44,line=[]
   for(let i=0;i<=n;i++){const q=incomingPosition(s,s.incoming*time*i/n,new V());if(!line.length||q.distanceTo(line.at(-1))>.05)line.push(q)}
@@ -480,17 +484,17 @@ function replay(t){
   if(s.incoming*time>=s.first&&!s.toss){pitchMark.visible=true;pitchMark.position.set(s.pitch.x,.012,s.pitch.z)}
   if(full)v.lerpVectors(s.pad,s.stump,clamp((t-1.25)/.63));else v.copy(line.at(-1))
   drawBeam(line,full?[s.pad,v.clone()]:null);showBall(v,null,t)
-  const entries=[['PITCHING',s.toss?'Full toss':s.pitched?s.pitch.x>.114?'Outside off':'In line':'Outside leg'],['IMPACT',s.inLine?'In line':'Outside'],['WICKETS',s.hitting?'Hitting':'Missing']]
+  const entries=[['PITCHING',s.toss?'Full toss':s.pitched?m*s.pitch.x>.114?'Outside off':'In line':'Outside leg'],['IMPACT',s.inLine?'In line':'Outside'],['WICKETS',s.hitting?'Hitting':'Missing']]
   const step=t<.72?0:t<1.25?1:t<1.89?2:3
   if(step!==s.stage){s.stage=step;$('review').innerHTML=entries.slice(0,step).map(([label,value])=>'<span>'+label+'<b>'+value+'</b></span>').join('');if(step)sound('tap')}
   show(0,0,new V(0,0,8),6)
  }else if(s.wicket==='Bowled'){
   // Low beside the stumps, very slow.
   const hit=1.36,k=clamp((t-.3)/1.06),push=ease(clamp(t/3.1))
-  setCamera(lerp(1.75,1.45,push),lerp(.78,.62,push),lerp(12.7,12.45,push),-.60,.40,portrait?.98:1.30)
+  setCamera(m*lerp(1.75,1.45,push),lerp(.78,.62,push),lerp(12.7,12.45,push),-.60*m,.40,portrait?.98:1.30)
   if(t<.78)incomingPosition(s,max(0,s.incoming-.085*(1-clamp(t/.78))),v);else sample(s,s.time*clamp((t-.78)/.58),v)
   const b=t>hit?(t-hit)*.46:0
-  if(b>0){if(!s.crack){sound('wicket');s.crack=true;puff(new V(0,.2,10.06),14,'#d6bd8e',.8,.8)}v.x+=b*1.0;v.z+=b*1.8;v.y=max(radius,v.y+b*1.6-4.9*b*b)}
+  if(b>0){if(!s.crack){sound('wicket');s.crack=true;puff(new V(0,.2,10.06),14,'#d6bd8e',.8,.8)}v.x+=m*b;v.z+=b*1.8;v.y=max(radius,v.y+b*1.6-4.9*b*b)}
   showBall(v,null,t*.4);drawDust(.008);show(s.contact+(t<hit?(k-.74)*.30*1:s.duration+b)-(t<hit?0:0),b,new V(0,0,10),5)
  }else{
   const f=s.fielder.p,progress=clamp(t/1.78),at=s.time*lerp(max(0,1-.62/s.time),1,progress)
@@ -553,9 +557,10 @@ function tuneQuality(dt){slowFrames=dt>.027?slowFrames+1:max(0,slowFrames-.6);if
 function coverShot(){
  const t=(performance.now()-cover)*.001,a=sin(t*.16)*.16
  if(!stance)stance={lean:0,depth:0,aggro:.4}
- elapsed=2;shot=null;hitter.hidden=false;hitter.moving=false;hitter.position.set(-.33,0,9.16)
- runner.hidden=bowler.hidden=ump.hidden=true;keeper.position.set(.39,0,16.9);keeper.hidden=false;for(const f of field)f.hidden=true
- const x=-.33+sin(.55+a)*3.4,z=9.16-cos(.55+a)*3.4,at=PI+Math.atan2(x+.33,9.16-z)
+ elapsed=2;shot=null;hitter.hidden=false;hitter.moving=false;
+ const m=batSide(),hx=-.33*m;hitter.position.set(hx,0,9.16)
+ runner.hidden=bowler.hidden=ump.hidden=true;keeper.position.set(.39*m,0,16.9);keeper.hidden=false;for(const f of field)f.hidden=true
+ const x=hx+m*sin(.55+a)*3.4,z=9.16-cos(.55+a)*3.4,at=PI+Math.atan2(x-hx,9.16-z)
  if(portrait)setCamera(x,1.32,z,at,.235,.80);else setCamera(x+.0,1.30,z,at-.36,.36,1.05)
  showBall(null);show(0,0,hitter.position,5)
 }

@@ -2,11 +2,16 @@
 const radius=.036,gravity=9.81,dt=1/120,rope=68.75
 const lines=['wide','off','middle','leg'],lengths=['Yorker','Full','Good','Short']
 const lengthZ=[.72,3.25,5.95,8.85]
+// Left and right. All of this file is worked out as if the batter were right-handed: plus x is his off side.
+// batSide() turns that into real places on the ground, so for a left-hander everything is the other way round.
+const batSide=()=>((shot?shot.batter:striker)?.bat)||1
+let around=false// bowling around the wicket
 // You aim at a spot on the pitch: x metres to the off side of middle stump, L metres in front of the batter.
 const lineOf=x=>x>.42?0:x>.075?1:x>-.085?2:3,lenOf=L=>L<2?0:L<4.6?1:L<7.4?2:3
 // The same length on a smooth 0-3 scale, so a spot between two lengths plays between them.
 function lenScale(L){if(L<=lengthZ[0])return 0;for(let i=0;i<3;i++)if(L<lengthZ[i+1])return i+(L-lengthZ[i])/(lengthZ[i+1]-lengthZ[i]);return 3}
-const swingName=n=>active===0?['Off break','Arm ball','Leg break'][n+1]:n>0?'Outswing':n<0?'Inswing':'Straight'
+// w is the way it moves on the ground. Swing is named for the batter, spin for the bowler's arm.
+const swingName=w=>active===0?(armOf()>0?['Off break','Arm ball','Leg break']:['Wrist spin','Arm ball','Orthodox'])[w+1]:w*batSide()>0?'Outswing':w?'Inswing':'Straight'
 const between=(a,b)=>a+(b-a)*Math.random(),bell=()=>Math.random()+Math.random()+Math.random()-1.5
 const wrap=a=>((a+540)%360)-180
 const pos=(a,d,y=0)=>new V(sin(a*rad)*d,y,9-cos(a*rad)*d)
@@ -47,14 +52,15 @@ function incomingPosition(s,u,out){
  return out.set(lerp(s.origin.x,s.base,f)+s.curve*f**2.65+s.turn*h/s.last,max(radius,y),z)
 }
 function decide(){
- const plan={...selection,line:lineOf(selection.x),len:lenOf(selection.L),bowler:active,name:striker.name}
+ const plan={...selection,line:lineOf(selection.x),len:lenOf(selection.L),bowler:active,around,name:striker.name}
  const {line,len,swing}=plan,fine=lenScale(plan.L)
  const belief=stance,man=striker,late=tapError()
  const slip0=clamp((abs(late)-38)/115,0,1.25)*Math.sign(late),perfect=!slip0
- const same=history.length&&history.at(-1).bowler===active&&history.at(-1).swing===swing&&history.at(-1).line===line&&history.at(-1).len===len&&abs(history.at(-1).speed-plan.speed)<=8
+ const same=history.length&&history.at(-1).bowler===active&&!!history.at(-1).around===around&&history.at(-1).swing===swing&&history.at(-1).line===line&&history.at(-1).len===len&&abs(history.at(-1).speed-plan.speed)<=8
  const familiar=(same?min(1,(belief.repeated-.65)*.40):0)*(level<0?max(.15,1+level/16):1)
  const spin=active===0,seam=active===1,ground=pitches[surfaceType],air1=skies[weather],wet=slippery()
- const release=releases[active],origin=new V(.47,spin?2.07:2.18,-9.34)
+ const m=batSide(),blow=m*wind.x
+ const release=releases[active],origin=new V(m*handX(),spin?2.07:2.18,-9.34)
  const skid=ground.skid+(wet?.04:0)
  const bounce=ground.bounce-(wet?.035:0)
  const speed=(plan.speed+bell()*3.4)/3.6
@@ -71,8 +77,8 @@ function decide(){
  const turn=swing*(spin?spinTurn:seamTurn)+bell()*.014
  const first=(8.6-origin.z-length)/speed,last=toss?1e-4:length/(speed*skid),incoming=toss?(8.6-origin.z)/speed:first+last
  // Work back from the spot: where must the ball be heading so that it lands there?
- const reachK=clamp(first/incoming),land=plan.x+bell()*accuracy+wind.x*(spin?.020:.013)// the wind is yours to allow for
- const base=toss?land:clamp(origin.x+(land-origin.x-curve*reachK**2.65)/reachK,-1.5,1.7)
+ const reachK=clamp(first/incoming),land=plan.x+bell()*accuracy+blow*(spin?.020:.013)// the wind is yours to allow for
+ const base=toss?land:clamp(origin.x+(land-origin.x-curve*reachK**2.65)/reachK,-1.9,2.0)
  const fall=(radius-origin.y+.5*gravity*first*first)/first
  const rebound=(gravity*first-fall)*(bounce+bell()*(.066+ground.uneven))
  const incomingData={speed,origin,first,last,incoming,fall,rebound,base,curve,turn,skid}
@@ -148,7 +154,7 @@ function decide(){
    velocity.set(vin.z*glance*.72,vin.y*.45+between(-2.05,2.5),vin.z*between(.59,.83))
   }
  }
- // Check pad impact before the stumps. Every batter is right handed and plays a shot.
+ // Check pad impact before the stumps. He always plays a shot.
  const padTime=(9.04-impact.z)/vin.z,stumpTime=(10.06-impact.z)/vin.z
  const predict=t=>impact.clone().addScaledVector(vin,t).add(new V(0,-gravity*t*t/2,0))
  const pad=predict(padTime),stump=predict(stumpTime)
@@ -159,7 +165,7 @@ function decide(){
  let a=wrap(Math.atan2(velocity.x,-velocity.z)/rad)
  let path=[impact.clone()],v=impact.clone(),rolling=false,bounces=0
  let events=[],run=0,wicket='',why='',time=0,fielder=null
- let runners=[...field,bowler,keeper].map(p=>({p,start:p===bowler?new V(.75,0,-7.4):p.position.clone()}))
+ let runners=[...field,bowler,keeper].map(p=>({p,start:p===bowler?new V(lane(),0,-7.4):p.position.clone()}))
  let closest=Infinity,pursuit=null,catchY=0
  if(padHit){
   time=padTime;path.push(pad)
@@ -172,7 +178,7 @@ function decide(){
   time=i*dt
   if(!rolling){
    let drag=1-.0081*velocity.length()*dt
-   velocity.multiplyScalar(drag);velocity.y-=gravity*dt;velocity.x+=wind.x*.16*dt;velocity.z+=wind.z*.16*dt
+   velocity.multiplyScalar(drag);velocity.y-=gravity*dt;velocity.x+=blow*.16*dt;velocity.z+=wind.z*.16*dt
   }else{
    let u=velocity.length()
    velocity.multiplyScalar(max(0,1-((dewy()?1.42:air1.roll)+.005*u*u)*dt/max(.01,u)))
@@ -199,7 +205,7 @@ function decide(){
   }
   let best=Infinity,candidate=null
   for(let f of runners){
-   let gap=hypot(v.x-f.start.x,v.z-f.start.z)
+   let gap=hypot(m*v.x-f.start.x,v.z-f.start.z)
    let reach=runReach(time)*(f.p===bowler?.75:1)+(f.p===keeper?.92:f.p.slot?.98:.83)
    if(gap-reach<best){best=gap-reach;candidate=f}
   }
@@ -223,7 +229,9 @@ function decide(){
  const wide=miss&&!padHit&&!wicket&&(impact.x>.80||impact.x<-.47)
  if(wide){run=1;why=impact.x>0?'Too far outside off':'Down the leg side'}
  const duration=clamp(time*(time<1?1.8:1),.46,2.7)
- return {...incomingData,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
+ // Now put it on the real ground.
+ if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
+ return {...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
   across,offset,normal,batSpeed,edge,miss,exitSpeed,path,time,duration,events,
   fielder,pursuit,catchY,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
 }
