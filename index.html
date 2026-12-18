@@ -31,6 +31,9 @@
   // The ONE list of games. Add a game = add a folder + one line here.
   const K = "var(--ink)", A = "var(--accent)", S = "var(--soft)";
   const GAMES = [
+    { name: "Finisher", desc: "3D cricket: read the batter, defend the total", url: "finisher/",
+      icon: `<path d="M22 20 V52 M32 20 V52 M42 20 V52" stroke="${K}" stroke-width="4" stroke-linecap="round"/>
+             <path d="M20 15 H31 M33 15 H44" stroke="${K}" stroke-width="3" stroke-linecap="round"/><circle cx="49" cy="33" r="7" fill="${A}"/>` },
     { name: "Pentagon Duel", desc: "Out-think a bot that learns your habits", url: "pentagon/",
       icon: `<path d="M32 12 L51 26 L44 49 L20 49 L13 26 Z" fill="none" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
              <circle cx="32" cy="12" r="5" fill="${K}"/><circle cx="51" cy="26" r="5" fill="${A}"/><circle cx="44" cy="49" r="5" fill="${K}"/>
