@@ -47,5 +47,5 @@ function dressPitch(){
  rain.visible=weather===4;rainU.uLean.value.set(wind.x*1.3,0,wind.z*1.3);leaves.visible=weather===2;
  groundU.uPitch.value.set(p.clay);groundU.uWorn.value.set(p.worn);groundU.uKind.value=surfaceType;groundU.uDamp.value=weather===4?1:surfaceType===3?.45:dewy()?.35:0;groundU.uNight.value=t.dark;groundU.uGlow.value.copy(tint(t.mid));
  // A white ball under lights, red by day.
- leather.material.color.set(dayTime===2?'#f4f1ea':'#b5202a');leather.material.emissive.set(dayTime===2?'#8d8a84':'#5a0a10');seamMat.color.set(dayTime===2?'#8a8f9a':'#f6ead4');
+ dressBall(dayTime===2);
 }
