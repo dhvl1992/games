@@ -7,6 +7,7 @@ Live: https://dhvl1992.github.io/games/
 - `/` – chooser: lists every game
 - `pentagon/` – **Pentagon Duel**: 5-way rock-paper-scissors (Black Hole, Star, Planet, Telescope, Hawking Radiation) against a bot that learns your habits
 - `baghchal/` – **Bagh-Chal**: Nepal's tigers-and-goats board game, vs the computer (3 levels) or 2 players
+- `finisher/` – **Finisher**: 3D cricket. You bowl; batters learn your habits. See `finisher/README.md`
 - `untangle3d/` – **Untangle 3D**: drag the balls until no tubes cross, on a full-screen 3D board (zoom, rotate, top view)
 
 ## Pentagon Duel (`pentagon/`)
@@ -35,6 +36,7 @@ Live: https://dhvl1992.github.io/games/
 - Best times saved only on your phone (key `games.untangle3d`).
 
 ## Files
+- `supabase-game-saves.sql` — run once in Supabase so a game can continue on another device (Finisher uses it).
 - `index.html` — the chooser. Add a game = add a folder + one line in its `GAMES` list.
 - `baghchal/index.html` — the whole Bagh-Chal game (plain HTML/CSS/JS).
 - `untangle3d/index.html` — the 3D game; `untangle3d/vendor/three.min.js` is the 3D library.

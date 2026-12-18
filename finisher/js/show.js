@@ -1,0 +1,20 @@
+"use strict";
+// ---------- one picture ----------
+let lastPose=0;
+function show(t,broken=0,focus,size=9){
+ const now=performance.now()*.001,dt=clamp(now-lastPose,0,.1);lastPose=now;
+ if(phase!=='choose')poseBowlerWhen(t,dt);
+ poseBatter(t,dt);poseRunner(t,dt);poseUmp(dt);for(const p of [keeper,...field])poseFielder(p,t,dt);
+ if(phase==='live'&&!shot.decided)showBall(bowler.hand,null,0);
+ breakStumps(broken);crowd();
+ const q=focus||hitter.position;shine(q.x,q.z,size);dustMat.uniforms.uS.value=F*D;
+ for(const p of players){// nobody stands right in front of the lens
+  const away=hypot(p.position.x-camera.position.x,p.position.z-camera.position.z)*H/F;p.fig.detail(away>34,hypot(p.position.x-q.x,p.position.z-q.z)<size+3);
+  const x=p.position.x-camera.position.x,z=p.position.z-camera.position.z;if(hypot(x,z)<1.5&&camera.position.y<2.4)p.fig.root.visible=false}
+ gl.render(scene,camera);
+}
+function poseBowlerWhen(t,dt){
+ if(bowler.joy){const p=bowler;let P;if(p.moving){P=runP(t*2.1,5.6);P.LH=[.40,.16,.02];P.RH=[-.40,.16,.02];P.LE=[.5,-.6,-.4];P.RE=[-.5,-.6,-.4];P.head=[-.15,0,0]}else P=joyP(t,1);settleP(p,P,0,dt);return}
+ if(bowler.reach||shot?.fielder?.p===bowler&&t>shot.contact+.25){poseFielder(bowler,t,dt);return}
+ poseBowler(shot?t:0,dt);
+}
