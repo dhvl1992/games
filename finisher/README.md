@@ -13,12 +13,15 @@
 | `assets/players/figure.js` | Moves the joints (hands and feet lead, elbows and knees follow) | rarely |
 | `assets/moves/` | Bowling, batting, fielding, running, as key poses over time | make an action more natural |
 | `assets/players/kitbag.js` | Helmet, cap, pads, gloves, shoes, cuffs | improve what players wear |
+| `assets/ground/village.js` | Palms and houses around the ground | add a temple, a tea stall |
 | `assets/gear/` | `bat.js`, `ball.js`, stumps, bails, dust, the aim spot. `loft.js` has the shape helpers | improve equipment. The name on bat and ball is `brand` in `bat.js` |
 | `assets/ground/conditions.js` | Every pitch, weather and time of day: look and behaviour in one table | add or rebalance conditions |
 | `assets/ground/` (rest) | Grass, pitch drawing, fence, trees, sky, floodlights, rain, crowd | improve the place |
 | `assets/fonts/` | Barlow (SIL Open Font License) | |
 | `js/physics.js` | Ball flight, bat contact, result of a ball | change the cricket |
 | `js/sound.js`, `assets/sounds/` | Bat, stumps, crowd, birds and crickets, first-screen music, and how loud each is | change a sound: replace the file, keep its name |
+| `js/field.js` | Ready-made fields, setting your own field from above, the fielding rules | add a field |
+| `js/review.js` | Every ball remembered, the line after a ball, best ball, playing the same match again | change the words |
 | `js/mind.js` | How batters learn your habits, bluff, and match difficulty | change the opponent |
 | `js/sync.js` | Saving, two devices, backup file | |
 | `js/game.js` | Match flow, screens, cameras, sound | |

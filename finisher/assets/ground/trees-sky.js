@@ -1,31 +1,40 @@
 "use strict";
 // ---------- trees ----------
 const groveMats=[];
+// Leaves: each clump is a rough ball. The shader breaks its edge into leaf shapes and speckles it with light.
+const leafMat=new THREE.MeshLambertMaterial();
+leafMat.onBeforeCompile=s=>{
+ s.vertexShader='varying vec3 vL,vNv,vP;varying float vR;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vL=position;vR=fract(instanceMatrix[3].x*.37+instanceMatrix[3].z*.71)*40.;vNv=normalMatrix*mat3(instanceMatrix)*normal;vP=-(modelViewMatrix*instanceMatrix*vec4(position,1.)).xyz;`);
+ s.fragmentShader='varying vec3 vL,vNv,vP;varying float vR;\n'+noiseGL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ vec2 lp=vec2(atan(vL.x,vL.z)*2.6+vR,vL.y*3.4+vR);float big=vnoise(lp*1.5),fine=vnoise(lp*4.2+3.);
+ float rim=abs(dot(normalize(vNv),normalize(vP)));if(rim<(.25*big+.75*fine)*.62-.04)discard;
+ diffuseColor.rgb*=(.62+.42*smoothstep(-.8,.7,vL.y))*(.66+.80*smoothstep(.30,.75,fine*.65+big*.35));
+ diffuseColor.rgb+=vec3(.10,.085,.0)*smoothstep(.62,.85,fine)*smoothstep(-.1,.8,vL.y);`);
+};
 (function grove(){
- const leafy=new THREE.IcosahedronGeometry(1,2),P=leafy.attributes.position,v=new V();
- for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);const k=1+.10*sin(v.x*5.1+1)*sin(v.y*4.3)+.08*sin(v.z*7.2+v.x*3.);P.setXYZ(i,v.x*k,v.y*k,v.z*k)}
- // Smooth the facets: an icosahedron centred on zero can use its own direction as the normal.
- const N=leafy.attributes.normal;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).normalize();N.setXYZ(i,v.x,v.y,v.z)}
- const trees=[];
- for(let i=0;i<92;i++){
-  const a=tau*(i+rnd()*.9)/92,r=96+rnd()*rnd()*95,h=6.5+rnd()*6.5;
+ const leafy=new THREE.IcosahedronGeometry(1,1),P=leafy.attributes.position,N=leafy.attributes.normal,v=new V();
+ for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).normalize();N.setXYZ(i,v.x,v.y,v.z)}
+ const trees=[],clumps=[];
+ for(let i=0;i<96;i++){
+  const a=tau*(i+rnd()*.9)/96,r=94+rnd()*rnd()*95,h=7+rnd()*rnd()*9;
   if(abs(sin(a))*r<9&&r<110)continue;
   trees.push([r*sin(a),r*cos(a),h]);
  }
- const per=5,leaf=new THREE.InstancedMesh(leafy,new THREE.MeshLambertMaterial(),trees.length*per),
-  trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.34,1,7),new THREE.MeshLambertMaterial({color:'#6b5560'}),trees.length),
-  pool=new THREE.InstancedMesh(new THREE.CircleGeometry(1,24).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:'#3d5140',transparent:true,opacity:.26,depthWrite:false}),trees.length);
- const tones=['#7d9a63','#6f8f5c','#8aa56b','#64835a','#94a96c','#7a8f6d'];
+ const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.36,1,7),new THREE.MeshLambertMaterial(),trees.length),
+  pool=new THREE.InstancedMesh(new THREE.CircleGeometry(1,24).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:'#33462f',transparent:true,opacity:.30,depthWrite:false}),trees.length);
+ const tones=['#7c9447','#66843f','#92a24c','#56753c','#a59f4b','#708c45'];
  trees.forEach(([x,z,h],i)=>{
-  put.rotation.set(0,rnd()*6,0);put.position.set(x,h*.24,z);put.scale.set(h*.11,h*.55,h*.11);put.updateMatrix();trunk.setMatrixAt(i,put.matrix);
-  put.position.set(x-h*.16,.03,z+h*.18);put.scale.set(h*.62,1,h*.55);put.updateMatrix();pool.setMatrixAt(i,put.matrix);
-  const tone=C(tones[floor(rnd()*6)]);
-  for(let j=0;j<per;j++){
-   const a=j*2.4+rnd(),q=j?h*.24:0,s=h*(j?.235+rnd()*.08:.33);
-   put.position.set(x+cos(a)*q,h*(j?.52+rnd()*.22:.70),z+sin(a)*q);put.scale.set(s*1.12,s*.86,s*1.12);put.updateMatrix();
-   leaf.setMatrixAt(i*per+j,put.matrix);leaf.setColorAt(i*per+j,tone.clone().multiplyScalar(.90+rnd()*.2));
-  }
+  put.rotation.set(0,rnd()*6,(rnd()-.5)*.10);put.position.set(x,h*.28,z);put.scale.set(h*.10,h*.62,h*.10);put.updateMatrix();trunk.setMatrixAt(i,put.matrix);trunk.setColorAt(i,C(['#5f4a3c','#6b5443','#54463d'][i%3]));
+  put.rotation.set(0,0,0);put.position.set(x-h*.16,.03,z+h*.18);put.scale.set(h*.62,1,h*.55);put.updateMatrix();pool.setMatrixAt(i,put.matrix);
+  // Wide neem and mango crowns: a ring of clumps, then smaller ones on top.
+  const tone=C(tones[floor(rnd()*6)]),wide=.28+rnd()*.10;
+  for(let j=0;j<11;j++){const low=j<6,a=j*(low?tau/6:tau/5)+rnd()*.8,q=h*(low?wide:wide*.48)*(.75+rnd()*.4),s=h*(low?.19:.21)*(.85+rnd()*.35);clumps.push([x+cos(a)*q,h*(low?.56+rnd()*.14:.76+rnd()*.14),z+sin(a)*q,s*1.2,s*.88,tone.clone().multiplyScalar(low?.82+rnd()*.2:.98+rnd()*.2)])}
  });
+ // Bushes behind the fence hide where the ground meets the trees.
+ for(let i=0;i<120;i++){const a=tau*(i+rnd())/120,r=80+rnd()*12,s=.9+rnd()*1.3;if(abs(sin(a))*r<8)continue;clumps.push([r*sin(a),s*.45,r*cos(a),s*1.5,s*.8,C(tones[floor(rnd()*6)]).multiplyScalar(.62+rnd()*.25)])}
+ const leaf=new THREE.InstancedMesh(leafy,leafMat,clumps.length);
+ clumps.forEach(([x,y,z,w,h,tone],i)=>{put.rotation.set(rnd()*3,rnd()*6,0);put.rotation.set(0,rnd()*6,0);put.position.set(x,y,z);put.scale.set(w,h,w);put.updateMatrix();leaf.setMatrixAt(i,put.matrix);leaf.setColorAt(i,tone)});
  for(const m of [leaf,trunk,pool]){m.frustumCulled=false;still(m)}
  groveMats.push(leaf.material,trunk.material);
 })();

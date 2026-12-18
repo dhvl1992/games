@@ -4,16 +4,6 @@ let bench=[],tally=[]
 const par=[16,23,27,29,32,34,37]
 // Each man: [angle, metres] from the batter. 0 is straight back past the bowler, plus is the off side, minus the leg side.
 // All follow the rules: at most 5 outside the circle and 5 on the leg side.
-const fields=[
- {name:'Attack',slips:2,at:[[-24,71],[30,68],[72,28],[112,27],[-38,28],[-72,60],[-128,27]]},
- {name:'Balanced',slips:1,at:[[-21,72],[19,71],[62,28],[84,60],[128,27],[-40,29],[-68,62],[-122,52]]},
- {name:'Defend',slips:0,at:[[-16,72],[20,71],[46,29],[78,61],[118,27],[-34,29],[-60,64],[-92,27],[-128,50]]},
- {name:'Yorker',slips:0,at:[[-12,73],[14,73],[-42,69],[46,69],[18,31],[74,28],[112,27],[-72,28],[-146,46]]},
- {name:'Off side',slips:1,at:[[24,71],[50,69],[84,62],[38,30],[66,28],[104,27],[136,54],[-30,29]]},
- {name:'Leg side',slips:0,at:[[-20,72],[-56,66],[-96,58],[-36,28],[-80,27],[25,70],[58,28],[92,27],[128,27]]},
- {name:'Short ball',slips:1,at:[[-20,71],[-58,66],[-92,59],[-126,52],[-40,28],[130,53],[60,28],[100,27]]},
- {name:'Spin',slips:1,at:[[-14,72],[24,71],[-62,62],[62,28],[92,27],[-38,28],[-52,6],[48,7]]}
-]
 let fieldPick=1,feed=[]
 // One place to tune the contest.
 const tune={base:-.32,guess:.35,drive:4,noise:.55,wide:.15,gate:.30,work:45,again:.60,gap:34,step:[1,2,3]}
@@ -54,9 +44,6 @@ function fieldMap(plan){
  const men=[...[[1.96,16.35],[3.65,15.8]].slice(0,plan.slips),...plan.at.map(([a,d])=>{const p=pos(a,d);return [p.x,p.z]})]
  return '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26.5" fill="#0f131880" stroke="#fffc"/><circle cx="28" cy="28" r="11" fill="none" stroke="#fff6"/><rect x="26.6" y="23.5" width="2.8" height="9" rx="1" fill="#fffc" stroke="none"/>'+men.map(m=>dot(...m)).join('')+'</svg>'
 }
-function closeFields(){$('fieldList').hidden=true;$('dock').hidden=false}
-$('fieldset').onclick=()=>{if(phase!=='ready'||paused)return;$('fieldList').innerHTML=fields.map((f,i)=>'<button data-field="'+i+'" aria-pressed="'+(i===fieldPick)+'">'+fieldMap(f)+'<span>'+f.name+'</span></button>').join('');$('fieldList').hidden=false;$('dock').hidden=true;sound('tap')}
-$('fieldList').onclick=e=>{const b=e.target.closest('button');if(!b)return;fieldPick=+b.dataset.field;arrange(false);closeFields();sound('tap')}
 // Pitch, weather and time on the first screen: an icon, its name, and what it does.
 const marks={
  pitch:'<path d="M8 3h8l4 18H4zM8 7h8M6 16h12"/>',
@@ -69,22 +56,25 @@ function showConditions(){
  // The arrow points the way the wind blows, as you see it from behind the bowler.
  $('wind').hidden=weather!==2;$('wind').innerHTML='<svg viewBox="0 0 24 24" style="transform:rotate('+round(Math.atan2(-wind.x,wind.z)/rad)+'deg)"><path d="M12 21V4M6 10l6-6 6 6"/></svg>Wind'
 }
-function reset(){
- closeFields()
- drawSides();drawKits();attack.forEach((a,i)=>a.who=bowlers[i]);card={bat:{},bowl:{}}
+function reset(again=false){
+ closeFields();deliveries=[];card={bat:{},bowl:{}}
+ if(again&&startState)restoreStart();else{drawMatch();rememberStart()}
+ balls=oversLeft*6;remaining=[2,2,2];active=-1;fieldPick=1;excite=0;tally=[]
+ history=[];mode=1;paused=false;shot=null;around=false;arrange()
+ dressPitch();dressBatters();dressFielders();choose()
+}
+function drawMatch(){
+ drawSides();drawKits();attack.forEach((a,i)=>a.who=bowlers[i])
  drawConditions()
  const inHand=[2,3,4,4,5,5,6,6,7,8][pick(10)]
- outs=10-inHand;balls=oversLeft*6;target=148+pick(66)
+ outs=10-inHand;target=148+pick(66)
  score=opening=target-max(7,round((par[inHand-2]+pick(13)-6)*pitches[surfaceType].runs*squeeze()))
- remaining=[1,2,1].sort(()=>Math.random()-.5);active=-1
  // How long each man has been in: a set batter, or one who has just walked out.
  const been=(b,rate)=>({r:round(b*between(rate-.25,rate+.3)),b})
  const order=batters.slice(),set=order.splice(pick(10-inHand+1),1)[0],fresh=order.slice(9-inHand+0,11)
  const a={...set,...been(12+pick(32),1.45)},z={...fresh[0],...been(pick(4)?3+pick(18):0,1.2)}
  ;[striker,partner]=pick(3)?[a,z]:[z,a]
- bench=fresh.slice(1);fieldPick=1;excite=0;tally=[]
- history=[];mode=1;paused=false;shot=null;arrange()
- dressPitch();dressBatters();active=-1;dressFielders();choose()
+ bench=fresh.slice(1)
 }
 function choose(){
  aimSpot.visible=landMark.visible=false
@@ -169,7 +159,6 @@ $('side').onclick=()=>{if(phase!=='ready'||paused)return
 let spotTimer=0
 function aimAt(x,L){
  if(phase!=='ready'||paused)return
- closeFields()
  selection.x=clamp(x,-.80,1.10);selection.L=clamp(L,.20,9.4);updateChoice()
  const q=project(batSide()*selection.x,0,8.6-selection.L),e=$('spot');e.textContent=lengths[lenOf(selection.L)]+' · '+lines[lineOf(selection.x)]
  e.style.left=clamp(q.x,78,W-78)+'px';e.style.top=q.y-58+'px';e.className='show';clearTimeout(spotTimer);spotTimer=setTimeout(()=>e.className='',900)
@@ -185,8 +174,8 @@ for(const b of document.querySelectorAll('[data-swing]'))b.onclick=()=>{
 }
 $('speed').oninput=e=>{if(phase==='ready'&&!paused){selection.speed=+e.target.value;updateChoice()}}
 function play(){
- if(phase!=='ready'||paused)return
- sound('tap');closeFields()
+ if(phase!=='ready'||paused||mapOpen)return
+ sound('tap')
  shot={release:releases[active],contact:releases[active]+.9,duration:1,batSpeed:20,impact:new V(0,.6,8.6),across:0,offset:0,batter:striker,from:clamp(elapsed/.95),tap:null}
  phase='live';elapsed=0;lastFrame=performance.now()
  document.body.classList.add('live');$('play').blur();$('spot').className='';placeAim()
@@ -217,12 +206,13 @@ function letGo(){
  if(tapped&&taught<3){taught++;try{localStorage.setItem('finisher.taught',taught)}catch{}}
  sound('release')
 }
-addEventListener('pointerdown',e=>{if(!paused&&!e.target.closest?.('#settings,#skip,dialog,#play,#fieldList'))tapNow()})
+addEventListener('pointerdown',e=>{if(!paused&&!e.target.closest?.('#settings,#skip,dialog,#play'))tapNow()})
 $('play').onclick=play
 function settle(){
  if(shot.scored)return
  shot.scored=true
- const {run,wicket,why,plan}=shot
+ const {run,wicket,why,plan}=shot,note=tactic(shot)
+ recordBall(shot,note)
  phase='result';elapsed=0;score+=run
  // Only balls bowled in the game count for a person, not the score he started with.
  const me=card.bowl[current().who.id]||=[0,0,0],him=card.bat[striker.id]||=[0,0,0]
@@ -245,7 +235,7 @@ function settle(){
  let banner=$('result')
  banner.firstChild.textContent=wicket?wicket.toUpperCase()+'!':shot.wide?'WIDE':['DOT BALL','SINGLE','TWO','','FOUR','','SIX'][run]
  banner.firstChild.style.color=wicket||!run?'var(--lime)':'#fff'
- banner.lastChild.textContent=why;banner.className='show'
+ banner.children[1].textContent=why;banner.lastChild.textContent=note?.[0]||'';banner.lastChild.className=note?.[1]>0?'good':'';banner.className='show'
  if(!wicket&&run<4)sound('clap')
  if(run>=4||wicket)excite=1
  if(!balls||outs===10||score>=target){
@@ -271,24 +261,22 @@ function modal(done){
  menu.querySelector('h1').textContent=done?(tie?'Match tied':win?'You held them':battingSide()+' win'):'Time out'
  let n=win?target-1-score:10-outs,unit=win?'run':'wicket'
  const line=tie?'Both sides finished on '+score+'.':(win?bowlingSide():battingSide())+' win by '+n+' '+unit+(n===1?'':'s')+'.'
- let seq=''
- for(let j=0;j<history.length;j+=6){
-  const log=history.slice(j,j+6)
-  seq+='<div class="log"><strong>'+(21-oversLeft+j/6)+'  '+attack[log[0].bowler].who.name+'</strong><div>'+log.map(b=>'<i class="'+(b.result==='W'?'out':'')+'">'+(b.result===0?'•':b.result)+'</i>').join('')+'</div><b>'+figures(log)+'</b></div>'
- }
- $('details').innerHTML=done?'<p>'+line+'</p>'+seq+'<div class="eyebrow">How well they read you</div>'+report():
- '<p><b>'+max(0,target-score)+' to defend off '+balls+'.</b> '+conditions()+'.</p><p><b>Touch the pitch</b> to choose where the ball should land. Pick the movement and pace, then Bowl. <b>Over / Around</b> changes the side of the stumps you bowl from.</p><p><b>Tap again</b> when the bowling hand is in the ring. Early lands too full, late lands too short.</p><p>Watch the batter’s body before you choose. Tap the small ground to change the field.</p>'
- $('resume').textContent=done?'New match':'Resume';$('again').hidden=done
+ const best=bestBall()
+ $('details').innerHTML=done?'<p>'+line+'</p>'+overRows()+(best>=0?'<button class="best" data-ball="'+best+'"><span>Your best ball</span><b>'+verdict(deliveries[best])+'</b><small>'+deliveries[best].bowler+' to '+deliveries[best].man+(deliveries[best].note?' · '+deliveries[best].note:'')+'</small></button>':'')+'<div class="eyebrow">How well they read you</div>'+report():
+ '<p><b>'+max(0,target-score)+' to defend off '+balls+'.</b> '+conditions()+'.</p>'+overRows()+'<details'+(deliveries.length?'':' open')+'><summary>How to play</summary><p><b>Touch the pitch</b> to choose where the ball should land. Pick the movement and pace, then Bowl. <b>Over / Around</b> changes the side of the stumps you bowl from.</p><p><b>Tap again</b> when the bowling hand is in the ring. Early lands too full, late lands too short.</p><p>Watch the batter’s body before you choose. Tap the small ground to set your own field.</p></details>'
+ $('resume').textContent=done?'New match':'Resume';$('again').textContent=done?'Play the same match again':'Start a new match'
  if(!menu.open)menu.showModal()
 }
 function closeMenu(restart){
+ const again=restart&&phase==='end'
  $('menu').close();paused=false;if(!muted)audioCtx?.resume();lastFrame=performance.now()
- if(restart||phase==='end'){ $('dock').inert=false;reset();sync() }
+ if(restart||phase==='end'){ $('dock').inert=false;reset(again);sync() }
 }
 $('menu').oncancel=e=>{e.preventDefault();closeMenu(false)}
 $('pause').onclick=()=>modal(false);$('resume').onclick=()=>closeMenu(false);$('again').onclick=()=>closeMenu(true)
 addEventListener('keydown',e=>{
- if(paused||phase==='choose')return
+ if(paused||phase==='choose'||$('book').open)return
+ if(mapOpen){if(e.key==='Escape')closeFields();return}
  const step={ArrowUp:[0,-.35],ArrowDown:[0,.35],ArrowLeft:[.06,0],ArrowRight:[-.06,0]}[e.key]
  if(step&&phase==='ready'&&e.target.id!=='speed'){e.preventDefault();aimAt(selection.x+batSide()*step[0],selection.L+step[1]);return}
  if(e.key==='Escape'){modal(false);return}
@@ -328,7 +316,7 @@ function follow(s,v){
  setCamera(v.x-sin(a)*back,3.2+max(0,v.y-2)*.86,v.z+cos(a)*back,a,.34+.16*clamp(v.y/5),portrait?.82:.98)
 }
 function render(){
- if(phase!=='ready')return
+ if(phase!=='ready'||mapOpen)return
  poseHitter(ease(clamp(elapsed/.95)))
  for(const f of field)f.position.lerp(f.base,.16)
  bowler.hidden=ump.hidden=runner.hidden=true;showBall(null);show(0,0,hitter.position,7)
@@ -477,6 +465,7 @@ function frame(now){
  }else if(jolt){jolt=0;view.style.transform=''}
  if(phase==='ready'){
   if(now-lastRender<28)return
+  if(mapOpen){lastFrame=clock;return}
   lastRender=now;lastFrame=clock;elapsed+=raw;render();c.clearRect(0,0,W,H)
   if(balls<=6){pulse-=raw;if(pulse<=0){const near=clamp(1-abs((target-score)/balls-1.6)/2);pulse=1.05-.38*near;tone('sine',68,42,.5,.15);tone('sine',60,38,.36,.16,.19)}}
   return
@@ -518,7 +507,7 @@ function coverShot(){
  showBall(null);show(0,0,hitter.position,5)
 }
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
-addEventListener('resize',()=>{resize();render()})
+addEventListener('resize',()=>{resize();render();if(mapOpen)drawMap()})
 document.fonts?.load('20px Bar').then(()=>{worn={};dressBatters();dressFielders()})
 resize();reset();document.body.classList.remove('loading');requestAnimationFrame(frame)
 sync()

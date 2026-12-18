@@ -99,9 +99,10 @@ function decide(){
  const speedError=early/33*(early>0?.35+.95*belief.aggro:.8)
  const sitting=clamp((current().stock-plan.speed)/(current().stock-current().low))*(1-belief.aggro)
  const footError=abs(belief.depth-clamp((1.65-fine),-1,1))
- const difficulty=clamp(tune.base-level*.025-tune.guess*guess+pressure+.46*surprise+.21*footError+.25*abs(speedError)-.29*familiar-.38*sitting-(toss?.42:0)+(perfect?.05:0)+.26*(1-man.skill))
+ const wrongFoot=belief.setup&&belief.lean*swing<-.42// you set him up for the other one
+ const difficulty=clamp((wrongFoot?.21:0)+tune.base-level*.025-tune.guess*guess+pressure+.46*surprise+.21*footError+.25*abs(speedError)-.29*familiar-.38*sitting-(toss?.42:0)+(perfect?.05:0)+.26*(1-man.skill))
  const timing=bell()*tune.noise*(.44+.62*difficulty-.12*familiar)+speedError*.42
- let across=(movement-expectation)*(.20+.21*confidence)*(toss?.4:1)+bell()*tune.noise*(.040+.030*difficulty-.01*familiar+.022*(1-man.skill))
+ let across=(movement-expectation)*(.20+.21*confidence+(wrongFoot?.055:0))*(toss?.4:1)+bell()*tune.noise*(.040+.030*difficulty-.01*familiar+.022*(1-man.skill))
  across+=timing*.025
  // Once he knows you keep going wide he steps across: easier to reach, and he can hit it to the leg side.
  const across1=line===0&&belief.guess?.n===0?clamp((belief.lineSure-.15)*1.7):0
@@ -123,7 +124,7 @@ function decide(){
  let angle=natural,top=-Infinity
  for(let i=0;i<9;i++){
   let a=natural+between(-52,52)
-  let gap=min(...field.filter(f=>!f.slot).map(f=>abs(wrap(f.a-a))))
+  let gap=min(...field.filter(f=>!f.slot).map(f=>abs(wrap(f.a-a))+clamp((hypot(f.base.x,f.base.z-9)-38)/4,0,10)))// a man on the rope still leaves one or two
   let points=min(tune.gap,gap)*1.2-abs(a-natural)*.20+between(0,10)
   if(points>top){top=points;angle=a}
  }
