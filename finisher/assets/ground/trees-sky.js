@@ -1,5 +1,6 @@
 "use strict";
 // ---------- trees ----------
+const groveMats=[];
 (function grove(){
  const leafy=new THREE.IcosahedronGeometry(1,2),P=leafy.attributes.position,v=new V();
  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);const k=1+.10*sin(v.x*5.1+1)*sin(v.y*4.3)+.08*sin(v.z*7.2+v.x*3.);P.setXYZ(i,v.x*k,v.y*k,v.z*k)}
@@ -26,16 +27,18 @@
   }
  });
  for(const m of [leaf,trunk,pool]){m.frustumCulled=false;still(m)}
+ groveMats.push(leaf.material,trunk.material);
 })();
 
 // ---------- sky and far hills ----------
-const skyU={uTop:{value:C('#8d86b8')},uMid:{value:C('#c9bcd6')},uLow:{value:C('#f3dfd2')},uCloud:{value:.5}};
+const skyU={uTop:{value:C('#8d86b8')},uMid:{value:C('#c9bcd6')},uLow:{value:C('#f3dfd2')},uCloud:{value:.5},uPuff:{value:C('#fff')},uNight:{value:0}};
 const dome=new THREE.Mesh(new THREE.SphereGeometry(1200,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:skyU,
  vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying vec3 d;uniform vec3 uTop,uMid,uLow;uniform float uCloud;\n'+noiseGL+`void main(){vec3 n=normalize(d);float y=max(n.y,0.);
+ fragmentShader:'varying vec3 d;uniform vec3 uTop,uMid,uLow,uPuff;uniform float uCloud,uNight;\n'+noiseGL+`void main(){vec3 n=normalize(d);float y=max(n.y,0.);
  vec3 k=mix(uLow,uMid,smoothstep(0.,.20,y));k=mix(k,uTop,smoothstep(.14,.75,y));
  vec2 q=n.xz/(y+.22);float m=vnoise(q*1.3)*.5+vnoise(q*2.9+4.)*.3+vnoise(q*6.3)*.2;
- k=mix(k,vec3(1.,.97,.94),smoothstep(.50,.80,m)*uCloud*smoothstep(.03,.2,y));
+ if(uNight>0.){vec2 s=vec2(atan(n.x,n.z)*46.,n.y*60.),c=floor(s);float h=hash(c);k+=step(.965,h)*smoothstep(.16,.02,length(fract(s)-.5))*uNight*smoothstep(.10,.3,y)*vec3(.75,.80,.95);}
+ k=mix(k,uPuff,smoothstep(.50,.80,m)*uCloud*smoothstep(.03,.2,y));
  gl_FragColor=vec4(k,1.);
  #include <colorspace_fragment>
  }`}));

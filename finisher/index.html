@@ -21,6 +21,7 @@
 </header>
 <div id="sub"><div id="pair"><span id="striker"></span><span id="partner"></span></div><div id="over"></div></div>
 
+<div id="wind" class="choice" hidden></div>
 <div id="spot" role="status"></div>
 <div id="timing" role="status"></div>
 <div id="dock" class="choice">
@@ -33,6 +34,8 @@
 </div>
 <button id="play" class="primary">Bowl</button>
 </div>
+
+<div id="fieldList" class="choice" role="group" aria-label="Choose a field" hidden></div>
 
 <div id="result" role="status"><b></b><span></span></div>
 <div id="film"><span id="cameraLabel"></span><button id="skip">Skip</button></div>
@@ -69,10 +72,10 @@
 <!-- Order matters: each file uses the ones above it. See README.md for what lives where. -->
 <script src="vendor/three.min.js"></script>
 <script src="js/stage.js"></script>
+<script src="assets/ground/conditions.js"></script>
 <script src="assets/ground/ground.js"></script>
 <script src="assets/ground/trees-sky.js"></script>
 <script src="assets/ground/crowd.js"></script>
-<script src="assets/ground/weather.js"></script>
 <script src="assets/gear/bat.js"></script>
 <script src="assets/players/sculpt.js"></script>
 <script src="assets/players/shapes.js"></script>
@@ -87,6 +90,7 @@
 <script src="assets/moves/batting.js"></script>
 <script src="assets/gear/stumps-ball.js"></script>
 <script src="assets/gear/aim.js"></script>
+<script src="assets/ground/weather.js"></script>
 <script src="js/show.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/mind.js"></script>

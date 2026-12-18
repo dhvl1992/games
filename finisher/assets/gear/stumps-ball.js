@@ -19,8 +19,9 @@ function breakStumps(b){
  q.bails.forEach((m,j)=>{const k=j*2-1;m.rotation.set(0,0,0);m.position.set(k*.057,.722,0);if(!(b>0))return;
   const f=min(b,1.25);m.position.set(k*.057+(k>0?.75:-.35)*f,max(.012,.722+(k>0?3.3:2.5)*f-4.905*f*f),(.7+.3*k)*f);m.rotation.set(f*21,f*9,f*17*k)});
 }
+const seamMat=new THREE.MeshLambertMaterial({color:'#f6ead4'});
 const ball=new THREE.Group(),leather=new THREE.Mesh(new THREE.SphereGeometry(.036,24,16),new THREE.MeshStandardMaterial({color:'#b5202a',roughness:.38,emissive:'#5a0a10',emissiveIntensity:.5}));
-leather.castShadow=true;ball.add(leather,...[-.006,0,.006].map(x=>{const s=new THREE.Mesh(new THREE.TorusGeometry(.0357,.0011,5,30),new THREE.MeshLambertMaterial({color:'#f6ead4'}));s.position.z=x;return s}));scene.add(ball);
+leather.castShadow=true;ball.add(leather,...[-.006,0,.006].map(x=>{const s=new THREE.Mesh(new THREE.TorusGeometry(.0357,.0011,5,30),seamMat);s.position.z=x;return s}));scene.add(ball);
 const trail=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:'#fff3e0',transparent:true,opacity:.16,depthWrite:false}),14);trail.frustumCulled=false;scene.add(trail);
 function showBall(v,back,spin){// back(i) gives earlier places for a short blur
  ball.visible=!!v;trail.visible=!!(v&&back);if(!v)return;

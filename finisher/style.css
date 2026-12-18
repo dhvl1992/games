@@ -48,6 +48,11 @@ header button{pointer-events:auto}
 #shots .selected{border-color:var(--white);background:#ffffff2e}
 #play{grid-area:play}
 
+/* choosing a field */
+#fieldList{left:var(--pad);right:var(--pad);bottom:var(--low);max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px 6px;border-radius:20px;background:#14171ed9}
+#fieldList button{display:grid;justify-items:center;gap:5px;padding:8px 2px;border-radius:14px;font:16px/1 Bar;white-space:nowrap}#fieldList svg{width:58px;height:58px;stroke-width:1.2}#fieldList [aria-pressed=true]{background:#ffffff26}
+#wind{top:calc(max(12px,env(safe-area-inset-top)) + 78px);left:var(--pad);display:flex;align-items:center;gap:5px;font:17px Bar;text-shadow:var(--shadow);pointer-events:none}#wind svg{width:24px;height:24px;filter:drop-shadow(0 1px 3px #0009)}
+
 /* words that appear for a moment */
 #spot,#timing{opacity:0;transform:translateX(-50%);pointer-events:none;white-space:nowrap;transition:opacity .2s}
 #spot{font:18px Bar;padding:3px 11px;border-radius:20px;background:#10131ab8}#spot.show,#timing.show{opacity:1;transition:none}
@@ -70,12 +75,14 @@ body.selecting>:not(#brief,#opening,#view,dialog){visibility:hidden}
 #matchcard{margin:auto auto 0;width:100%;max-width:520px;padding:0 var(--pad) var(--low)}
 #situation{font:clamp(42px,12.6vw,64px)/1 Sport;font-weight:400;white-space:nowrap}#situation em{font-style:normal;color:var(--lime)}
 #sides{display:flex;align-items:center;gap:7px;margin:12px 0 4px;font:21px Bar;white-space:nowrap}#sides b{font-weight:400}#sides i{font-style:normal;color:var(--soft);margin:0 3px}
-#target{font:19px Bar;white-space:pre}#sky,#summary{font-size:14px;color:var(--soft)}#summary:not(:empty){margin-top:4px;color:var(--lime)}
+#target{font:19px Bar;white-space:pre}
+#sky{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}#sky div{display:grid;grid-template-columns:24px 1fr;column-gap:7px;align-items:center}#sky svg{width:22px;height:22px;stroke-width:1.7;color:var(--lime)}#sky b{font:20px/1.1 Bar;font-weight:400}#sky small{grid-column:1/3;font-size:12px;line-height:1.25;color:var(--soft);margin-top:2px}
+#summary{font-size:14px;color:var(--soft)}#summary:not(:empty){margin-top:4px;color:var(--lime)}
 .choicehead{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 2px}.choicehead b{font:20px Bar;font-weight:400}.choicehead small{font-size:14px;color:var(--soft)}
 #options button{width:100%;min-height:58px;display:grid;grid-template-columns:38px 1fr auto;grid-template-rows:auto auto;align-content:center;text-align:left;border-top:1px solid #ffffff2b}
 #options svg{grid-row:1/3;align-self:center;width:25px;height:25px;color:var(--lime)}#options b{font:24px/1.1 Bar;font-weight:400}#options small{grid-column:2;font-size:13px;color:var(--soft)}
 #options span{grid-column:3;grid-row:1/3;align-self:center;font:18px Bar;color:var(--soft)}#options button:disabled{opacity:.42;cursor:default}
-#options button:enabled:hover b{color:var(--lime)}
+@media(hover:hover){#options button:enabled:hover b{color:var(--lime)}}
 #reroll{display:flex;align-items:center;gap:8px;min-height:44px;margin:4px auto 0;font-size:14px;color:var(--soft)}#reroll svg{width:16px;height:16px}
 
 /* sheets */
@@ -107,7 +114,9 @@ dialog .primary{width:100%;margin-top:14px}#again{width:100%;min-height:46px;mar
 #matchcard{margin:auto 0 auto max(var(--pad),5vw);max-width:430px;padding:0}.brand{left:max(var(--pad),5vw)}
 #situation{font-size:clamp(34px,5vw,66px)}.joy #result{top:80%}#result b{font-size:clamp(48px,9vw,120px)}
 }
+@media(orientation:landscape){#fieldList{max-width:760px;grid-template-columns:repeat(8,1fr)}}
 @media(orientation:landscape) and (max-height:500px){
+#sky{margin-top:5px}#sky small{display:none}#wind{top:74px}
 header{padding-top:8px}#sub{top:48px;justify-content:flex-start;gap:18px}#shots button{height:42px}#play{min-height:44px}#fieldset svg{width:42px;height:42px}#dock{gap:6px 12px;--low:10px;bottom:10px}#speed{height:24px}
 .brand{display:none}#matchcard{max-width:370px}#situation{font-size:34px}#sides{margin:5px 0 0;font-size:18px}#target{font-size:17px}.choicehead{margin-top:8px}#options button{min-height:45px}#options b{font-size:21px}#reroll{margin:0;min-height:38px}
 #review{top:76px}#scroll{max-height:46dvh}dialog{padding:16px 20px}
