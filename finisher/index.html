@@ -4,75 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Finisher · dhvl1992</title>
-<meta name="theme-color" content="#23122f">
+<meta name="theme-color" content="#14161c">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="loading">
-<div id="opening" aria-label="Loading ground">FINISHER</div>
-<canvas id="view" aria-label="Cricket ground. Bowling view. Watch the batter and choose a delivery."></canvas>
+<div id="opening" aria-label="Loading">Finisher</div>
+<canvas id="view" aria-label="The pitch. Touch it to choose where the ball should land, or use the arrow keys."></canvas>
 <canvas id="fx" aria-hidden="true"></canvas><div id="shade"></div><div id="tense"></div>
+
 <header>
-<div id="logo"><svg viewBox="0 0 58 40"><path fill="currentColor" d="M28 7H5l18 4-6 4H0l16 4-3 4H4l16 4A17 17 0 1 0 28 7"/><path fill="none" stroke="#101932" stroke-width="2" d="M24 34Q27 13 48 7M29 37Q32 17 52 11"/><path d="M26 36Q29 15 50 9" fill="none" stroke="#101932" stroke-dasharray="1 2"/></svg>FINISHER</div>
-<div id="score">
-<div class="team"><i class="flag">✺</i> IND <b id="total"></b><span id="overs"></span></div>
-<div class="chase">NEED <b id="need"></b> OFF <b id="left"></b></div>
-</div>
-<div id="settings">
-<button id="audio" aria-label="Mute sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor" stroke="none"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
-<button id="pause" aria-label="Pause and how to play" title="Pause and how to play"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
-</div>
+<div id="score"><span id="batKit"></span><b id="total"></b><small id="overs"></small></div>
+<div id="chase"><b id="need"></b> off <b id="left"></b></div>
+<div id="settings"><button id="audio" aria-label="Mute sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor" stroke="none"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button id="pause" aria-label="Pause and how to play" title="Pause and how to play"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button></div>
 </header>
-<div id="over"></div>
-<div id="readout" class="choice">
-<div class="eyebrow" id="bowler">YOUR OVER</div>
-<strong id="delivery"></strong>
-<div id="pace"></div><div id="conditions"></div>
-</div>
-<button id="fieldset" class="choice" aria-label="Change field"></button>
+<div id="sub"><div id="pair"><span id="striker"></span><span id="partner"></span></div><div id="over"></div></div>
+
+<div id="spot" role="status"></div>
 <div id="timing" role="status"></div>
-<div id="players"><div class="eyebrow">AT THE CREASE</div>
-<div id="striker"></div><div id="partner"></div></div>
-<section id="aim" class="choice">
-<div class="eyebrow">LINE &amp; LENGTH</div>
-<div class="axis"><span>Wide</span><span>Off</span><span>Middle</span><span>Leg</span></div>
-<div class="target"><div class="labels"><span>Yorker</span><span>Full</span><span>Good</span><span>Short</span></div>
-<div id="grid" role="group" aria-label="Choose line and length"></div></div>
-</section>
 <div id="dock" class="choice">
-<div id="speedrow"><label for="speed">PACE</label><input type="range" min="110" max="150" step="1" value="138" id="speed"><span><b id="km">138</b> km/h</span></div>
-<div id="controls">
+<button id="fieldset" aria-label="Change field"></button>
+<div id="speedrow"><label for="speed" id="bowler"></label><span><b id="km">138</b> km/h</span><input type="range" min="110" max="150" step="1" value="138" id="speed" aria-label="Pace"></div>
 <div id="shots">
 <button data-swing="1" aria-label="Outswing"><svg viewBox="0 0 42 28"><path d="M31 25 Q30 6 9 4 M15 1 8 4 13 11"/></svg>Outswing</button>
 <button data-swing="0" aria-label="Straight"><svg viewBox="0 0 42 28"><path d="M21 25V3 M15 9 21 3 27 9"/></svg>Straight</button>
 <button data-swing="-1" aria-label="Inswing"><svg viewBox="0 0 42 28"><path d="M11 25 Q12 6 33 4 M27 1 34 4 29 11"/></svg>Inswing</button>
 </div>
-<button id="play" class="primary">Bowl</button></div></div>
+<button id="play" class="primary">Bowl</button>
+</div>
+
 <div id="result" role="status"><b></b><span></span></div>
 <div id="film"><span id="cameraLabel"></span><button id="skip">Skip</button></div>
 <div id="review"></div>
-<section id="brief" hidden aria-label="Bowling selection">
-<a id="toGames" href="../">‹ Games</a>
+
+<section id="brief" hidden aria-label="Before the over">
+<nav><a id="toGames" href="../">‹ Games</a><button id="gear" aria-label="Settings: players and saving" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h3m5 0h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg></button></nav>
 <div id="matchcard">
-<div class="brandline"><div class="brand"><svg viewBox="0 0 58 40"><path fill="currentColor" d="M28 7H5l18 4-6 4H0l16 4-3 4H4l16 4A17 17 0 1 0 28 7"/><path fill="none" stroke="#101932" stroke-width="2" d="M24 34Q27 13 48 7M29 37Q32 17 52 11"/><path d="M26 36Q29 15 50 9" fill="none" stroke="#101932" stroke-dasharray="1 2"/></svg>FINISHER</div>
-<span>YOU BOWL. DEFEND IT.</span></div>
+<div class="brand"><svg viewBox="0 0 58 40" aria-hidden="true"><path fill="currentColor" d="M28 7H5l18 4-6 4H0l16 4-3 4H4l16 4A17 17 0 1 0 28 7"/><path fill="none" stroke="#14161c" stroke-width="2" d="M24 34Q27 13 48 7M29 37Q32 17 52 11"/></svg>Finisher</div>
 <h1 id="situation"></h1>
+<div id="sides"></div>
 <div id="target"></div>
-<div class="forecast">
-<div><svg viewBox="0 0 24 24"><path d="M8 3h8l4 18H4zM8 7h8M6 16h12M12 4v2m0 11v3"/></svg><div><small>PITCH</small><strong id="pitchType"></strong></div></div>
-<div><svg viewBox="0 0 24 24"><path d="M6 11a5 5 0 1 1 9-4M10 1v2M2 9h2M4 3l1.5 1.5M16 3l-1.5 1.5M8 20a4 4 0 1 1 1-8 5.5 5.5 0 0 1 10 2 3 3 0 1 1 0 6z"/></svg><div><small>WEATHER</small><strong id="skyType"></strong></div></div>
-</div>
+<div id="sky"></div>
 <div id="summary"></div>
-<div class="choicehead"><b id="chooseTitle"></b><small id="overNum"></small></div>
+<div class="choicehead"><b>Choose your bowler</b><small id="overNum"></small></div>
 <div id="options">
 <button><svg viewBox="0 0 32 32"><path d="M4 18C-1 4 28 0 28 13S5 28 9 15c2-5 11-5 11 1s-8 9-15 11M8 22l-4 5 6 2"/></svg><b>Spinner</b><small></small><span></span></button>
 <button><svg viewBox="0 0 32 32"><path d="M6 27Q28 22 25 5M18 10l7-6 4 8M3 21Q14 18 15 10"/></svg><b>Medium</b><small></small><span></span></button>
 <button><svg viewBox="0 0 32 32"><path d="M8 26L28 5M19 5h9v9M4 21l10-11M15 27l7-7"/></svg><b>Fast</b><small></small><span></span></button>
 </div>
-<div class="rule">No consecutive overs <button id="reroll"><svg viewBox="0 0 24 24"><path d="M20 9a8.5 8.5 0 1 0 .2 6M20 3v6h-6"/></svg>New match</button></div>
+<button id="reroll"><svg viewBox="0 0 24 24"><path d="M20 9a8.5 8.5 0 1 0 .2 6M20 3v6h-6"/></svg>Different match</button>
 </div></section>
-<dialog id="menu"><div class="eyebrow" id="label"></div><h1></h1><div id="details"></div><button id="resume" class="primary">Resume</button><button id="again">New match</button><div id="keep"><div id="tally"></div><p id="keepNote"></p><div><button id="keepSave">Backup file</button><button id="keepLoad">Restore file</button></div><input type="file" id="keepFile" accept=".json,application/json" hidden></div></dialog>
+
+<dialog id="menu"><div id="label"></div><h1></h1><div id="details"></div><button id="resume" class="primary">Resume</button><button id="again">New match</button></dialog>
+
+<dialog id="setup" aria-label="Settings">
+<h1>Players</h1><p id="tally"></p>
+<div id="scroll"><table id="people"></table></div><p id="nameNote" role="status"></p>
+<h2>Save</h2><p id="keepNote" role="status"></p>
+<div class="row"><button id="keepNow">Save now</button><button id="keepSave">Backup file</button><button id="keepLoad">Restore</button></div>
+<input type="file" id="keepFile" accept=".json,application/json" hidden>
+<button id="setupDone" class="primary">Done</button>
+</dialog>
 <!-- Order matters: each file uses the ones above it. See README.md for what lives where. -->
 <script src="vendor/three.min.js"></script>
 <script src="js/stage.js"></script>
@@ -83,15 +76,17 @@
 <script src="assets/gear/bat.js"></script>
 <script src="assets/players/sculpt.js"></script>
 <script src="assets/players/shapes.js"></script>
+<script src="assets/players/names.js"></script>
+<script src="assets/players/kits.js"></script>
 <script src="assets/players/clothes.js"></script>
 <script src="assets/players/figure.js"></script>
-<script src="assets/players/names.js"></script>
 <script src="assets/moves/base.js"></script>
 <script src="assets/players/team.js"></script>
 <script src="assets/moves/fielding.js"></script>
 <script src="assets/moves/bowling.js"></script>
 <script src="assets/moves/batting.js"></script>
 <script src="assets/gear/stumps-ball.js"></script>
+<script src="assets/gear/aim.js"></script>
 <script src="js/show.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/mind.js"></script>

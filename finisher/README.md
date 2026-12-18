@@ -6,12 +6,13 @@
 
 | Folder | What | Change it to… |
 |---|---|---|
-| `assets/players/names.js` | Names, shirt numbers, skill, habits | rename or rebalance players |
+| `assets/players/names.js` | The 16 people, batting positions, the shuffle | add numbers, rebalance positions |
+| `assets/players/kits.js` | 20 shirt designs, two picked per match | add or change shirts (one line each) |
 | `assets/players/shapes.js` | Body, head, helmet, pads, gloves, joints | improve the body |
-| `assets/players/clothes.js` | Skin, face, shirt, kit colours | improve looks |
+| `assets/players/clothes.js` | Skin, face, shirt patterns | improve looks |
 | `assets/players/figure.js` | Moves the joints (hands and feet lead, elbows and knees follow) | rarely |
 | `assets/moves/` | Bowling, batting, fielding, running, as key poses over time | make an action more natural |
-| `assets/gear/` | Bat, stumps, bails, ball, dust | improve equipment |
+| `assets/gear/` | Bat, stumps, bails, ball, dust, the aim spot | improve equipment |
 | `assets/ground/` | Grass, pitch, fence, trees, sky, weather, crowd | improve the place |
 | `assets/fonts/` | Barlow (SIL Open Font License) | |
 | `js/physics.js` | Ball flight, bat contact, result of a ball | change the cricket |
@@ -29,9 +30,19 @@ The game talks to a player only through `Figure` in `figure.js`: `pose()`, `wear
 2. **Better action:** edit the key poses in `assets/moves/`. Each row is `[time, [numbers]]`; time 0 is release (bowling) or bat meeting ball (batting).
 3. **A real 3D model (.glb):** put it in `assets/players/models/`, add Three's GLTFLoader to `vendor/`, and make a class with the same four functions that maps the model's bones to these 16 joints. Check the model's licence first, because this repo is public. Keep it under about 3 MB for phones.
 
-## Two devices
+## Choosing a ball
 
-- Always saved on the device (`finisher.*` in browser storage).
-- Logged in to MyBrain on both devices: it also saves to your private row in `game_saves`, and joins both sides by time. Balls and results are never lost.
+Touch the pitch: that is where the ball lands if the release tap is perfect. Early lands fuller, late lands shorter, and both drift sideways. A dark mark shows where it really landed. Code: `aimAt()` in `js/game.js`, `decide()` in `js/physics.js`.
+
+## Players and records
+
+- Every match shuffles all 16 people, so nobody bats and bowls in the same match.
+- Records belong to a person's `id`. Renaming someone in the game changes only the name, so old records stay with that player.
+- Only runs, balls and wickets from balls bowled in the game count.
+
+## Saving and two devices
+
+- Saved on the phone by itself. Nothing to press after a match.
+- First screen → settings (top right): **Save now**, **Backup file**, **Restore**, and all names and records.
+- Logged in to MyBrain on both phones: the account copy is made when a new match is about to start or when you leave the game. Both sides are joined by time, so nothing is lost.
 - One-time setup: run `supabase-game-saves.sql` (repo root) in Supabase → SQL Editor.
-- No internet or no login: pause menu or end screen → **Backup file** / **Restore file**.

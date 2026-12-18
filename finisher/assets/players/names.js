@@ -1,14 +1,26 @@
 "use strict";
-// ---------- who plays: change any name, shirt number or habit here ----------
-// tone = skin shade 0-4 (see clothes.js)
-const SIDE='Dhaval XI';
-const bowlers=[{name:'Jatin',num:'21',tone:2},{name:'Kamal',num:'14',tone:1},{name:'Dhaval',num:'18',tone:0}];// spinner, medium, fast
-const keeperName={name:'Pritesh',num:'9'},fielderNames=[{name:'Nimit',num:'41'}];
-// Batters in batting order.  skill and power 0-1.
-// lean, depth, fire are his natural habits: side he expects, front or back foot, how early he attacks.
-const man=(name,num,skill,power,lean,depth,fire)=>({name,num,skill,power,mind:{lean,depth,fire}});
-const batters=[
- man('Mitul','4',.97,.84,-.2,-.3,.30),man('Rahul','11',.95,.9,.25,.2,.45),man('Kiran','23',.93,.85,0,.35,.35),man('Divyesh','10',.90,.95,.3,-.2,.6),
- man('Jigar','7',1,1,.1,-.25,.42),man('Parth','15',.84,.8,-.35,0,.35),man('Swapnil','19',.78,.86,-.3,.25,.55),
- man('Arnav','32',.55,.9,.3,.3,.8),man('Jay','8',.36,.45,0,-.4,.3),man('Jimmy','17',.22,.5,-.2,-.1,.6),man('Vishal','5',.15,.4,.25,.15,.45)
+// ---------- who plays ----------
+// Sixteen people. Every match they are shuffled into two sides, so nobody bats and bowls in the same match.
+// Names can be changed inside the game (settings on the first screen). The id never changes: stats belong to the id,
+// so a renamed player keeps everything he has done.   tone = skin shade 0-4 (see clothes.js)
+const person=(name,num,tone)=>({id:name.toLowerCase(),name,num,tone});
+const people=[
+ person('Dhaval','18',0),person('Kamal','14',1),person('Jatin','21',2),person('Pritesh','9',0),person('Mitul','4',3),person('Rahul','11',0),
+ person('Jay','8',2),person('Nimit','41',4),person('Kiran','23',1),person('Divyesh','10',0),person('Jigar','7',2),person('Parth','15',3),
+ person('Swapnil','19',1),person('Arnav','32',4),person('Jimmy','17',0),person('Vishal','5',2)
 ];
+// How good each batting position is.  skill and power 0-1.
+// lean, depth, fire are natural habits: side he expects, front or back foot, how early he attacks.
+const place11=(skill,power,lean,depth,fire)=>({skill,power,mind:{lean,depth,fire}});
+const positions=[
+ place11(.97,.84,-.2,-.3,.30),place11(.95,.9,.25,.2,.45),place11(.93,.85,0,.35,.35),place11(.90,.95,.3,-.2,.6),place11(1,1,.1,-.25,.42),place11(.84,.8,-.35,0,.35),
+ place11(.78,.86,-.3,.25,.55),place11(.55,.9,.3,.3,.8),place11(.36,.45,0,-.4,.3),place11(.22,.5,-.2,-.1,.6),place11(.15,.4,.25,.15,.45)
+];
+// This match: filled by drawSides().
+let batters=[],bowlers=[],keeperMan=null,spareMan=null;
+function drawSides(){
+ const p=people.slice();for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+ bowlers=p.slice(0,3);keeperMan=p[3];spareMan=p[4];
+ batters=p.slice(5,16).map((m,i)=>({...m,...positions[i]}));
+}
+const battingSide=()=>batters[0].name+' XI',bowlingSide=()=>bowlers[2].name+' XI';

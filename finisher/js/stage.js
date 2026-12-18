@@ -48,7 +48,19 @@ const put=new THREE.Object3D();
 
 function homeZoom(){return portrait?min(1.42,2.75*W/H):1.62}
 function homeAngle(){return portrait?.085:.10}
-function resetCam(){setCamera(home.x,home.y,home.z,PI+homeAngle(),portrait?.262:.262,homeZoom())}
+// Choosing a ball: a long lens from behind the bowler's end, so the batter is big and the whole pitch can be touched.
+// The lens is chosen so that a short ball still lands above the controls.
+function aimCam(){
+ const floor=portrait?clamp($('dock').getBoundingClientRect().top/H||.74,.55,.85)-.012:.97,up=portrait?.072:.03,high=portrait?2.15:2.4;
+ return [portrait?.42:.30,high,-12,PI+(portrait?.013:.010),up,min(3.6,portrait?7.0*W/H:9,(floor-up)*11.2/high)];
+}
+function resetCam(){setCamera(...aimCam())}
+// The point on the ground under a point of the screen.
+function groundAt(px,py){
+ if(py<=horizon+8)return null;
+ const p=camera.position,d=F*p.y/(py-horizon),side=(px-W/2)/F*d;
+ return new V(p.x+sin(yaw)*d+cos(yaw)*side,0,p.z-cos(yaw)*d+sin(yaw)*side);
+}
 function resize(){
  W=innerWidth;H=innerHeight;portrait=W/H<=1;D=min(2,devicePixelRatio||1)*quality;
  gl.setPixelRatio(D);gl.setSize(W,H,false);

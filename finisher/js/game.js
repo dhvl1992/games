@@ -12,9 +12,9 @@ let fieldPick=1,feed=[]
 // One place to tune the contest.
 const tune={base:-.32,guess:.35,drive:4,noise:.55,wide:.15,gate:.30,work:45,again:.60,step:[1,2,3]}
 const attack=[
- {who:bowlers[0],name:'Spinner',low:72,high:98,stock:84,run:4.6,num:21},
- {who:bowlers[1],name:'Medium',low:105,high:132,stock:122,run:8.8,num:14},
- {who:bowlers[2],name:'Fast',low:133,high:154,stock:144,run:12.6,num:18}
+ {name:'Spinner',low:72,high:98,stock:84,run:4.6,num:21},
+ {name:'Medium',low:105,high:132,stock:122,run:8.8,num:14},
+ {name:'Fast',low:133,high:154,stock:144,run:12.6,num:18}
 ]
 const pitches=['Dry & dusty','Green top','Hard & bouncy'],skies=['Clear','Overcast','Heavy dew']
 let target,surfaceType,weather,remaining,active,overStart,opening
@@ -23,7 +23,7 @@ const current=()=>attack[active]
 const conditions=()=>pitches[surfaceType]+' · '+skies[weather]
 let score,outs,balls,striker,partner,history,stance,mode,phase,shot,paused=false,elapsed=0,muted=false,lastFrame=0
 let cover=0
-let selection={line:1,len:2,swing:1,speed:138}
+let selection={x:.16,L:5.95,swing:1,speed:138},card={bat:{},bowl:{}}
 const recordsKey='finisher.three.v1'
 // Wins tighten the chase a little, losses loosen it, so a match stays near fifty-fifty.
 let records=[],level=0
@@ -42,10 +42,11 @@ function arrange(jump=true){
   if(jump)p.position.copy(p.base)
  })
  const dot=p=>'<circle cx="'+(-p.x/68.75*25+28).toFixed(1)+'" cy="'+(-p.z/68.75*25+28).toFixed(1)+'" r="2.5" fill="#ffcc54"/>'
- $('fieldset').innerHTML='<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="27" fill="#58702f" stroke="#fff8" /><circle cx="28" cy="28" r="12" fill="#6d8439"/><rect x="26.4" y="24" width="3.2" height="8" fill="#e3c48e"/>'+field.map(f=>dot(f.base)).join('')+'</svg>'+plan.name
+ $('fieldset').innerHTML='<svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="26.5" fill="#0f131880" stroke="#fffc"/><circle cx="28" cy="28" r="11" fill="none" stroke="#fff6"/><rect x="26.6" y="23.5" width="2.8" height="9" rx="1" fill="#fffc"/>'+field.map(f=>dot(f.base)).join('')+'</svg><span>'+plan.name+'</span>'
 }
 $('fieldset').onclick=()=>{if(phase==='ready'&&!paused){fieldPick=(fieldPick+1)%3;arrange(false);sound('tap')}}
 function reset(){
+ drawSides();drawKits();attack.forEach((a,i)=>a.who=bowlers[i]);card={bat:{},bowl:{}}
  surfaceType=pick(3);weather=pick(3)
  oversLeft=[2,3,3,4,4,5][pick(6)]
  let inHand=[2,3,4,4,5,5,6,6,7,8][pick(10)];if(oversLeft>3&&inHand<4)inHand+=2
@@ -59,36 +60,37 @@ function reset(){
  ;[striker,partner]=pick(3)?[a,z]:[z,a]
  bench=fresh.slice(1);fieldPick=1;excite=0;tally=[]
  history=[];mode=1;paused=false;shot=null;arrange()
- dressPitch();dressBatters();choose()
+ dressPitch();dressBatters();active=-1;dressFielders();choose()
 }
 function choose(){
+ aimSpot.visible=landMark.visible=false
  phase='choose';shot=null;elapsed=0;overStart=history.length;feed=[]
  document.body.classList.remove('live','replaying','joy','final')
  document.body.classList.add('selecting')
  $('result').className='';$('review').innerHTML=''
  $('brief').hidden=false
- $('situation').innerHTML='Defend <em>'+ (target-score) +'</em> off <em>'+balls+'</em>'
- cover=performance.now();crowd(true);$('target').textContent='IND '+score+'/'+outs+'   ·   Target '+target+'   ·   '+(10-outs)+' wicket'+(outs===9?'':'s')+' left'
- $('pitchType').textContent=pitches[surfaceType];$('skyType').textContent=skies[weather]
- $('chooseTitle').textContent='Choose your bowler'
- $('overNum').textContent='OVER '+(21-oversLeft+history.length/6)+' / 20'
+ $('situation').innerHTML='Defend <em>'+(target-score)+'</em> off <em>'+balls+'</em>'
+ $('sides').innerHTML=shirtIcon(kits.bowl)+'<b>'+bowlingSide()+'</b><i>v</i>'+shirtIcon(kits.bat)+'<b>'+battingSide()+'</b>'
+ $('gear').hidden=$('reroll').hidden=!!history.length
+ cover=performance.now();crowd(true);$('target').textContent=score+'/'+outs+'  ·  Target '+target+'  ·  '+(10-outs)+' wicket'+(outs===9?'':'s')+' left'
+ $('sky').textContent=conditions()
+ $('overNum').textContent='Over '+(21-oversLeft+history.length/6)+' of 20'
  $('summary').textContent=history.length?current().who.name+'  •  '+figures(history.slice(-6)):''
  for(let [i,b] of Array.from($('options').children).entries()){
   let lock=active===i,quota=remaining[i],a=attack[i]
   b.disabled=(lock||!quota)&&remaining.some((q,j)=>q&&j!==active)||!quota
   b.querySelector('b').textContent=a.who.name;b.querySelector('small').textContent=a.name+' · '+a.low+'–'+a.high+' km/h'
-  b.querySelector('span').textContent=!quota?'Used up':lock?'Resting':quota+' ov left'
+  b.querySelector('span').textContent=!quota?'Used up':lock?'Resting':quota+(quota===1?' over':' overs')
  }
 }
 function pickBowler(i){
  if(phase!=='choose'||paused||!remaining[i]||i===active&&remaining.some((q,j)=>q&&j!==active))return
  active=i;remaining[i]--
  const a=current()
- selection={line:1,len:2,swing:1,speed:a.stock}
+ selection={x:.16,L:5.95,swing:1,speed:a.stock}
  const slider=$('speed')
  slider.min=a.low;slider.max=a.high;slider.value=a.stock
- dressBowlers();$('bowler').textContent=a.who.name+' · Over '+(21-oversLeft+overStart/6)
- $('conditions').textContent=conditions()
+ dressFielders();$('bowler').textContent=a.who.name
  for(const b of document.querySelectorAll('[data-swing]')){
   const label=swingName(+b.dataset.swing)
   b.lastChild.textContent=label;b.setAttribute('aria-label',label)
@@ -109,50 +111,43 @@ function resetPlayers(){
  runner.position.set(-1.47,0,-9.3);keeper.position.set(.39,0,16.9)
  field.forEach(f=>f.position.copy(f.base))
 }
-let wearing=['','']
-function dressBatters(){// the strike changes hands, so do the shirts
- [[hitter,striker],[runner,partner]].forEach(([p,m],i)=>{if(wearing[i]!==m.name){wearing[i]=m.name;p.fig.wear(m.name,m.num,[0,3,2,1,0,2,3,0,1,2,3][max(0,batters.findIndex(e=>e.name===m.name))])}})
-}
-// The man with the ball wears his own shirt. The two who are resting stand in the field.
-function dressBowlers(){
- const m=current().who;bowler.fig.wear(m.name,m.num,m.tone)
- bowlers.filter(b=>b!==m).forEach((b,i)=>{const f=field[i].fig;f.tag=[b.name,b.num];f.wear(b.name,b.num,b.tone)})
-}
 const sayOff=()=>{$('timing').className=''}
 function next(){
  phase='ready';elapsed=0;shot=null
- $('grid').inert=$('dock').inert=false
+ $('dock').inert=false
  document.body.classList.remove('live','replaying','joy');$('result').className=''
  document.body.classList.toggle('final',balls<=6)
- stance=readBatter();dust.length=0;sayOff();excite=0;view.style.transform=''
+ stance=readBatter();dust.length=0;sayOff();landMark.visible=false;aimSpot.visible=true;excite=0;view.style.transform=''
  resetPlayers();resetCam();dressBatters();pitchMark.visible=false;drawBeam(null)
  hud();updateChoice();mood(balls<=6?.034:.02)
 }
 function hud(){
- $('total').textContent=score+'/'+outs;$('overs').textContent=(20-oversLeft+floor(history.length/6))+'.'+(history.length%6)+' OV'
+ $('total').textContent=score+'/'+outs;$('overs').textContent=(20-oversLeft+floor(history.length/6))+'.'+(history.length%6)
  $('need').textContent=max(0,target-score);$('left').textContent=balls
- for(let [id,b] of [['striker',striker],['partner',partner]])$(id).innerHTML=b.name+(id==='striker'?'<i>*</i>':'')+'<b>'+b.r+'</b><small>('+b.b+')</small>'
+ for(let [id,b] of [['striker',striker],['partner',partner]])$(id).innerHTML=b.name+(id==='striker'?'*':'')+' <b>'+b.r+'</b> <small>'+b.b+'</small>'
+ $('batKit').innerHTML=shirtIcon(kits.bat)
  const bowled=history.length-overStart
  $('over').innerHTML=feed.map(x=>'<i class="'+(x==='W'?'out':x==='wd'?'wd':x>=4?'big':'')+'">'+(x===0?'•':x)+'</i>').join('')
   +Array.from({length:max(0,6-bowled)},(_,i)=>'<i class="'+(i?'':'current')+'"></i>').join('')
 }
 function updateChoice(){
- $('delivery').textContent=lengths[selection.len]
- $('pace').textContent=lines[selection.line]+' · '+swingName(selection.swing)
  $('km').textContent=selection.speed
- for(const b of document.querySelectorAll('[data-swing]')){
-  const on=+b.dataset.swing===selection.swing
-  b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on)
- }
- for(const [i,b] of Array.from($('grid').children).entries())b.setAttribute('aria-pressed',i===selection.len*4+selection.line)
- render()
+ for(const b of document.querySelectorAll('[data-swing]')){const on=+b.dataset.swing===selection.swing;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on)}
+ placeAim();render()
 }
-for(let i=0;i<16;i++){
- const b=document.createElement('button'),line=i%4,len=floor(i/4)
- b.setAttribute('aria-label',lengths[len]+', '+lines[line])
- b.onclick=()=>{if(phase!=='ready'||paused)return;selection.line=line;selection.len=len;updateChoice()}
- $('grid').append(b)
+// Aim by touching the pitch. A small word beside the spot names the length while you move it.
+let spotTimer=0
+function aimAt(x,L){
+ if(phase!=='ready'||paused)return
+ selection.x=clamp(x,-.80,1.10);selection.L=clamp(L,.20,9.4);updateChoice()
+ const q=project(selection.x,0,8.6-selection.L),e=$('spot');e.textContent=lengths[lenOf(selection.L)]+' · '+lines[lineOf(selection.x)]
+ e.style.left=clamp(q.x,78,W-78)+'px';e.style.top=q.y-58+'px';e.className='show';clearTimeout(spotTimer);spotTimer=setTimeout(()=>e.className='',900)
 }
+let aiming=false
+function aimFrom(e,first){const g=groundAt(e.clientX,e.clientY);if(!g)return false;const L=8.6-g.z;if(first&&(abs(g.x)>1.9||L<-1.6||L>11.5))return false;aimAt(g.x,L);return true}
+view.addEventListener('pointerdown',e=>{if(phase==='ready'&&!paused&&aimFrom(e,true)){aiming=true;try{view.setPointerCapture(e.pointerId)}catch{}}})
+view.addEventListener('pointermove',e=>{if(aiming)aimFrom(e)})
+for(const n of ['pointerup','pointercancel'])view.addEventListener(n,()=>{aiming=false})
 for(const b of document.querySelectorAll('[data-swing]'))b.onclick=()=>{
  if(phase!=='ready'||paused)return
  selection.swing=+b.dataset.swing;updateChoice()
@@ -163,8 +158,8 @@ function play(){
  sound('tap')
  shot={release:releases[active],contact:releases[active]+.9,duration:1,batSpeed:20,impact:new V(0,.6,8.6),across:0,offset:0,batter:striker,from:clamp(elapsed/.95),tap:null}
  phase='live';elapsed=0;lastFrame=performance.now()
- document.body.classList.add('live');$('play').blur()
- $('grid').inert=$('dock').inert=true
+ document.body.classList.add('live');$('play').blur();$('spot').className='';placeAim()
+ $('dock').inert=true
  mood(balls<=6?.075:.045)
  if(taught<3)say('Tap when the hand is in the ring','',0)
 }
@@ -198,6 +193,9 @@ function settle(){
  shot.scored=true
  const {run,wicket,why,plan}=shot
  phase='result';elapsed=0;score+=run
+ // Only balls bowled in the game count for a person, not the score he started with.
+ const me=card.bowl[current().who.id]||=[0,0,0],him=card.bat[striker.id]||=[0,0,0]
+ me[1]+=run;if(!shot.wide){me[0]++;him[0]+=run;him[1]++}if(wicket){me[2]++;him[2]=1}
  study({s:plan.swing+1,l:plan.len,n:plan.line,p:paceBin(plan.speed,active),b:active,o:history.length%6,r:wicket?3:shot.wide?1:resultKind(run),u:Math.sign(stance.shown.lean),d:Math.sign(stance.shown.depth)})
  tally.push([stance.guess.s===plan.swing+1,stance.guess.l===plan.len])
  if(shot.wide)feed.push('wd')
@@ -221,7 +219,7 @@ function settle(){
  if(run>=4||wicket)excite=1
  if(!balls||outs===10||score>=target){
   records=[...records,history].slice(-40);if(score!==target-1)adjust(score<target-1)
-  keepResult(score<target-1?1:score===target-1?.5:0)
+  keepResult(score<target-1?1:score===target-1?.5:0,card)
   try{localStorage.setItem('finisher.streak',streak);localStorage.setItem('finisher.level',level)}catch{}
   try{localStorage.setItem(recordsKey,JSON.stringify(records))}catch{}
  }
@@ -238,28 +236,30 @@ function report(){
 }
 function modal(done){
  paused=true;audioCtx?.suspend();const menu=$('menu'),win=score<target-1,tie=score===target-1
- $('label').textContent=done?'FINAL SCORE   /   IND '+score+'/'+outs:SIDE.toUpperCase()+' BOWLING   /   T20'
- menu.querySelector('h1').textContent=done?(tie?'Match tied':win?'You held them':'India win'):'Time out'
+ $('label').textContent=done?battingSide()+'  '+score+'/'+outs+'  ·  Target '+target:bowlingSide()+' bowling'
+ menu.querySelector('h1').textContent=done?(tie?'Match tied':win?'You held them':battingSide()+' win'):'Time out'
  let n=win?target-1-score:10-outs,unit=win?'run':'wicket'
- const line=tie?'Both sides finished on '+score+'.':(win?SIDE+' win':'India win')+' by '+n+' '+unit+(n===1?'':'s')+'.'
+ const line=tie?'Both sides finished on '+score+'.':(win?bowlingSide():battingSide())+' win by '+n+' '+unit+(n===1?'':'s')+'.'
  let seq=''
  for(let j=0;j<history.length;j+=6){
   const log=history.slice(j,j+6)
-  seq+='<div class="log"><strong>'+(21-oversLeft+j/6)+' · '+attack[log[0].bowler].who.name+'</strong><div>'+log.map(b=>'<i class="'+(b.result==='W'?'out':'')+'">'+(b.result===0?'•':b.result)+'</i>').join('')+'</div><b>'+figures(log)+'</b></div>'
+  seq+='<div class="log"><strong>'+(21-oversLeft+j/6)+'  '+attack[log[0].bowler].who.name+'</strong><div>'+log.map(b=>'<i class="'+(b.result==='W'?'out':'')+'">'+(b.result===0?'•':b.result)+'</i>').join('')+'</div><b>'+figures(log)+'</b></div>'
  }
- $('details').innerHTML=done?line+'<p>'+conditions()+'</p>'+seq+'<div class="eyebrow">HOW WELL THE BATTERS READ YOU</div>'+report():
- '<b>India need '+max(0,target-score)+' off '+balls+' to reach '+target+'.</b><p>'+conditions()+' · '+current().who.name+' bowling</p><p>Choose your ball, press Bowl, then tap when the bowling hand is in the ring. Early slips full, late drags short. Nobody will tell you what the batter wants. Look at him before you bowl.</p><p>Tap the small ground to change the field. Nobody bowls two overs in a row. Defend the target or take every wicket left.</p>'
+ $('details').innerHTML=done?'<p>'+line+'</p>'+seq+'<div class="eyebrow">How well they read you</div>'+report():
+ '<p><b>'+max(0,target-score)+' to defend off '+balls+'.</b> '+conditions()+'.</p><p><b>Touch the pitch</b> to choose where the ball should land. Pick the movement and pace, then Bowl.</p><p><b>Tap again</b> when the bowling hand is in the ring. Early lands too full, late lands too short.</p><p>Watch the batter’s body before you choose. Tap the small ground to change the field.</p>'
  $('resume').textContent=done?'New match':'Resume';$('again').hidden=done
- $('tally').innerHTML=lifeTime();showKeep();if(!menu.open)menu.showModal()
+ if(!menu.open)menu.showModal()
 }
 function closeMenu(restart){
  $('menu').close();paused=false;if(!muted)audioCtx?.resume();lastFrame=performance.now()
- if(restart||phase==='end'){ $('grid').inert=$('dock').inert=false;reset() }
+ if(restart||phase==='end'){ $('dock').inert=false;reset();sync() }
 }
 $('menu').oncancel=e=>{e.preventDefault();closeMenu(false)}
 $('pause').onclick=()=>modal(false);$('resume').onclick=()=>closeMenu(false);$('again').onclick=()=>closeMenu(true)
 addEventListener('keydown',e=>{
  if(paused||phase==='choose')return
+ const step={ArrowUp:[0,-.35],ArrowDown:[0,.35],ArrowLeft:[.06,0],ArrowRight:[-.06,0]}[e.key]
+ if(step&&phase==='ready'&&e.target.id!=='speed'){e.preventDefault();aimAt(selection.x+step[0],selection.L+step[1]);return}
  if(e.key==='Escape'){modal(false);return}
  if(e.code==='Space'&&!e.repeat&&e.target.tagName!=='BUTTON'){
   e.preventDefault();if(!tapNow())play()
@@ -369,7 +369,7 @@ function flight(t){
  }else if((s.edge||s.miss)&&v.z<18||s.fielder?.p.slot||s.fielder?.p===keeper){
   setCamera(v.x*.8+.25,1.5,9.9,PI,.36,portrait?.95:1.3);hitter.hidden=true;focus=new V(1.5,0,15.5)
  }else{bowler.hidden=runner.hidden=ump.hidden=hitter.hidden=false;follow(s,v);focus=v;size=13}
- if(u>=s.first&&!s.bounced){s.bounced=true;sound('bounce');puff(s.pitch,surfaceType===0?16:9,['#cdb183','#a3ab74','#cbb991'][surfaceType],.9,.8)}
+ if(u>=s.first&&!s.bounced){s.bounced=true;sound('bounce');landMark.visible=true;landMark.position.x=s.pitch.x;landMark.position.z=s.pitch.z;puff(s.pitch,surfaceType===0?16:9,['#cdb183','#a3ab74','#cbb991'][surfaceType],.9,.8)}
  if(after>=0){
   if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit');if(!s.edge&&s.exitSpeed>20){freeze=.055;jolt=s.exitSpeed>30?1:.6;buzz(s.exitSpeed>30?35:18)}}else if(s.padHit)sound('bounce')}
   if(s.events.length&&at>=s.events[0]&&!s.landed){s.landed=true;sound('turf')}
@@ -397,6 +397,7 @@ function flight(t){
 }
 let mates=[]
 function startJoy(){
+ aimSpot.visible=landMark.visible=false
  settle();phase='joy';elapsed=0;resetPlayers()
  document.body.classList.remove('replaying');document.body.classList.add('joy')
  if(shot.wicket!=='Bowled'){sound('roar');sound('roar2');buzz([30,40,90])}
@@ -428,6 +429,7 @@ function advance(){
  else next()
 }
 function startReplay(){
+ aimSpot.visible=landMark.visible=false
  const s=shot
  phase='replay';elapsed=0;resetPlayers();s.replayed=true
  s.replayLength=s.padHit?3.2:s.wicket==='Bowled'?3.1:2.4
@@ -531,6 +533,6 @@ function coverShot(){
 }
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
 addEventListener('resize',()=>{resize();render()})
-document.fonts?.load('20px Bar').then(()=>{wearing=['',''];dressBatters();for(const p of [keeper,...field])p.fig.wear(p.fig.tag[0],p.fig.tag[1]);if(active>=0)dressBowlers()})
+document.fonts?.load('20px Bar').then(()=>{worn={};dressBatters();dressFielders()})
 resize();reset();document.body.classList.remove('loading');requestAnimationFrame(frame)
 sync()
