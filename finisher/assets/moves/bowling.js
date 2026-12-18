@@ -1,5 +1,7 @@
 "use strict";
 // ---------- the bowler ----------
+// Which side of the stumps he runs up on (plus is on the left as you look down the pitch), and where his hand lets go.
+const armOf=()=>bowlers[active]?.arm||1,laneSide=()=>around?-armOf():armOf(),lane=()=>laneSide()*(around?.66:.74),handX=()=>lane()-armOf()*.27;
 const Z0=-9.34,paceV=()=>[3.9,5.4,6.3][active];
 const runOut=(t,v)=>t<=0?0:t<.7?v*t*t/1.4:v*(t-.35);
 const bodyZ=[[-.55,[-3.15,.90]],[-.42,[-2.38,1.07]],[-.29,[-1.58,.90]],[-.10,[-.58,.875]],[0,[-.12,.93]],[.18,[.55,.80]],[.40,[1.25,.80]],[.62,[1.80,.87]],[.9,[2.25,.92]],[1.3,[2.42,.94]],[3,[2.42,.94]]];
@@ -11,7 +13,7 @@ function poseBowler(t,dt){
  const rel=t-releases[active],v=paceV(),T0=releases[active]-.55,p=bowler,o=stand();
  const run=q=>{const s=runOut(q,v),C=strideLen(v);return [runP((s-runOut(T0,v))/C+.80,q<.7?v*max(.4,q/.7):v),s]};
  const z1=Z0+bodyZ[0][1][0],w=ease(clamp((rel+.64)/.16));
- p.position.x=lerp(1.0,.74,clamp(t/releases[active]));p.hidden=false;
+ p.position.x=lerp(laneSide()*1.0,lane(),clamp(t/releases[active]));p.hidden=false;
  const [R,s]=run(t);
  p.position.z=rel<-.55?z1-(runOut(T0,v)-s):Z0+track(bodyZ,rel)[0];
  if(t<=0){R.hip[1]=.93;Object.assign(R,stand());R.RH=[-.02,-.28,.26];R.LH=[-.06,-.26,.28]}
@@ -23,7 +25,8 @@ function poseBowler(t,dt){
  const a=k[6]*rad,r=.545;o.RH=[-.06+k[7]*-.55,-cos(a)*r,-sin(a)*r];o.RE=[-.5,.1,-.4];o.LH=[k[8],k[9],k[10]];o.LE=[.5,-.4,-.5];
  const blend=w<1?mixP(R,o,w):o;blend.fly=true;
  if(rel<-.55){const b=R.LH;blend.RH=mixA(blend.RH,[-.02,-.22,.20+.07*sin(t*9)],.0)}
- p.face=0;p.P=blend;place(p,blend);
- // Where the ball sits: in the fingers of the right hand.
- const h=p.fig.b.haR;p.hand=(p.hand||new V()).set(-.085,0,.022).applyQuaternion(h.quaternion).add(h.position);p.hand.x+=p.position.x;p.hand.z+=p.position.z;
+ const left=armOf()<0,pose=left?mirrorP(blend):blend;
+ p.face=0;p.P=pose;place(p,pose);
+ // Where the ball sits: in the fingers of his bowling hand.
+ const h=left?p.fig.b.haL:p.fig.b.haR;p.hand=(p.hand||new V()).set(left?.085:-.085,0,.022).applyQuaternion(h.quaternion).add(h.position);p.hand.x+=p.position.x;p.hand.z+=p.position.z;
 }

@@ -3,10 +3,11 @@
 // Sixteen people. Every match they are shuffled into two sides, so nobody bats and bowls in the same match.
 // Names can be changed inside the game (settings on the first screen). The id never changes: stats belong to the id,
 // so a renamed player keeps everything he has done.   tone = skin shade 0-4 (see clothes.js)
-const person=(name,num,tone)=>({id:name.toLowerCase(),name,num,tone});
+// Everyone is right-handed unless it says so:  {bat:-1} bats left, {arm:-1} bowls left.
+const person=(name,num,tone,hands={})=>({id:name.toLowerCase(),name,num,tone,bat:1,arm:1,...hands});
 const people=[
- person('Dhaval','18',0),person('Kamal','14',1),person('Jatin','21',2),person('Pritesh','9',0),person('Mitul','4',3),person('Rahul','11',0),
- person('Jay','8',2),person('Nimit','41',4),person('Kiran','23',1),person('Divyesh','10',0),person('Jigar','7',2),person('Parth','15',3),
+ person('Dhaval','18',0),person('Kamal','14',1,{bat:-1,arm:-1}),person('Jatin','21',2),person('Pritesh','9',0,{arm:-1}),person('Mitul','4',3),person('Rahul','11',0),
+ person('Jay','8',2),person('Nimit','41',4),person('Kiran','23',1),person('Divyesh','10',0),person('Jigar','7',2,{bat:-1,arm:-1}),person('Parth','15',3),
  person('Swapnil','19',1),person('Arnav','32',4),person('Jimmy','17',0),person('Vishal','5',2)
 ];
 // How good each batting position is.  skill and power 0-1.

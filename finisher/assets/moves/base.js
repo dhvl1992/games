@@ -14,6 +14,14 @@ const mixA=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k);
 function mixP(a,b,k){const o={rel:b.rel,fly:a.fly||b.fly};for(const n in b)if(Array.isArray(b[n]))o[n]=a[n]?mixA(a[n],b[n],k):b[n].slice();return o}
 const stand=()=>({rel:true,hip:[0,.945,0],hipR:[0,0,0],spine:[.05,0,0],head:[0,0,0],LF:[.12,.085,0],RF:[-.12,.085,0],LA:[0,.2],RA:[0,-.2],LH:[.09,-.50,.07],RH:[-.09,-.50,.07],LE:[.5,-.2,-.8],RE:[-.5,-.2,-.8],LK:[.1,0,1],RK:[-.1,0,1]});
 
+// The same pose for a left-hander: left and right change places.
+const flipX=v=>[-v[0],v[1],v[2]],flipTurn=v=>[v[0],-v[1],-v[2]];
+function mirrorP(P){
+ const o={...P,hip:flipX(P.hip),hipR:flipTurn(P.hipR),spine:flipTurn(P.spine),head:flipTurn(P.head)};
+ for(const [a,b] of ['LR','RL']){for(const k of ['F','H','E','K'])if(P[b+k])o[a+k]=flipX(P[b+k]);o[a+'A']=[P[b+'A'][0],-P[b+'A'][1]]}
+ return o;
+}
+
 function runP(u,v){
  const k=clamp(v/6.4,.35,1.1),C=1.15+1.75*k,s=.27,a=s*C/2,o=stand();
  const foot=p=>{p-=floor(p);

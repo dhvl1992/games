@@ -52,7 +52,8 @@ function homeAngle(){return portrait?.085:.10}
 // The lens is chosen so that a short ball still lands above the controls.
 function aimCam(){
  const floor=portrait?clamp($('dock').getBoundingClientRect().top/H||.74,.55,.85)-.012:.97,up=portrait?.072:.03,high=portrait?2.15:2.4;
- return [portrait?.42:.30,high,-12,PI+(portrait?.013:.010),up,min(3.6,portrait?7.0*W/H:9,(floor-up)*11.2/high)];
+ const s=laneSide();// you stand on the side he will bowl from
+ return [s*(portrait?.42:.30),high,-12,PI+s*(portrait?.013:.010),up,min(3.6,portrait?7.0*W/H:9,(floor-up)*11.2/high)];
 }
 function resetCam(){setCamera(...aimCam())}
 // The point on the ground under a point of the screen.
@@ -66,6 +67,6 @@ function resize(){
  gl.setPixelRatio(D);gl.setSize(W,H,false);
  const d=min(2,devicePixelRatio||1);fx.width=W*d;fx.height=H*d;c.setTransform(d,0,0,d,0,0);
  home.set(portrait?.95:1.1,portrait?1.95:1.95,portrait?1.0:.4);
- resetCam();
+ if(striker)resetCam();
 }
 function oval(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}

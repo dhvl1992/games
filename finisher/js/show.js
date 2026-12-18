@@ -10,7 +10,7 @@ function show(t,broken=0,focus,size=9){
  const q=focus||hitter.position;shine(q.x,q.z,size);dustMat.uniforms.uS.value=F*D;
  for(const p of players){// nobody stands right in front of the lens
   const away=hypot(p.position.x-camera.position.x,p.position.z-camera.position.z)*H/F;p.fig.detail(away>34,hypot(p.position.x-q.x,p.position.z-q.z)<size+3);
-  const x=p.position.x-camera.position.x,z=p.position.z-camera.position.z;if(hypot(x,z)<1.5&&camera.position.y<2.4)p.fig.root.visible=false}
+  const x=p.position.x-camera.position.x,z=p.position.z-camera.position.z;if(hypot(x,z)<1.5&&camera.position.y<2.9)p.fig.root.visible=false}
  gl.render(scene,camera);
 }
 function poseBowlerWhen(t,dt){
