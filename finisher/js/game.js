@@ -116,7 +116,7 @@ function figures(log){
 }
 function poseHitter(k){hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,9.16-stance.depth*.30*k)}
 function resetPlayers(){
- for(const p of players){p.moving=p.hidden=false;p.joy=0;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.destination=null;p.heading=0;p.snap=true}
+ for(const p of players){p.moving=p.hidden=false;p.joy=0;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.destination=null;p.watch=p.alert=false;p.heading=0;p.snap=true}
  const s=laneSide();// the runner and the umpire keep out of his way
  bowler.position.set(s,0,bowlerZ(0));poseHitter(1)
  runner.position.set(-1.47*s,0,-9.3);ump.position.x=-.25*s;keeper.position.set(.39*batSide(),0,16.9)
@@ -313,10 +313,18 @@ function moveField(s,at,rest=0){
   if(p!==bowler||at>.21){p.position.lerpVectors(f.start,dest,clamp(go/max(.001,far)));p.position.y=0;p.moving=far>go+.15&&go>.02;p.destination=dest}
   return
  }
- const r=at-s.time+rest,go=runReach(at-(a.wait||0)),done=a.way<.05?1:clamp(go*a.hurry/a.way)
- if(p!==bowler||at>.21||rest){glideTo(p,a,a.way<.01?1:done,at+rest,r);p.destination=a.end;p.moving=done<1&&go>.02}
- if(r>-{dive:a.lead,leap:.30,take:.24,barrier:.26,pick:.12}[a.kind]&&(a.kind==='take'||a.kind==='pick'||done>=1||r>-.12)){
-  p.act=a;p.clock=r;p.moving=false
+ const r=at-s.time+rest
+ if(a.run2){// a fielder in the deep: he follows his own run
+  const c=chaseAt(a,at+rest,p.way||(p.way={}))
+  p.position.set(c.x,0,c.z);if(a.kind==='pick'&&r>0){const q=1.0*(1-Math.exp(-r*3.2));p.position.x+=a.dir[0]*q;p.position.z+=a.dir[1]*q}
+  p.moving=c.v>1.9;p.watch=rest<=0;p.alert=at>.12
+  if(c.v>.05)p.destination=(p.dest||(p.dest=new V())).set(c.x+c.vx,0,c.z+c.vz)
+ }else{
+  const go=runReach(at),done=a.way<.05?1:clamp(go*a.hurry/a.way)
+  if(p!==bowler||at>.21||rest){glideTo(p,a,a.way<.01?1:done,at+rest,r);p.destination=a.end;p.moving=done<1&&go>.02}
+ }
+ if(r>-(a.run2?a.lead:a.kind==='dive'?a.lead:{take:.24,barrier:.26,pick:.12,leap:.30}[a.kind])){
+  p.act=a;p.clock=r;if(a.kind!=='take')p.moving=false
   if(a.kind==='dive'&&r>a.land&&!a.thump){a.thump=true;const w=a.back+(a.roll?.5:1.0)*min(1,a.push);puff(new V(p.position.x+a.dir[0]*w,.05,p.position.z+a.dir[1]*w),12,slippery()?'#c9d6e0':'#a8b77c',.9,.8);sound('bounce')}
  }
  s.holder=rest>0&&!a.lost?p:null
