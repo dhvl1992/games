@@ -12,7 +12,7 @@ function poseBatter(t,dt){
  const W=standingOf(striker),P={rel:false,hip:[.02+.075*Dp+sway,.872+W.low*.7-.03*A+breath-.02*abs(Dp),-.06],hipR:[.25+W.bend*.4,.12-.18*L,0],spine:[.27+W.bend,.12,0],head:[.16,1.36,0],
   LF:[.23+W.wide+.05*Dp,.085,.03+.15*L],RF:[-.21-W.wide+.03*Dp,.085,-.02],LA:[0,.38-.35*L],RA:[0,.02],LK:[.25,0,1],RK:[-.12,0,1]};
  // He waits with his hands at the belt and the bat behind him. The keener he is to hit, the higher it is.
- let hand=[.0+.03*Dp,.815+.12*A+.012*tap,.27],dir=new V(-.86+.10*A,-.46+1.05*A+.16*tap*(.5+A),.20).normalize().toArray(),face=[.45,.75,.45];
+ let hand=[.0+.03*Dp,.815+.12*A+.012*tap,.27],dir=new V(-.86+.10*A,-.46+1.05*A+.16*tap*(.5+A),.20).normalize().toArray(),face=[.25-.45*A,-.80+.55*A,.50+.35*A];// lifted straight back from the ground, the hitting face looks down and a little to the off side
  let bat=null;
  if(live){
   const B=shotBook[s.shot],I=new V(p.position.z-s.impact.z,s.impact.y,m*(s.impact.x-p.position.x)),high=clamp((I.y-.55)/.55),off=clamp((I.z-.28)/.35);

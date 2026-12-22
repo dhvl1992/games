@@ -32,7 +32,7 @@ function batGeo(){// grip at the origin, blade down -y, face towards +z
   const swell=(.010+.0235*bump(t,.63,.27))*sh*toe,bow=.0045*(2*t-1)**2*sh;
   const z=side>0?(edge+.0035*(1-x*x)*sh)*rim:-(edge+swell*Math.pow(1-abs(x),1.35)+.004*(1-sh))*rim;
   return [x*hw,y,z*(t>.985?lerp(1,.35,(t-.985)/.015):1)+bow+.003];
- },1,{wrap:false,uv:(u,v,p)=>[clamp(.25+p[0]/.108*.5*.99,.003,.497)+(side>0?0:.5),1-v],out:[0,-.55,0]});
+ },1,{wrap:false,uv:(u,v,p)=>[clamp(.25+side*p[0]/.108*.5*.99,.003,.497)+(side>0?0:.5),1-v],out:[0,-.55,0]});
  const navy=C('#0c1c36').toArray(),sky=C('#2f9fe8').toArray(),orange=C('#f0622a').toArray();
  const grip=surf(20,150,(u,v)=>{const y=.046-.318*v,end=v<.03?sqrt(clamp(v/.03)):1,r=(.0168+.0011*abs(sin(v*PI*50))+(v<.05?.0016:0))*end,a=tau*u;return [sin(a)*r,y,cos(a)*r*.94+.001]},(u,v)=>{const k=floor(v*50);return (k<4||k>45?orange:k%7===0?sky:navy).map(c=>c*(.62+.38*abs(sin(v*PI*50))))},{out:[0,-.11,0]});
  const parts=[half(1),half(-1),grip],g=new THREE.BufferGeometry(),idx=[];let base=0,at=0;
