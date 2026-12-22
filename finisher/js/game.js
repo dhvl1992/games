@@ -335,7 +335,6 @@ function render(){
  for(const f of field)f.position.lerp(f.base,.16)
  bowler.hidden=ump.hidden=runner.hidden=true;showBall(null);show(0,0,hitter.position,7)
 }
-function bowlerZ(t){const rel=t-releases[active],v=paceV(),T0=releases[active]-.55;return rel<-.55?Z0+bodyZ[0][1][0]-(runOut(T0,v)-runOut(t,v)):Z0+track(bodyZ,rel)[0]}
 const runCam=t=>{const z=min(bowlerZ(t),Z0-.1);const s=laneSide();return portrait?[s*1.75,2.35,z-6.3,PI+s*.07,.345,1.02]:[s*2.35,2.2,z-5.9,PI+s*.10,.30,1.25]}
 function flight(t){
  const s=shot,m=batSide(),cross=m!==laneSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:-1
