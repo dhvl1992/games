@@ -13,7 +13,7 @@ function pickShot(s){
  if(ang>108)return 'late';
  if(ang>50&&wide>.02)return 'cut';
  if(ang<-40)return h<.50?'flick':mode===2?'hook':'pull';
- if(mode===2)return 'loft';
+ if(mode===2)return h<.75?'loft':ang>45?'cut':ang<-12?'hook':'punch';// a high ball is hit off the back foot
  return !mode&&s.run<4?'block':'punch';
 }
 // A boundary is worth a name: "Pull over midwicket".

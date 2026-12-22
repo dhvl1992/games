@@ -14,7 +14,7 @@ function show(t,broken=0,focus,size=9,rest=0){
  gl.render(scene,camera);
 }
 function poseBowlerWhen(t,dt){
- if(bowler.joy){const p=bowler;let P;if(p.moving){P=runP(t*2.1,5.6);P.LH=[.40,.16,.02];P.RH=[-.40,.16,.02];P.LE=[.5,-.6,-.4];P.RE=[-.5,-.6,-.4];P.head=[-.15,0,0]}else P=joyP(t,1);settleP(p,P,0,dt);return}
+ if(bowler.joy){const p=bowler;let P;if(p.moving){P=stride(p,t);P.LH=[.40,.16,.02];P.RH=[-.40,.16,.02];P.LE=[.5,-.6,-.4];P.RE=[-.5,-.6,-.4];P.head=[-.15,0,0]}else P=joyP(t,1);settleP(p,P,0,dt);return}
  if(bowler.act||shot?.fielder?.p===bowler&&t>shot.contact+.25){poseFielder(bowler,t,dt);return}
  poseBowler(shot?t:0,dt);
 }

@@ -26,7 +26,9 @@ function diveP(a,r){
   [.86,[.60,D-.30,.42,.24,0,0, .085,D+.02,0, .12,D-.62,1.0, .22,.72,D+.02, -.14,.80,D+.06]],
   [1.12,a.out?[.92,D-.18,.05,-.02,-.1,-.15, .085,D-.06,0, .085,D-.34,.2, .28,1.02,D+.02, -.22,1.96,D-.06]:[.84,D-.18,.18,.22,-.3,0, .085,D+.02,0, .085,D-.42,.35, .30,1.20,D+.22, -.42,1.40,D-.36]],
   [2,[.93,D-.16,.05,-.02,-.1,-.12, .085,D-.06,0, .085,D-.34,.2, .28,1.02,D+.02, -.22,a.out?1.98:1.30,D-.04]]);
- const o=fromKey(track(keys,r));
+ // A high dive takes longer to rise and longer to fall: about half g t squared.
+ const up=1+.45*tall,down=a.roll?1+.85*tall:1,time=t=>t<0?t*up:t<.26?t*down:t+(down-1)*.26;
+ const o=fromKey(track(keys.map(([t,k])=>[time(t),k]),r));
  if(!a.out&&r>.95&&!a.lost)o.throwing=true;
  return o;
 }

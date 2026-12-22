@@ -13,17 +13,17 @@ function bowlerZ(t){
 }
 function poseBowler(t,dt){
  const rel=t-releases[active],st=styleOf(),{body,back:backKeys,front}=st.legs,g0=body[0][0],v=st.v,T0=releases[active]+g0,p=bowler,o=stand();
- const run=q=>{const s=runOut(q,v),C=strideLen(v);return [runP((s-runOut(T0,v))/C+.80,q<.7?v*max(.4,q/.7):v),s]};
- const w=ease(clamp((rel-g0+.09)/.16)),hop=st.up*clamp(1-abs(rel-g0-.15)/.17)**.7;
+ const run=q=>{const s=runOut(q,v),C=strideLen(v);return [runP((s-runOut(T0,v))/C+.80,q<.7?v*max(.8,q/.7):v),s]};
+ const w=ease(clamp((rel-g0+.09)/.16));
  p.position.x=lerp(laneSide()*1.0,lane(),clamp(t/releases[active]));p.hidden=false;
  const [R,s]=run(t);
  p.position.z=bowlerZ(t);
  if(t<=0){R.hip[1]=.93;Object.assign(R,stand());R.RH=[-.02,-.28,.26];R.LH=[-.06,-.26,.28]}
  const gz=p.position.z-Z0,bz=track(body,max(rel,g0)),bf=track(backKeys,rel),ff=track(front,rel),k=track(st.keys,rel);
  const back=rel<g0?gz-body[0][1][0]:0;
- o.hip=[0,bz[1]+hop,0];o.hipR=k.slice(0,3);o.spine=k.slice(3,6);o.head=[lerp(.02,.30,ease(clamp(rel/.25))*(1-clamp((rel-.5)/.4))),.05,-.10*ease(clamp((rel+.2)/.2))*(1-clamp(rel/.3))];
- const wide=.06*ease(clamp((rel-.5)/.4));o.RF=[-.06-wide,bf[1]+max(0,hop)*.8,bf[0]-gz+back];o.LF=[.05+wide,ff[1]+max(0,hop)*(rel>g0+.12?1:0),ff[0]-gz+back];o.RA=[bf[2],rel<-.02?-1.0*ease(clamp((rel+.45)/.15)):-.1];o.LA=[ff[2],-.12];
- o.fly=rel<-.28||rel>.1&&rel<.44;
+ o.hip=[0,bz[1],0];o.hipR=k.slice(0,3);o.spine=k.slice(3,6);o.head=[lerp(.02,.30,ease(clamp(rel/.25))*(1-clamp((rel-.5)/.4))),.05,-.10*ease(clamp((rel+.2)/.2))*(1-clamp(rel/.3))];
+ const wide=.06*ease(clamp((rel-.5)/.4));o.RF=[-.06-wide,bf[1],bf[0]-gz+back];o.LF=[.05+wide,ff[1],ff[0]-gz+back];o.RA=[bf[2],rel<-.02?-1.0*ease(clamp((rel+.45)/.15)):-.1];o.LA=[ff[2],-.12];
+ o.fly=rel<body[5][0]+.01||rel>.1&&rel<.44;
  const a=k[6]*rad,r=.545;o.RH=[-.06+k[7]*-.55,-cos(a)*r,-sin(a)*r].map(q=>q*k[8]);o.RE=[-.5,.1,-.4];o.LH=[k[9],k[10],k[11]];o.LE=[.5,-.4,-.5];
  if(st.hold){const c=ease(clamp(t/.3));R.RH=mixA(R.RH,[.09,-.24,.27],c);R.LH=mixA(R.LH,[-.12,-.25,.27],c)}// both hands round the ball
  const blend=w<1?mixP(R,o,w):o;blend.fly=true;

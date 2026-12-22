@@ -174,6 +174,17 @@ function decide(){
   else why=!pitched?'Pitched outside leg':!inLine?'Impact outside the line':'Missing the stumps'
  }
 
+ // The keeper and the slips let the ball come to them. The result is already known; this is only how it looks.
+ function letItCome(){
+  const air=!bounces&&!miss,S=fielder.start,off=()=>hypot(m*v.x-S.x,v.z-S.z+.28)
+  for(let k=0,was=off();k<60;k++){
+   const n=v.clone().addScaledVector(velocity,dt);n.y-=.5*gravity*dt*dt
+   if(air&&n.y<.13&&velocity.y<0||n.z>S.z-.22||off()>was)break
+   was=off();velocity.y-=rolling?0:gravity*dt;v.copy(n)
+   if(v.y<radius){v.y=radius;velocity.y=abs(velocity.y)*.4}
+   path.push(v.clone());time+=dt
+  }
+ }
  // Resolve the first event in time. A ball over the rope on the full is a six.
  if(!padHit)for(let i=1;i<=1200;i++){
   time=i*dt
@@ -222,6 +233,7 @@ function decide(){
     run=returnTime<3.05?0:returnTime<5.78?1:2
     why=run===0?'Stopped by '+where:run===1?'Strike rotated':'Back for the second'
    }
+   if(fielder.p.slot||fielder.p===keeper)letItCome()
    break
   }
  }
