@@ -290,7 +290,7 @@ let freeze=0,jolt=0,lastFlight=0
 function ring(s,t){
  c.clearRect(0,0,W,H)
  const rel=t-s.release;if(rel<-.62||rel>0||s.decided)return
- const q=project(handX()+armOf()*.06,2.02,-9.34),k=clamp((-tapLead-rel)/.55),r=max(17,q.s*.19),on=abs(rel+tapLead)<.024
+ const q=project(handX()+armOf()*.06,2.02,-9.34),k=clamp((-tapLead-rel)/.55),r=max(20,q.s*.19),on=abs(rel+tapLead)<.024
  c.globalAlpha=clamp((rel+.62)/.12);c.lineWidth=on?4.5:2.4;c.strokeStyle=on?'#ffcc54':'#fff';c.beginPath();c.arc(q.x,q.y,r,0,tau);c.stroke()
  if(rel<-tapLead){c.globalAlpha*=.8;c.lineWidth=2.2;c.strokeStyle='#ffcc54';c.beginPath();c.arc(q.x,q.y,r*(1+2.3*k),0,tau);c.stroke()}
  c.globalAlpha=1
@@ -332,10 +332,20 @@ function heldBall(s,rest){
  if(!s.sent){s.sent=true;sound('release')}
  return true
 }
-// near: 0 wide, 1 close in on the fielder as the ball gets to him.
-function follow(s,v,near=0){
- const a=s.a*rad,dist=hypot(v.x-s.impact.x,v.z-s.impact.z),back=lerp(clamp(20-dist*.2,9,14),6.2,near)
- setCamera(v.x-sin(a)*back,lerp(3.2,2.1,near)+max(0,v.y-2)*.86,v.z+cos(a)*back,a,.34+.16*clamp(v.y/5),portrait?.82:.98)
+// After the hit. near: 0 wide on the ball, 1 close in on the fielder as the ball gets to him.
+// A ball hit back past the bowler is filmed from the other end.
+const farEnd=s=>s.path.at(-1).z<-6?1:-1
+function followCam(s,v,near=0,rest=0){
+ const a=s.act,on=a?min(1.2,rest*1.7)*(a.kind==='dive'?1:.25)*near:0,high=max(0,v.y-1)
+ const tall=lerp(max(portrait?19:14,high*(portrait?1.35:.95)+(portrait?9:8)),portrait?9.2:5.8,near)
+ return lookCam(farEnd(s),v.x+(a?a.dir[0]*on:0),lerp(max(1,v.y*(portrait?.68:.80)),.95,near),v.z+(a?a.dir[1]*on:0),tall,portrait?.46:.52)
+}
+// The cameraman never loses the ball: if it is about to leave the picture, turn just enough.
+function keepIn(c,v,after){
+ const dx=v.x-c[0],dz=v.z-c[2],off=Math.atan2(dx,-dz)-c[3],turn=off-tau*round(off/tau),most=Math.atan(.36*W/H/c[5]),k=clamp((after-.05)/.12)
+ if(abs(turn)>most)c[3]+=(turn-Math.sign(turn)*most)*k
+ const deep=max(4,dx*sin(c[3])-dz*cos(c[3])),row=c[4]+c[5]*(c[1]-v.y)/deep;c[4]+=(clamp(row,.16,.86)-row)*k
+ return c
 }
 function render(){
  if(phase!=='ready'||mapOpen)return
@@ -343,30 +353,37 @@ function render(){
  for(const f of field)f.position.lerp(f.base,.16)
  bowler.hidden=ump.hidden=runner.hidden=true;showBall(null);show(0,0,hitter.position,7)
 }
-const runCam=t=>{const z=min(bowlerZ(t),Z0-.1);const s=laneSide();return portrait?[s*1.75,2.35,z-6.3,PI+s*.07,.345,1.02]:[s*2.35,2.2,z-5.9,PI+s*.10,.30,1.25]}
+// The delivery: wide on the run-up, closing in on the batter as the ball gets there. One slow, straight zoom.
+function ballCam(t,s){
+ const u=ease(clamp((t-s.release)/(s.contact-s.release))),start=bowlerZ(min(t,s.release))-(portrait?2.6:2.0)
+ return pitchCam(lerp(start,portrait?1.6:2.2,u),portrait?.24:.20,portrait?.84:.92,lerp(portrait?5.2:9,portrait?4.3:6.4,u))
+}
 function flight(t){
- const s=shot,m=batSide(),cross=m!==laneSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:-1
+ const s=shot,m=batSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:-1
  const u=clamp((t-s.release)/1.64,0,s.incoming||1),at=s.time*ratio,v=ball.position
  const placeAt=(a,b)=>{const o=new V();return a<0?incomingPosition(s,max(0,b),o):sample(s,max(0,a),o)}
  if(t<s.release){commit(ease(clamp((t-s.release+.62)/.5)));poseHitter(min(1,(s.from||0)+t/.6));const beat=floor((runOut(t,paceV())/strideLen(paceV()))*2);if(t<s.release-.3&&beat!==s.beat){s.beat=beat;sound('step')}}
- const quick=(s.edge||s.miss)||s.fielder?.p.slot||s.fielder?.p===keeper
+ const last=s.path?.at(-1)||s.impact,quick=(s.edge||s.miss||s.fielder?.p.slot||s.fielder?.p===keeper)&&abs(last.x)<7&&last.z<24
  let focus=hitter.position,size=8
- if(t<s.release){setCamera(...runCam(t));bowler.hidden=runner.hidden=ump.hidden=hitter.hidden=false;focus=new V(bowler.position.x,0,bowlerZ(t)+2);size=10}
- else if(after<(quick?.20:.50)||s.padHit||s.wicket==='Bowled'){
-  const f=ease(clamp((t-s.release)/.85)),[x,y,z,ya,lev,zoom]=runCam(s.release),close=s.wicket==='Bowled'&&after>0?ease(clamp(after/(s.duration+.12))):0
-  const g=cross?ease(clamp((f-.42)/.58)):f// pass the bowler on his own side first
-  const X=lerp(x,m*home.x,g),Y=lerp(y,home.y,f)+.55*sin(PI*f),Z=lerp(z,home.z,f)
-  setCamera(lerp(X,m*2.55,close),lerp(Y,1.20,close),lerp(Z,5.05,close),lerp(lerp(ya,PI+m*homeAngle(),g),PI+m*(portrait?.56:.50),close),lerp(lerp(lev,portrait?.37:.30,f),portrait?.42:.38,close),lerp(lerp(zoom,homeZoom()*(portrait?1.06:1.08),f),portrait?.88:1.16,close))
+ const rest=max(0,after-s.duration),a=s.act
+ bowler.hidden=runner.hidden=ump.hidden=hitter.hidden=false
+ if(t<s.release){setCamera(...ballCam(t,s));focus=new V(bowler.position.x,0,bowlerZ(t)+2);size=10}
+ else if(quick||s.padHit||s.wicket==='Bowled'||after<=0){
+  // Everything happens near the batter: stay there and go in a little closer.
+  const cam=ballCam(t,s),k=ease(clamp(after/(s.duration+.25))),f=clamp((t-s.release)/.85),end=s.path.at(-1)
+  setCamera(...(after<=0?cam:blendCam(cam,s.wicket==='Bowled'?lookCam(-1,m*.1,.75,10,portrait?6.2:4.2,.52):s.padHit?lookCam(-1,0,.9,9,portrait?7:5,.52):lookCam(-1,end.x*.55,.95,lerp(9.5,end.z,.6),portrait?8.4:5.6,.52),k)))
   focus=new V(0,0,lerp(-7,9,f));size=lerp(11,6,f)
-  if(f>=1)bowler.hidden=ump.hidden=runner.hidden=true
- }else if((s.edge||s.miss)&&v.z<18||s.fielder?.p.slot||s.fielder?.p===keeper){
-  setCamera(v.x*.8+m*.25,1.5,9.9,PI,.36,portrait?.95:1.3);hitter.hidden=true;focus=new V(m*1.5,0,15.5)
- }else{bowler.hidden=runner.hidden=ump.hidden=hitter.hidden=false;const rest=after-s.duration,a=s.act;follow(s,v,a?ease(clamp((at-s.time+.75)/.7))*(1-ease(clamp((rest-throwAt+.1)/.5))*(a.kind==='pick'||a.kind==='barrier'?1:0)):0);focus=v;size=13}
+ }else{
+  const near=a?ease(clamp((at-s.time+.75)/.7))*(1-ease(clamp((rest-throwAt+.1)/.5))*(a.kind==='pick'||a.kind==='barrier'?.6:0)):0,cam=followCam(s,v,a?near:.45*ease(clamp((at-s.time+.8)/.8)),rest)
+  // The same camera swings round with the ball; for the other end there is a cut.
+  if(farEnd(s)<0){const k=ease(clamp((after-.03)/.30)),c=blendCam(ballCam(t,s),cam,k);c[5]/=1+(portrait?.55:.25)*sin(PI*clamp((after-.03)/.75));setCamera(...keepIn(c,v,after))}else setCamera(...keepIn(after<.26?ballCam(t,s):cam,v,after))
+  focus=after<.26?hitter.position:v;size=after<.26?8:13
+ }
  if(u>=s.first&&!s.bounced){s.bounced=true;sound('bounce');landMark.visible=true;landMark.position.x=s.pitch.x;landMark.position.z=s.pitch.z;puff(s.pitch,surfaceType===4?22:surfaceType===2?15:slippery()?5:9,pitches[surfaceType].dust,.9,.8)}
  if(after>=0){
   if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit',clamp((s.exitSpeed-8)/28));if(!s.edge&&s.exitSpeed>20){freeze=.055;jolt=s.exitSpeed>30?1:.6;buzz(s.exitSpeed>30?35:18)}}else if(s.padHit)sound('bounce')}
   if(s.events.length&&at>=s.events[0]&&!s.landed){s.landed=true;sound('turf')}
-  const rest=max(0,after-s.duration);moveField(s,at,rest)
+  moveField(s,at,rest)
   if((s.run===1||s.run===2)&&!s.wide&&after>.50){
    const progress=clamp((at+rest-.5)/2.8,0,s.run),way=1-abs(progress-1),travel=lerp(way,.5-.5*cos(PI*way),.45),out=progress<1
    const w=laneSide();hitter.position.set(lerp(-.33*m,-1.53*w,clamp(travel*5)),0,9.16-18.46*travel);runner.position.set(w*(-1.47+clamp(travel*4)*2.5),0,-9.3+18.46*travel)
