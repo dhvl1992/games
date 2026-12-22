@@ -15,7 +15,7 @@ const villageParts=[];// hidden when the match is in the stadium
 const still=m=>{m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);return m};
 
 // ---------- camera: the game speaks in "where, which way, horizon height, zoom" ----------
-let W,H,D,F,horizon,portrait,home=new V(),yaw=0,quality=1;
+let W,H,D,F,horizon,portrait,yaw=0,quality=1;
 const point=new V();
 function project(x,y,z){
  point.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);
@@ -47,14 +47,29 @@ function shine(x,z,size=9){
 // A spare object for placing copies.
 const put=new THREE.Object3D();
 
-function homeZoom(){return portrait?min(1.42,2.75*W/H):1.62}
-function homeAngle(){return portrait?.085:.10}
-// Choosing a ball: a long lens from behind the bowler's end, so the batter is big and the whole pitch can be touched.
-// The lens is chosen so that a short ball still lands above the controls.
+// ---------- the television camera ----------
+// One tower far behind the bowler's end, exactly in line with the stumps, and one behind the keeper. Like on television they never
+// move: they turn and they zoom. The long lens keeps bowler, umpire and batter close together in the picture.
+const tower=()=>portrait?13:9,towerZ=62;
+// Frame the pitch: the batter's head stays at row "top", the ground at zb sits at row "low". "wide" is the least width to show, in metres.
+function pitchCam(zb,top,low,wide){
+ const y=tower(),d=9+towerZ,head=(y-1.95)/d,foot=y/(zb+towerZ),f=min((low-top)/(foot-head),W/H*d/wide);
+ return [0,y,-towerZ,PI,top-f*head,f];
+}
+// Look at a point from one of the towers. "tall" is how many metres the picture is high there, "row" where the point sits.
+function lookCam(end,x,y,z,tall,row=.5){
+ const h=tower()+3,cz=end*towerZ,dx=x,dz=z-cz,d=hypot(dx,dz),f=d/tall;
+ return [0,h,cz,Math.atan2(dx,-dz),row-f*(h-y)/d,f];
+}
+// Go from one framing to another from the same tower.
+function blendCam(a,b,k){
+ if(k<=0)return a;if(k>=1)return b;
+ const turn=b[3]-a[3];return [a[0],lerp(a[1],b[1],k),a[2],a[3]+(turn-tau*round(turn/tau))*k,lerp(a[4],b[4],k),Math.exp(lerp(Math.log(a[5]),Math.log(b[5]),k))];
+}
+// Choosing a ball: the same tower, zoomed in, so that a short ball still lands above the controls.
 function aimCam(){
- const floor=portrait?clamp($('dock').getBoundingClientRect().top/H||.74,.55,.85)-.012:.97,up=portrait?.072:.03,high=portrait?2.15:2.4;
- const s=laneSide();// you stand on the side he will bowl from
- return [s*(portrait?.42:.30),high,-12,PI+s*(portrait?.013:.010),up,min(3.6,portrait?7.0*W/H:9,(floor-up)*11.2/high)];
+ const floor=portrait?clamp($('dock').getBoundingClientRect().top/H||.74,.55,.85)-.015:.96;
+ return pitchCam(-1.2,portrait?.19:.17,floor,portrait?3.5:5);
 }
 function resetCam(){setCamera(...aimCam())}
 // The point on the ground under a point of the screen.
@@ -67,7 +82,6 @@ function resize(){
  W=innerWidth;H=innerHeight;portrait=W/H<=1;D=min(2,devicePixelRatio||1)*quality;
  gl.setPixelRatio(D);gl.setSize(W,H,false);
  const d=min(2,devicePixelRatio||1);fx.width=W*d;fx.height=H*d;c.setTransform(d,0,0,d,0,0);
- home.set(portrait?.95:1.1,portrait?1.95:1.95,portrait?1.0:.4);
  if(striker)resetCam();
 }
 function oval(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}

@@ -14,8 +14,13 @@ standMat.onBeforeCompile=s=>{
  float there=step(hash(cell+9.),.86);
  float body=smoothstep(.36,.30,length((f-vec2(.5,.30+up))*vec2(1.,1.4))),head=smoothstep(.17,.12,length(f-vec2(.5,.70+up)));
  vec3 c=mix(seat*(.8+.2*f.y),shirt,body*there);c=mix(c,skin,head*there);
- // From far away the seats blur into one even colour.
- vec3 avg=mix(seat,vec3(.45,.36,.32),.6);c=mix(c,avg,smoothstep(.12,.40,fine));c*=mix(.78,1.,uNight);
+ // From far away single people blur together, first into small groups of shirts, then into blocks between the stairs.
+ vec3 avg=mix(seat,vec3(.45,.36,.32),.6),far=avg;
+ for(int i=0;i<2;i++){float n=i==0?12.:4.;vec2 q=floor(g/vec2(n,n*.5));float z=hash(q+n);
+  vec3 w=z<.22?vec3(.16,.26,.55):z<.40?vec3(.78,.42,.20):z<.56?vec3(.84,.82,.78):z<.70?vec3(.24,.42,.70):z<.82?vec3(.60,.18,.20):vec3(.22,.22,.28);
+  far=mix(mix(far,w,i==0?.16:.24),far,smoothstep(.25,.8,fine/n*(i==0?1.:1.6)));}
+ c=mix(c,far,smoothstep(.12,.40,fine));
+ float stair=abs(fract(vS.x*44.)-.5)*2.;c=mix(c,vec3(.52,.53,.56),smoothstep(.955,.97,stair)*.75);c*=mix(.78,1.,uNight);
  c*=.82+.18*vnoise(vec2(vS.x*90.,vS.y*.2));
  diffuseColor.rgb=c;`);
 };

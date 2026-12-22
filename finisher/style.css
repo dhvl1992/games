@@ -65,8 +65,8 @@ header button{pointer-events:auto}
 /* words that appear for a moment */
 #spot,#timing{opacity:0;transform:translateX(-50%);pointer-events:none;white-space:nowrap;transition:opacity .2s}
 #spot{font:18px Bar;padding:3px 11px;border-radius:20px;background:#10131ab8}#spot.show,#timing.show{opacity:1;transition:none}
-#timing{left:50%;top:30%;font:clamp(24px,7vw,44px) Sport;text-shadow:0 2px 12px #000a}#timing.good{color:var(--lime)}
-#result{display:none;left:0;right:0;top:56%;transform:translateY(-50%);text-align:center;pointer-events:none;text-shadow:0 3px 18px #000b,0 1px 3px #0008}
+#timing{left:50%;top:83%;font:clamp(24px,6vw,40px) Sport;text-shadow:0 2px 12px #000a}#timing.good{color:var(--lime)}
+#result{display:none;left:0;right:0;top:75%;transform:translateY(-50%);text-align:center;pointer-events:none;text-shadow:0 3px 18px #000b,0 1px 3px #0008}
 #result b{display:block;font:clamp(58px,15vw,120px)/1 Sport;color:var(--lime);font-weight:400}#result span{font-size:17px}
 #result em{display:block;margin:8px auto 0;width:max-content;font:21px Bar;font-style:normal;padding:4px 14px;border-radius:20px;background:#10131ac4;color:#ff9d94}#result em.good{color:var(--lime)}#result em:empty{display:none}
 #result.show{display:block;animation:pop .24s ease-out}.joy #result{top:82%}
