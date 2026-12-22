@@ -11,6 +11,8 @@ function bowlerZ(t){
  const body=styleOf().legs.body,g0=body[0][0],rel=t-releases[active],v=paceV();
  return rel<g0?Z0+body[0][1][0]-(runOut(releases[active]+g0,v)-runOut(t,v)):Z0+track(body,rel)[0];
 }
+// The wrist: bent back behind the ball through the swing, then it whips over as he lets go.
+const wristKeys2=[[-.6,[0,0]],[-.30,[-.35,0]],[-.10,[-.75,0]],[-.02,[-.45,0]],[.05,[.85,0]],[.20,[.55,0]],[.60,[.10,0]],[3,[.10,0]]];
 function poseBowler(t,dt){
  const rel=t-releases[active],st=styleOf(),{body,back:backKeys,front}=st.legs,g0=body[0][0],v=st.v,T0=releases[active]+g0,p=bowler,o=stand();
  const run=q=>{const s=runOut(q,v),C=strideLen(v);return [runP((s-runOut(T0,v))/C+.80,q<.7?v*max(.8,q/.7):v),s]};
@@ -24,7 +26,7 @@ function poseBowler(t,dt){
  o.hip=[0,bz[1],0];o.hipR=k.slice(0,3);o.spine=k.slice(3,6);o.head=[lerp(.02,.30,ease(clamp(rel/.25))*(1-clamp((rel-.5)/.4))),.05,-.10*ease(clamp((rel+.2)/.2))*(1-clamp(rel/.3))];
  const wide=.06*ease(clamp((rel-.5)/.4));o.RF=[-.06-wide,bf[1],bf[0]-gz+back];o.LF=[.05+wide,ff[1],ff[0]-gz+back];o.RA=[bf[2],rel<-.02?-1.0*ease(clamp((rel+.45)/.15)):-.1];o.LA=[ff[2],-.12];
  o.fly=rel<body[5][0]+.01||rel>.1&&rel<.44;
- const a=k[6]*rad,r=.545;o.RH=[-.06+k[7]*-.55,-cos(a)*r,-sin(a)*r].map(q=>q*k[8]);o.RE=[-.5,.1,-.4];o.LH=[k[9],k[10],k[11]];o.LE=[.5,-.4,-.5];
+ const a=k[6]*rad,r=.545;o.RH=[-.06+k[7]*-.55,-cos(a)*r,-sin(a)*r].map(q=>q*k[8]);o.RE=[-.5,.1,-.4];o.LH=[k[9],k[10],k[11]];o.LE=[.5,-.4,-.5];o.RW=track(wristKeys2,rel);o.LW=[.15,0];
  if(st.hold){const c=ease(clamp(t/.3));R.RH=mixA(R.RH,[.09,-.24,.27],c);R.LH=mixA(R.LH,[-.12,-.25,.27],c)}// both hands round the ball
  const blend=w<1?mixP(R,o,w):o;blend.fly=true;
  const left=armOf()<0,pose=left?mirrorP(blend):blend;

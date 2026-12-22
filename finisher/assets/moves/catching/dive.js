@@ -29,6 +29,7 @@ function diveP(a,r){
  // A high dive takes longer to rise and longer to fall: about half g t squared.
  const up=1+.45*tall,down=a.roll?1+.85*tall:1,time=t=>t<0?t*up:t<.26?t*down:t+(down-1)*.26;
  const o=fromKey(track(keys.map(([t,k])=>[time(t),k]),r));
+ const cup=-.6*ease(clamp((r+.15)/.12))*(1-ease(clamp((r-.02)/.08)))+.5*ease(clamp((r-.02)/.08));o.LW=o.RW=[cup,0];
  if(!a.out&&r>.95&&!a.lost)o.throwing=true;
  return o;
 }

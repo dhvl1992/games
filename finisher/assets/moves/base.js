@@ -18,6 +18,6 @@ const stand=()=>({rel:true,hip:[0,.945,0],hipR:[0,0,0],spine:[.05,0,0],head:[0,0
 const flipX=v=>[-v[0],v[1],v[2]],flipTurn=v=>[v[0],-v[1],-v[2]];
 function mirrorP(P){
  const o={...P,hip:flipX(P.hip),hipR:flipTurn(P.hipR),spine:flipTurn(P.spine),head:flipTurn(P.head)};
- for(const [a,b] of ['LR','RL']){for(const k of ['F','H','E','K'])if(P[b+k])o[a+k]=flipX(P[b+k]);o[a+'A']=[P[b+'A'][0],-P[b+'A'][1]]}
+ for(const [a,b] of ['LR','RL']){for(const k of ['F','H','E','K'])if(P[b+k])o[a+k]=flipX(P[b+k]);o[a+'A']=[P[b+'A'][0],-P[b+'A'][1]];if(P[b+'W'])o[a+'W']=P[b+'W'];else delete o[a+'W']}
  return o;
 }
