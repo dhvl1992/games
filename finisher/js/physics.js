@@ -167,7 +167,7 @@ function decide(){
  let path=[impact.clone()],v=impact.clone(),rolling=false,bounces=0
  let events=[],run=0,wicket='',why='',time=0,fielder=null
  let runners=[...field,bowler,keeper].map(p=>({p,start:p===bowler?new V(lane(),0,-7.4):p.position.clone()}))
- let closest=Infinity,pursuit=null,catchY=0
+ let closest=Infinity,pursuit=null,catchY=0,drop=null
  if(padHit){
   time=padTime;path.push(pad)
   if(pitched&&inLine&&hitting){wicket='LBW';why='Trapped in front'}
@@ -234,6 +234,7 @@ function decide(){
     why=run===0?'Stopped by '+where:run===1?'Strike rotated':'Back for the second'
    }
    if(fielder.p.slot||fielder.p===keeper)letItCome()
+   else if(!bounces&&!miss&&fielder.p!==bowler){drop=letItDrop(v,velocity,q=>hypot(m*q.x-candidate.start.x,q.z-candidate.start.z),time);path.push(...drop.steps);time+=drop.steps.length*dt}
    break
   }
  }
@@ -246,7 +247,7 @@ function decide(){
  if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
  const done={...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
   across,offset,meant:angle,normal,batSpeed,edge,miss,exitSpeed,path,time,duration,events,
-  fielder,pursuit,catchY,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
+  fielder,pursuit,catchY,drop,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
  done.act=planCatch(done);nameShot(done)
  return done
 }
