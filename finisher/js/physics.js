@@ -232,9 +232,11 @@ function decide(){
  const duration=clamp(time*(time<1?1.8:1),.46,2.7)
  // Now put it on the real ground.
  if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
- return {...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
+ const done={...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
   across,offset,normal,batSpeed,edge,miss,exitSpeed,path,time,duration,events,
   fielder,pursuit,catchY,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
+ done.act=planCatch(done)
+ return done
 }
 function sample(s,time,out){
  let at=clamp(time/s.time)*(s.path.length-1),i=min(floor(at),s.path.length-2)
