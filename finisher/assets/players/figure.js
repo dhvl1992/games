@@ -5,6 +5,16 @@ const turnBy=(q,[p=0,y=0,r=0])=>q.setFromEuler(te.set(p,y,r,'YXZ'));
 // Rotation that carries a rest direction and bend side onto a new pair.
 function aimQ(out,d0,f0,d,f){tm.makeBasis(d0,f0,va.crossVectors(d0,f0).clone());tm2.makeBasis(d,f,va.crossVectors(d,f).clone());tm.transpose();tm2.multiply(tm);return out.setFromRotationMatrix(tm2)}
 
+// ---------- what joints can do ----------
+const clamp2=(v,a,b)=>max(a,min(b,v)),nf=new V(),cf=new V();
+// A neck turns about 75 degrees away from the chest, not more. The rest has to come from the shoulders.
+function neck(head,chest,most=1.31){
+ const a=nf.set(0,0,1).applyQuaternion(head).angleTo(cf.set(0,0,1).applyQuaternion(chest));
+ if(a>most)head.slerp(QI.copy(chest),1-most/a);
+}
+// A wrist: [bent back (minus) or forward (plus), tilted].  75 degrees back, 80 forward.
+const wristTurn=(w,sg)=>[0,(w[1]||0)*sg,-clamp2(w[0],-1.3,1.4)*sg];
+
 class Figure{
  constructor(kind,{name='',num='',tone=0,beard=.8,job='field'}={}){
   this.tag=[name,num];
@@ -45,21 +55,34 @@ class Figure{
    va.copy(Jv['th'+s]).sub(Jv.hips).applyQuaternion(Qh).add(hip);const f=P[s+'F'],r=.838,h=hypot(va.x-f[0],va.z-f[2]);
    const top=f[1]+sqrt(max(.02,r*r-h*h));if(va.y>top&&!P.fly)hip.y-=va.y-top;
   }
-  const half=turnBy(tq,[P.spine[0]*.5,P.spine[1]*.5,P.spine[2]*.5]);
+  // The back bends forward 70 degrees, backwards 25, and turns 45 to each side.
+  const half=turnBy(tq,[clamp2(P.spine[0],-.44,1.22)*.5,clamp2(P.spine[1],-.80,.80)*.5,clamp2(P.spine[2],-.5,.5)*.5]);
   b.spine.position.copy(Jv.spine).sub(Jv.hips).applyQuaternion(Qh).add(hip);b.spine.quaternion.copy(Qh).multiply(half);
   b.chest.position.copy(Jv.chest).sub(Jv.spine).applyQuaternion(b.spine.quaternion).add(b.spine.position);b.chest.quaternion.copy(b.spine.quaternion).multiply(half);
-  b.head.position.copy(Jv.head).sub(Jv.chest).applyQuaternion(b.chest.quaternion).add(b.chest.position);turnBy(b.head.quaternion,P.head);
+  b.head.position.copy(Jv.head).sub(Jv.chest).applyQuaternion(b.chest.quaternion).add(b.chest.position);turnBy(b.head.quaternion,P.head);neck(b.head.quaternion,b.chest.quaternion);
   for(const s of ['L','R']){
    const sg=s==='L'?1:-1,S=this.shoulder[s].copy(Jv['ua'+s]).sub(Jv.chest).applyQuaternion(b.chest.quaternion).add(b.chest.position);
    const T=vb.set(...P[s+'H']);if(P.rel)T.add(S);
-   this.limb(b['ua'+s],b['fa'+s],b['ha'+s],S,T,.29,.26,vc.set(...(P[s+'E']||[sg*.5,-.7,-.5])),vd.set(sg,0,0),1);
+   // A shoulder lets the upper arm go about 55 degrees behind the body and 55 across it. Past that the elbow swings out and down.
+   const arm=vc.set(...(P[s+'E']||[sg*.5,-.7,-.5])).clone(),goal=T.clone();
+   for(let i=0;i<7;i++){
+    this.limb(b['ua'+s],b['fa'+s],b['ha'+s],S,goal,.29,.26,arm.clone(),vd.set(sg,0,0),1,.185);
+    const u=nf.copy(b['fa'+s].position).sub(S).applyQuaternion(QI.copy(b.chest.quaternion).invert()).normalize(),behind=-u.z-.82,cross=-sg*u.x-.82;if(behind<=.01&&cross<=.01)break;
+    arm.normalize().add(cf.set(sg*(.18+.9*max(0,cross)),-.12,.30*(behind>0?1:0)+.10).applyQuaternion(b.chest.quaternion).multiplyScalar(1.1));
+   }
+   if(P[s+'W'])b['ha'+s].quaternion.multiply(turnBy(tq2,wristTurn(P[s+'W'],sg)));
    const K=va.copy(Jv['th'+s]).sub(Jv.hips).applyQuaternion(Qh).add(hip).clone(),A=vb.set(...P[s+'F']),R=P[s+'A'];
-   this.limb(b['th'+s],b['sh'+s],b['ft'+s],K,A,.421,.431,vc.set(...(P[s+'K']||[sin(R[1])+sg*.12,.05,cos(R[1])])),vd.set(0,-1,0),-1);
+   this.limb(b['th'+s],b['sh'+s],b['ft'+s],K,A,.421,.431,vc.set(...(P[s+'K']||[sin(R[1])+sg*.12,.05,cos(R[1])])),vd.set(0,-1,0),-1,.24);
    turnBy(b['ft'+s].quaternion,[R[0],R[1],0]);
+   // An ankle in the air: the toes point down at most 50 degrees and pull up 25.
+   if(A.y>.20||P[s+'F'][1]>.20){
+    const q=b['ft'+s].quaternion,shin=nf.copy(b['ft'+s].position).sub(b['sh'+s].position).normalize(),toe=cf.set(0,0,1).applyQuaternion(q),a=toe.angleTo(shin),ok=clamp2(a,.70,2.0),free=clamp((P[s+'F'][1]-.20)/.10);
+    if(abs(a-ok)>.01){const ax=toe.cross(shin);if(ax.lengthSq()>1e-4)q.premultiply(QI.setFromAxisAngle(ax.normalize(),(a-ok)*free))}
+   }
   }
  }
- limb(a,k,e,S,T,l1,l2,pole,d0,bend){
-  const d=T.clone().sub(S),len=clamp(d.length(),.12,(l1+l2)*.9985);d.normalize();
+ limb(a,k,e,S,T,l1,l2,pole,d0,bend,least){// least: an elbow or a knee folds only so far
+  const d=T.clone().sub(S),len=clamp2(d.length(),least,(l1+l2)*.9985);d.normalize();
   const side=pole.addScaledVector(d,-pole.dot(d));if(side.lengthSq()<1e-5)side.set(0,0,-bend).addScaledVector(d,d.z*bend);side.normalize();
   const x=(l1*l1-l2*l2+len*len)/(2*len),h=sqrt(max(0,l1*l1-x*x));
   const E=S.clone().addScaledVector(d,x).addScaledVector(side,h),W1=S.clone().addScaledVector(d,len);

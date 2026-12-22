@@ -10,9 +10,8 @@
 | `assets/players/kits.js` | 20 shirt designs, two picked per match | add or change shirts (one line each) |
 | `assets/players/shapes.js` | Body, head, helmet, pads, gloves, joints | improve the body |
 | `assets/players/clothes.js` | Skin, face, shirt patterns | improve looks |
-| `assets/players/figure.js` | Moves the joints (hands and feet lead, elbows and knees follow) | rarely |
-| `assets/moves/base.js` | Mixing and mirroring of poses, shared by all moves | rarely |
 | `assets/players/figure.js` | The skeleton and what each joint can do: neck, back, shoulders, elbows, wrists, knees, ankles | change a joint limit |
+| `assets/moves/base.js` | Mixing and mirroring of poses, shared by all moves | rarely |
 | `assets/moves/body.js` | Rules of the body: weight on a leg, heels that lift, feet that stay on the ground | rarely |
 | `assets/moves/running/` | The running stride | change how players run |
 | `assets/moves/catching/` | `plan.js` picks the move, `dive.js` the dives, `hands.js` catches, stops and the throw | make a dive or catch more natural |
