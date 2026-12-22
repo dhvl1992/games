@@ -233,9 +233,9 @@ function decide(){
  // Now put it on the real ground.
  if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
  const done={...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
-  across,offset,normal,batSpeed,edge,miss,exitSpeed,path,time,duration,events,
+  across,offset,meant:angle,normal,batSpeed,edge,miss,exitSpeed,path,time,duration,events,
   fielder,pursuit,catchY,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
- done.act=planCatch(done)
+ done.act=planCatch(done);nameShot(done)
  return done
 }
 function sample(s,time,out){
