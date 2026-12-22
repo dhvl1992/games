@@ -59,11 +59,12 @@ function diveP(a,r){
  const plantZ=a.roll?lerp(.34,.52,clamp(m-1)):-.02,off=ease(clamp((t+(a.roll?0:.06))/.13));let fz=lerp(plantZ,hz+pz,off),fy=max(.085,hy+py);
  if(t<(a.roll?.05:0))fy=lerp(.085,fy,off);
  const reach=[-(a.roll?.06:.065),hy+cy,hz+cz],other=[a.roll?.16-.09*clamp((t-.3)/.1):.065,hy+uy,hz+uz],near=ease(clamp((r+.16)/.16))*(1-ease(clamp((r-.03)/.22)));
+ if(a.roll&&!a.one){const q=1-ease(clamp((t-.10)/.22));other[0]=lerp(other[0],.075,q);reach[0]=lerp(reach[0],-.07,q);for(const i of [1,2])other[i]=lerp(other[i],reach[i],q)}// both hands go to the ball if he can
  const goal=[reach[0],a.end.y,a.back],now=[reach[0],max(.16,at0[0]+dy*.6)+at0[12],at0[1]*m+a.back-a.hold+at0[13]];
- for(const i of [1,2]){reach[i]+=(goal[i]-now[i])*near;if(!a.roll)other[i]+=(goal[i]-now[i])*near}
+ for(const i of [1,2]){reach[i]+=(goal[i]-now[i])*near;if(!a.one)other[i]+=(goal[i]-now[i])*near}
  const o=fromKey([hy,hz,q,sp,tw,hd, max(.085,hy+oy),hz+oz,oa, fy,fz,pa, other[0],max(.07,other[1]),other[2], reach[0],max(.07,reach[1]),reach[2]]);
  if(!a.roll){const low=ease(clamp((t-.05)/.2))*(1-ease(clamp((t-.75)/.2)));o.LE=mixA(o.LE,[.45,-1,-.1],low);o.RE=mixA(o.RE,[-.45,-1,-.1],low)}// elbows under him, they land first
- const cup=-.6*ease(clamp((r+.15)/.12))*(1-ease(clamp((r-.02)/.08)))+.5*ease(clamp((r-.02)/.08));o.RW=[cup,0];o.LW=[a.roll?.2:cup,0];
+ const cup=-.6*ease(clamp((r+.15)/.12))*(1-ease(clamp((r-.02)/.08)))+.5*ease(clamp((r-.02)/.08));o.RW=[cup,0];o.LW=[a.one?.2:cup,0];
  if(t>end){// on his feet, and the ball goes up
   const s=stand(),e=ease(clamp((t-end)/.28)),z=hz+.10,up=a.out?1:0,turn=a.roll?tau:0;
   s.rel=false;s.fly=true;s.hip=[0,.93,z];s.hipR=[turn,0,0];s.spine=[-.02*up,0,0];s.head=[turn-.12*up,0,0];s.LF=[.12,.085,hz+(a.roll?.02:-.10)];s.RF=[-.12,.085,hz+(a.roll?.24:.32)];s.LA=[turn,.1];s.RA=[turn,-.1];

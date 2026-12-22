@@ -1,15 +1,22 @@
 "use strict";
 // ---------- catches on his feet, ground stops and the throw ----------
-// One hand, one leg, everything stretched upwards.
-function leapP(a,r){
- const D=a.back,h=a.end.y,lift=max(.10,h-1.93);
- return fromKey(track([
-  [-.40,[.66,-.05,.36,.30,0,-.45, .085,.16,0, .10,-.24,.4, .16,.80,.34, -.14,.85,.34]],
-  [-.18,[.72,.02,.22,.10,0,-.60, .085,.14,.1, .16,-.26,.7, .22,1.20,.30, -.16,1.35,.34]],
-  [0,[.98+lift,D-.20,.02,-.10,.18,-.75, .12+lift,D-.26,.85, .42+lift,D-.52,1.1, .34,1.45+lift*.6,D+.02, -.02,h,D]],
-  [.20,[.74,D-.10,.30,.18,.1,-.10, .085,D+.10,0, .10,D-.34,.4, .16,1.22,D+.22, -.06,1.40,D+.22]],
-  [.48,[.90,D-.06,.08,.05,0,-.05, .085,D+.08,0, .085,D-.20,.1, .12,1.18,D+.22, -.08,1.20,D+.22]],
-  [.85,[.93,D-.06,.02,-.05,-.1,-.15, .085,D+.06,0, .085,D-.20,.1, .30,1.02,D+.10, -.22,a.out?1.96:1.25,D+.04]]],r));
+// A jump for a ball above his reach. Off the left leg, right hand up. "up" is how long he rises: gravity decides it from the height, and he falls as long.
+function leapP(a,r,v=0){
+ const w=ease(clamp((v-1)/1.6)),foot=clamp(.02-v*(r+a.up+.07),-.36,.40);// running in: he plants the left foot and goes over it
+ const D=a.back,h=a.end.y,u=a.up,lift=4.905*u*u,q=clamp(r/u,-1,1),air=lift*(1-q*q),hip=.97+air;
+ const o=fromKey(track([
+  [-u-.24,[lerp(.80,.88,w),-.10*(1-w),lerp(.26,.16,w),.20,.05,-.45, .085,lerp(.10,.40,w),0, lerp(.10,.24,w),-.24,.55, .22,.90,.14, -.24,.92,.06]],
+  [-u-.10,[lerp(.70,.80,w),-.02,lerp(.34,.20,w),lerp(.30,.18,w),.05,-.60, .085,.12,.05, lerp(.10,.34,w),lerp(-.20,-.12,w),.60, .34,.84,-.16, -.32,.86,-.12]],// knees bend, arms swing back
+  [-u,[.95,.06,.12,.04,.12,-.80, .15,.06,.75, .36,.12,.10, .30,1.20,.26, -.20,1.62,.30]],// up on the toes of the left foot, right knee drives
+  [-u*.45,[hip,D-.16,.02,-.08,.18,-.88, .16+air,.02,1.05, .50+air,.10,.30, .40,1.30+air,.18, -.10,lerp(1.9,h,.72),D-.02]],
+  [0,[hip,D-.10,-.02,-.14,.20,-.85, .17+lift,D-.22,1.10, .40+lift,D-.26,.85, .46,1.20+lift,.04, -.03,h,D]],
+  [u*.55,[hip,D-.06,.08,.02,.12,-.45, .14+air,D-.04,.60, .22+air,D-.26,.70, .36,1.16+air,.14, -.08,h-.16,D+.04]],
+  [u,[.92,D-.04,.18,.14,.05,-.20, .10,D+.10,.10, .12,D-.26,.45, .22,1.20,.22, -.12,1.72,D+.12]],
+  [u+.14,[.72,D+.02,.34,.26,0,-.10, .085,D+.14,0, .085,D-.24,.30, .10,1.06,D+.26, -.09,1.18,D+.26]],// knees take the landing, ball into the chest
+  [u+.42,[.88,D+.08,.10,.06,0,-.04, .085,D+.16,0, .085,D-.16,.05, .07,1.14,D+.34, -.07,1.16,D+.34]],
+  [u+.80,[.93,D+.06,.02,-.03,-.1,-.12, .085,D+.14,0, .085,D-.14,0, .28,1.02,D+.16, -.20,a.out?1.96:1.25,D+.10]]],r));
+ if(w>0&&r<-u+.02)o.LF[2]=lerp(o.LF[2],foot,w);
+ const cup=-.55*ease(clamp((r+.12)/.10))*(1-ease(clamp((r-.01)/.06)))+.5*ease(clamp((r-.01)/.06));o.RW=[cup,0];o.LW=[.2,0];o.RE=[-.5,-.35,-.5];return o;
 }
 // Down on one knee, the leg behind the hands: nothing gets through.
 const barrierK=(D,h)=>[
@@ -30,19 +37,22 @@ const throwAt=.60,throwK=[
 const withWrist=(w,o)=>{o.RW=w;o.LW=[w[0]<0&&w[0]>-.6?w[0]:.1,0];return o};
 const throwWrist=[[-.2,[-.2,0]],[0,[-.5,0]],[.12,[.4,0]],[.40,[-.4,0]],[.54,[-.9,0]],[throwAt+.03,[.8,0]],[.8,[.4,0]],[1.2,[.1,0]]];
 const stopP=(a,r)=>withWrist(track(throwWrist,r),fromKey(track([...(a.kind==='pick'?pickK(a.back,a.end.y):barrierK(a.back,a.end.y)),...(r>.1||a.kind==='pick'?throwK:[[.22,throwK[0][1]],...throwK.slice(1)])],r)));
-// A standing catch: soft hands, in to the chest, then the ball goes up.
+// The normal catch: two hands. They wait in front of the chest, go to the ball together, give with it, and bring it in to the body.
 function takeP(p,a,r){
- const R=toLocal(p,a.end),h=R.y,low=clamp((1.15-h)/.9),soft=stand(),o=mixP(Object.assign(soft,{hip:[0,.875,-.05],hipR:[.14,0,0],spine:[.16,0,0],LF:[.23,.085,.05],RF:[-.23,.085,-.03],LK:[.3,0,1],RK:[-.3,0,1]}),p===keeper?squatP():crouchP('slip'),low),S=p.fig.shoulder,deep0=clamp((.62-h)/.5);
+ if(r<=0||!a.grab)a.grab=toLocal(p,a.end).toArray();
+ const [X,h,Z]=a.grab,low=clamp((1.15-h)/.9),soft=stand(),o=mixP(Object.assign(soft,{hip:[0,.875,-.05],hipR:[.14,0,0],spine:[.16,0,0],LF:[.23,.085,.05],RF:[-.23,.085,-.03],LK:[.3,0,1],RK:[-.3,0,1]}),p===keeper?squatP():crouchP('slip'),low),S=p.fig.shoulder,deep0=clamp((.62-h)/.5);
  if(deep0){o.hip=mixA(o.hip,[0,.40,-.20],deep0);o.hipR=mixA(o.hipR,[.78,0,0],deep0);o.spine=mixA(o.spine,[.62,0,0],deep0);o.LF=mixA(o.LF,[.30,.085,.06],deep0);o.RF=mixA(o.RF,[-.30,.085,.02],deep0);o.LK=[.7,.1,.9];o.RK=[-.7,.1,.9]}
- o.hip[0]=clamp(R.x*.55,-.45,.45);o.LF[0]+=o.hip[0]*.8;o.RF[0]+=o.hip[0]*.8;
- if(h>1.75){const up=min(.35,h-1.75)*clamp(1-abs(r)/.22);o.hip[1]+=up;o.LF[1]+=up;o.RF[1]+=up;o.LA[0]=o.RA[0]=.5;o.fly=true}
- const give=ease(clamp(r/.16)),rise=ease(clamp((r-.12)/.35)),up=a.out?ease(clamp((r-.42)/.35)):0;
+ const reach=a.run2?ease(clamp((r+.42)/.34)):1,give=ease(clamp(r/.16)),rise=ease(clamp((r-.14)/.35)),up=a.out?ease(clamp((r-.80)/.35)):0;
+ o.hip[0]=clamp(X*.55,-.45,.45)*reach;o.LF[0]+=o.hip[0]*.8;o.RF[0]+=o.hip[0]*.8;
+ if(h>1.85){const lift=min(.22,h-1.85)*clamp(1-abs(r)/.22);o.hip[1]+=lift;o.LF[1]+=lift*.5;o.RF[1]+=lift*.5;o.LA[0]=o.RA[0]=lift*2.6}
+ o.hip[1]-=.05*sin(PI*clamp((r+.02)/.30));// the knees give a little with the ball
  o.hip=mixA(o.hip,[0,.92,0],rise);o.spine=mixA(o.spine,[.02,0,0],rise);o.hipR=mixA(o.hipR,[.02,0,0],rise);
- o.head=mixA([-clamp((h-1.4)*.9,-.45,.75),clamp(R.x*.7,-.6,.6),0],[.02,0,0],rise);
- const wx=lerp(R.x,0,rise),wy=lerp(h-.10*give,1.16,rise),wz=lerp(R.z-.16*give,.36,rise),apart=p===keeper?.075:.05;
- const deep=mixA([wx,wy,wz],[-.22,1.98,.06],up);
- o.LH=mixA([wx-S.L.x+apart,wy-S.L.y-.03,wz-S.L.z],[.10,-.42,.10],up);o.RH=[deep[0]-S.R.x-apart*(1-up),deep[1]-S.R.y-.03,deep[2]-S.R.z];
- const cup=-.65*ease(clamp((r+.20)/.15))*(1-rise)+.25*rise;o.LW=o.RW=[cup,0];// palms open to the ball, then the fingers close on it
+ o.head=mixA([-clamp((h-1.4)*.9,-.45,.75),clamp(X*.7,-.6,.6),0],[.10*(1-up),0,0],rise);
+ // Where the ball is taken, in front of the chest first and at the end.
+ const wx=lerp(lerp(0,X,reach),0,rise),wy=lerp(lerp(1.20,h,reach)-.11*give,1.17,rise),wz=lerp(lerp(.40,Z,reach)-.17*give,.33,rise),apart=(p===keeper?.085:.078)+.05*(1-reach);
+ const ball=mixA([wx,wy,wz],[-.22,1.98,.06],up);
+ o.LH=mixA([wx-S.L.x+apart,wy-S.L.y-.03,wz-S.L.z],[.10,-.42,.10],up);o.RH=[ball[0]-S.R.x-apart*(1-up),ball[1]-S.R.y-.03,ball[2]-S.R.z];
+ const cup=-.65*ease(clamp((r+.32)/.2))*(1-rise)+.25*rise;o.LW=o.RW=[cup,0];// palms open to the ball, then the fingers close on it
  if(h>1.35){o.LE=[.9,-.5,.1];o.RE=[-.9,-.5,.1]}
  return o;
 }

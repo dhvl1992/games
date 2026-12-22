@@ -1,44 +1,83 @@
 "use strict";
 // ---------- a ball in the air to a fielder in the deep ----------
-// The catch is already certain. This only lets the ball fall on to where a real man would take it: over his head at the rope,
-// in front of his face when he is waiting under it, or low and far in front when he has to throw himself.
-function letItDrop(v,velocity,far,time){
- const slack=t=>runReach(t)-far(v),spare=slack(time),way=far(v),edgeGap=rope-hypot(v.x,v.z),steps=[],dice=Math.random();
- let kind='take',roll=false,h=1.62;
- const tight=spare<1.1&&way>2.2,race=way>5&&spare<6.5;
- if(edgeGap>2.6&&(tight||race&&dice<.55)){kind='dive';roll=Math.random()<.5;h=roll?between(1.25,1.62):between(.34,.66)}
- else if(edgeGap<4||dice>.88){kind='leap';h=9}
- while(v.y>h&&steps.length<60){
-  const n=v.clone().addScaledVector(velocity,dt);if(hypot(n.x,n.z)>rope-(kind==='dive'?2.3:.9))break;
-  velocity.y-=gravity*dt;v.copy(n);steps.push(v.clone());
+// The catch is already certain. This only decides where on its way down a real man would meet the ball, from how hard he has to run:
+// plenty of time: under it, two hands.  a hard run: two hands on the run.  not enough time: a dive.  too high for him at the rope: a jump.
+// "path" is the way of the ball so far; it is made longer, or for a jump a little shorter.
+function letItDrop(path,v,velocity,far,time){
+ const slack=t=>runReach(t)-far(v),spare=slack(time),way=far(v),dice=Math.random(),from=path.length;let kind='take',one=false,roll=false,run=false,h=between(1.42,1.66);
+ if(spare<.9&&way>2){kind='dive';roll=dice<.35;one=roll&&spare<.35;h=roll?between(1.2,1.55):between(.34,.66)}
+ else if(spare<2.6&&way>4){if(dice<.3){kind='dive';h=between(.36,.6)}else{run=true;h=between(1.05,1.5)}}
+ const edge=kind==='dive'?2.3:run?1.7:.8,w=v.clone(),u=velocity.clone(),steps=[];let stuck=false;
+ while(w.y>h&&steps.length<60){
+  const n=w.clone().addScaledVector(u,dt);if(hypot(n.x,n.z)>rope-edge){stuck=true;break}
+  u.y-=gravity*dt;w.copy(n);steps.push(w.clone());
  }
- if(kind==='dive'&&!roll&&v.y>1)roll=true;if(kind==='take'&&v.y>1.76)kind='leap';
- // He reads it late, then has to sprint: that is what makes it a dive.
- const wait=kind==='dive'?clamp((slack(time+steps.length*dt)+(roll?1.6:1.4))/6.6,0,.95):0;
- return {kind,roll,wait,steps};
+ if(stuck&&w.y>1.75){// it would clear the rope: he has to go up for it
+  let k=path.length-1;while(k>from-26&&k>2&&path[k].y<2.5)k--;
+  if(path[k].y>2.24&&path[k].y<2.75){path.length=k+1;v.copy(path[k]);return {kind:'leap',one:true,time:time+(k+1-from)*dt}}
+ }
+ if(kind==='dive'&&!roll&&w.y>1){roll=true;one=false}
+ if(kind==='dive'&&w.y>1.7)kind='take';
+ path.push(...steps);v.copy(w);velocity.copy(u);
+ return {kind,one,roll,run,time:time+steps.length*dt};
+}
+// ---------- the way he runs to it ----------
+// Nobody knows at once where a high ball will come down. He needs a moment to read it, sets off for a first guess, and corrects that guess all the way.
+// The whole run is worked out once, 60 places a second, so that live play and replay show the same thing.
+function chase(a,s,lead,pace){
+ const T=max(.05,s.time-lead),n=max(2,Math.ceil(T*60)),air=a.air,D=a.way,hard=a.kind==='dive'||a.run||a.kind==='pick',speed=a.kind==='dive'?6.3:a.run?4.9:5.2;
+ const quickest=.22,react=hard?clamp(T-D/speed-.25,quickest,.75):min(T*.3,between(.30,.48)),spare=max(0,(T-react)*6-D);
+ const flight=hypot(a.end.x-s.impact.x,a.end.z-s.impact.z)||1,ox=(a.end.x-s.impact.x)/flight,oz=(a.end.z-s.impact.z)/flight;
+ const miss=air?min(clamp(flight*.045,.5,2.8)*between(.6,1),.25+spare*.45)*(Math.random()<.6?-1:1):0,side=air?miss*between(-.5,.5):0,ex=ox*miss-oz*side,ez=oz*miss+ox*side;
+ const first=D/max(.2,T-react);let x=a.start.x,z=a.start.z,vx=0,vz=0;const X=[x],Z=[z],h=T/n;
+ for(let i=1;i<=n;i++){
+  const t=i*h,left=max(h,T-t+h),off=1-ease(clamp((t-react)/max(.1,(T-react)*.96)));
+  let wx=0,wz=0;
+  if(t>react){
+   const gx=a.spot.x+ex*off-x,gz=a.spot.z+ez*off-z,d=hypot(gx,gz)||1e-6,need=d/left,v=hard?min(8,need*1.04):min(8,max(need*1.02,min(d*(a.kind==='leap'?2.3:1.9),a.kind==='leap'?first*1.45:max(3.1,first*1.25))));wx=gx/d*v;wz=gz/d*v;
+  }
+  const dvx=wx-vx,dvz=wz-vz,dv=hypot(dvx,dvz),most=9.5*h,k=dv>most?most/dv:1;vx+=dvx*k;vz+=dvz*k;x+=vx*h;z+=vz*h;X.push(x);Z.push(z);
+ }
+ // What is still missing is spread over the run, so that he is exactly there.
+ const mx=a.spot.x-x,mz=a.spot.z-z,g=clamp(react/T,0,.9);
+ for(let i=0;i<=n;i++){const q=ease(clamp((i/n-g)/(1-g)));X[i]+=mx*q;Z[i]+=mz*q}
+ const evx=(X[n]-X[n-1])/h,evz=(Z[n]-Z[n-1])/h;
+ // After the catch he slows down, and always inside the rope.
+ const ev=hypot(evx,evz),room=rope-hypot(a.spot.x,a.spot.z)-.55,slow=max(3.6,(X[n]*evx+Z[n]*evz)>0?ev/max(.12,room):0);
+ a.run2={T,h,n,X,Z,react,evx,evz,slow,on:a.kind==='take'||a.kind==='leap'?1:0};
+}
+// Where he is at time t, and how he moves.   After the catch he runs out his speed.
+function chaseAt(a,t,out){
+ const c=a.run2;
+ if(t>=c.T){const q=c.on*(1-Math.exp(-(t-c.T)*c.slow))/c.slow,e=c.on*Math.exp(-(t-c.T)*c.slow);out.x=c.X[c.n]+c.evx*q;out.z=c.Z[c.n]+c.evz*q;out.vx=c.evx*e;out.vz=c.evz*e}
+ else{const f=max(0,t)/c.h,i=min(c.n-1,floor(f)),k=f-i;out.x=lerp(c.X[i],c.X[i+1],k);out.z=lerp(c.Z[i],c.Z[i+1],k);out.vx=(c.X[i+1]-c.X[i])/c.h;out.vz=(c.Z[i+1]-c.Z[i])/c.h}
+ out.v=hypot(out.vx,out.vz);return out;
 }
 // ---------- what will the fielder do with this ball? Chosen once, when the ball leaves the bat ----------
-// dive: full flight, then a slide or a forward roll.   leap: up with one hand.   take: standing catch.
+// dive: full flight, then a slide or a forward roll.   leap: off the ground, one hand, only for a ball he cannot reach standing.   take: two hands.
 // pick: scoop on the run.   barrier: down on one knee behind the ball.
 function planCatch(s){
  const f=s.fielder||(s.run===4&&!s.miss?s.pursuit:null);if(!f||s.padHit)return null;
  const p=f.p,end=s.path.at(-1),dx=end.x-f.start.x,dz=end.z-f.start.z,far=hypot(dx,dz),h=end.y,air=!s.bounces&&!s.miss,close=p.slot||p===keeper,pace=p===bowler?.75:1;
- const act={p,kind:'take',end:end.clone(),dir:far>.05?[dx/far,dz/far]:[0,-1],far,back:0,roll:false,air,lost:false,out:!!s.wicket,wait:0,time:s.time};
+ const act={p,kind:'take',end:end.clone(),dir:far>.05?[dx/far,dz/far]:[0,-1],far,back:0,roll:false,air,lost:false,out:!!s.wicket,wait:0,time:s.time,one:false,run:false};
  const short=far-runReach(s.time)*pace,last=s.path.at(-2)||end,quick=hypot(end.x-last.x,end.z-last.z)/dt;
  if(!s.fielder){// chasing a four: a full dive at the rope, and the ball just beats him
   if(p===bowler||short<.5||short>2.6)return null;
   act.kind='dive';act.lost=true;act.far=far-short+.5;act.end.set(f.start.x+act.dir[0]*act.far,.10,f.start.z+act.dir[1]*act.far);
  }else if(p===bowler)act.kind=air||far<.6?'take':'pick';
  else if(close)act.kind=far>.60?'dive':'take';
- else if(air&&s.drop){act.kind=s.drop.kind;act.wait=s.drop.wait}
- else if(air)act.kind=h>1.72?'leap':far>1.4&&short>.30&&h<1.30?'dive':'take';
+ else if(air&&s.drop){act.kind=s.drop.kind;act.one=!!s.drop.one;act.run=!!s.drop.run}
+ else if(air)act.kind=far>1.4&&short>.30&&h<1.30?'dive':'take';
  else act.kind=far>1.4&&short>.30&&quick>7&&h<.7&&Math.random()<.5?'dive':far<1.5&&h<.5?'barrier':'pick';
  act.roll=act.kind==='dive'&&!act.lost&&(s.drop&&!close?s.drop.roll:act.end.y>.95);
- act.back=act.kind==='dive'?diveFit(act):act.kind==='leap'?min(.42,far):act.kind==='pick'?min(.34,far):act.kind==='barrier'?min(.24,far):close?min(far,.12):min(.30,far);
+ if(close)act.one=far>1.05;
+ act.back=act.kind==='dive'?diveFit(act):act.kind==='leap'?min(.06,far):act.kind==='pick'?min(.34,far):act.kind==='barrier'?min(.24,far):close?min(far,.12):min(.30,far);
  act.spot=new V(act.end.x-act.dir[0]*act.back,0,act.end.z-act.dir[1]*act.back);act.start=f.start.clone();
- // He is in place a little before the ball, so that he can load his legs.
- const lead={dive:act.lead,leap:.24,take:.10,barrier:.16,pick:.03}[act.kind],way=act.far-act.back;
- act.hurry=max(1,way/max(.01,runReach(max(.02,s.time-lead-act.wait))*pace))*pace;act.way=way;
+ const way=act.way=max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,.55)/gravity);
+ act.lead={dive:act.lead,leap:up+.24,take:.60,barrier:.26,pick:.12}[act.kind];
+ // Near the bat there is no time to think: straight to it.
+ act.hurry=max(1,way/max(.01,runReach(max(.02,s.time-(act.kind==='dive'?act.lead:.10)))*pace))*pace;
+ if(!close&&p!==bowler)chase(act,s,{dive:act.lead,leap:0,take:0,barrier:.12,pick:.02}[act.kind],pace);
  return act;
 }
 // The place of a body part in front of a body that is pitched forward by q.
