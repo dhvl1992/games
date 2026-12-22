@@ -116,7 +116,7 @@ function figures(log){
 }
 function poseHitter(k){hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,9.16-stance.depth*.30*k)}
 function resetPlayers(){
- for(const p of players){p.moving=p.hidden=false;p.joy=0;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.destination=null;p.watch=p.alert=false;p.heading=0;p.snap=true}
+ for(const p of players){p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.destination=null;p.watch=p.alert=false;p.heading=0;p.snap=true}
  const s=laneSide();// the runner and the umpire keep out of his way
  bowler.position.set(s,0,bowlerZ(0));poseHitter(1)
  runner.position.set(-1.47*s,0,-9.3);ump.position.x=-.25*s;keeper.position.set(.39*batSide(),0,16.9)
@@ -195,7 +195,7 @@ function tapNow(){
   if(shot.tap===null&&at>shot.release-.40){shot.tap=at;sound('tap')}
   return true
  }
- if((phase==='joy'||phase==='replay')&&elapsed>.45){phase==='joy'?afterJoy():finishReplay();return true}
+ if((phase==='joy'||phase==='replay'||phase==='finale')&&elapsed>.45){phase==='joy'?afterJoy():phase==='finale'?endFinale():finishReplay();return true}
 }
 function letGo(){
  const tapped=shot.tap!==null
@@ -284,7 +284,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();if(!tapNow())play()
  }
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&['live','replay','joy'].includes(phase)&&!paused)modal(false)})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&['live','replay','joy','finale'].includes(phase)&&!paused)modal(false)})
 
 let freeze=0,jolt=0,lastFlight=0
 function ring(s,t){
@@ -414,36 +414,54 @@ function flight(t){
  show(t,max(0,smash),focus,size,max(0,after-s.duration))
  ring(s,t)
 }
-let mates=[]
+// After a wicket: the bowler, then the team round him (see assets/moves/celebrations).
 function startJoy(){
  aimSpot.visible=landMark.visible=false
  settle();phase='joy';elapsed=0;resetPlayers()
  document.body.classList.remove('replaying');document.body.classList.add('joy')
  if(shot.wicket!=='Bowled'){sound('roar');buzz([30,40,90])}
- const hero=shot.wicket==='Caught'&&!field.includes(shot.fielder.p)?null:shot.fielder?.p
- mates=[...(hero&&hero!==bowler?[hero]:[]),...field.filter(f=>f!==hero)].slice(0,4)
- mates.forEach((m,i)=>{m.joy=2+i*.9;m.slot=null;m.act=null})
+ gather(shot.fielder?.p,false)
+}
+// The man who took the catch is always one of the first to be there.
+function gather(hero,big){
+ const near=hero&&hero!==bowler?[hero]:[],men=[bowler,...near,...(big?[keeper]:[]).filter(p=>p!==hero),...field.filter(f=>f!==hero)].slice(0,5)
  c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false
- bowler.joy=1
+ for(const p of men){p.slot=null;p.act=null}
+ planParty(bowler,men,big)
 }
 function celebrate(t){
- const run=ease(clamp(t/.85))
- setCamera(lerp(-.7,.45,ease(clamp(t/2.5))),1.45,-2.2-.12*t,0,portrait?.40:.36,portrait?1.02*(1+.05*t):1.34*(1+.04*t))
- bowler.position.set(.02,0,lerp(-11,-6.6,run));bowler.moving=t<.72
- const spots=[[-.98,-7.2],[1.02,-7.35],[-1.75,-8.2],[1.85,-8.3]]
- mates.forEach((m,i)=>{const k=ease(clamp((t-.05-.1*i)/.95)),[x,z]=spots[i];m.aim=new V(x,0,z);m.position.set(lerp(x*4.2,x,k),0,lerp(z-4,z,k));m.moving=k<.96;m.joyFace=x<0?.45:-.45})
- runner.hidden=hitter.hidden=ump.hidden=keeper.hidden=true;bowler.hidden=false;bowler.act=null
- for(const p of [bowler,...mates])p.fig.face.userData.u.uMouth.value=ease(clamp((t-.1)/.3))
- showBall(null);drawDust(.016);show(t+.001,0,new V(0,0,-7),6)
+ for(const p of players)p.hidden=true
+ moveParty(t);filmParty(t);showBall(null);drawDust(.016);show(t+.001,0,new V(0,0,-7),6)
+ if(party.group==='five'&&!party.clap&&t>party.close+.28){party.clap=true;sound('glove')}
+}
+// The last picture of the match belongs to the winners.
+function startFinale(){
+ const win=score<target-1
+ phase='finale';elapsed=0;resetPlayers();aimSpot.visible=landMark.visible=false;shot=null;excite=1
+ document.body.classList.remove('replaying','live');document.body.classList.add('joy');view.style.transform=''
+ $('result').innerHTML='<b>'+(win?'Won it!':battingSide()+' win')+'</b><span>'+(win?'Defended with '+(target-1-score)+' to spare':(10-outs)+' wicket'+(outs===9?'':'s')+' left')+'</span>';$('result').className='show'
+ sound('roar')
+ if(win)gather(null,true);else{c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false}
+}
+function finale(t){
+ if(party){celebrate(t);return}
+ for(const p of players)p.hidden=p!==hitter&&p!==runner
+ const a=.10*t-.55,R=lerp(4.3,3.7,ease(clamp(t/2.4))),x=sin(a)*R,z=8.2-cos(a)*R
+ setCamera(x,1.3,z,Math.atan2(-x,-(8.2-z)),portrait?.38:.34,portrait?1.0:1.4);showBall(null);show(0,0,new V(0,0,8.2),6)
+}
+function endFinale(){
+ if(phase!=='finale')return
+ endParty();for(const p of [hitter,runner])p.fig.face.userData.u.uMouth.value=0
+ $('result').className='';document.body.classList.remove('joy','final');phase='end';modal(true)
 }
 function afterJoy(){
  if(phase!=='joy')return
- arrange();for(const p of [bowler,...field])p.fig.face.userData.u.uMouth.value=0
+ endParty();arrange()
  $('result').className='';document.body.classList.remove('joy')
  if(shot.padHit||shot.replayed)advance();else startReplay()
 }
 function advance(){
- if(!balls||outs===10||score>=target){phase='end';document.body.classList.remove('replaying','joy','final');view.style.transform='';modal(true)}
+ if(!balls||outs===10||score>=target){if(score===target-1){phase='end';document.body.classList.remove('replaying','joy','final');view.style.transform='';modal(true)}else startFinale()}
  else if(balls%6===0&&!shot.wide)choose()
  else next()
 }
@@ -536,7 +554,9 @@ function frame(now){
    if(shot.padHit)startReplay();else if(shot.wicket)startJoy();else settle()
   }
  }else if(phase==='joy'){
-  elapsed+=raw;celebrate(elapsed);if(elapsed>=2.5)afterJoy()
+  elapsed+=raw;celebrate(elapsed);if(elapsed>=party.length)afterJoy()
+ }else if(phase==='finale'){
+  elapsed+=raw;finale(elapsed);if(elapsed>=(party?party.length:4.4))endFinale()
  }else if(phase==='replay'){
   elapsed+=raw;replay(elapsed);if(elapsed>=shot.replayLength)finishReplay()
  }else if(phase==='result'){
