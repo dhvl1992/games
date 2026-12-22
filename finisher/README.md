@@ -11,7 +11,13 @@
 | `assets/players/shapes.js` | Body, head, helmet, pads, gloves, joints | improve the body |
 | `assets/players/clothes.js` | Skin, face, shirt patterns | improve looks |
 | `assets/players/figure.js` | Moves the joints (hands and feet lead, elbows and knees follow) | rarely |
-| `assets/moves/` | Bowling, batting, fielding, running, as key poses over time | make an action more natural |
+| `assets/moves/base.js` | Mixing and mirroring of poses, shared by all moves | rarely |
+| `assets/moves/running/` | The running stride | change how players run |
+| `assets/moves/catching/` | `plan.js` picks the move, `dive.js` the dives, `hands.js` catches, stops and the throw | make a dive or catch more natural |
+| `assets/moves/keepers/` | The wicketkeeper's crouch | change the keeper |
+| `assets/moves/fielding/` | Waiting crouch, joy, and which move is showing | change how fielders wait |
+| `assets/moves/bowling/` | The bowling action | make the bowling more natural |
+| `assets/moves/batting/` | Stance and shots | make the batting more natural |
 | `assets/players/kitbag.js` | Helmet, cap, pads, gloves, shoes, cuffs | improve what players wear |
 | `assets/ground/stadium.js` | Stands full of people, LED boards, roof, floodlights; which venue a match uses | change board words, crowd colours |
 | `assets/ground/village.js` | Palms and houses around the ground | add a temple, a tea stall |
@@ -34,7 +40,7 @@ Files share one space and load in the order listed at the end of `index.html`.
 The game talks to a player only through `Figure` in `figure.js`: `pose()`, `wear()`, `detail()`, `swingBat()`, and the 16 joints in `J` (`shapes.js`): hips, spine, chest, head, and left/right ua (upper arm), fa (forearm), ha (hand), th (thigh), sh (shin), ft (foot).
 
 1. **Better shapes, same joints:** edit `shapes.js` / `clothes.js`. Nothing else changes.
-2. **Better action:** edit the key poses in `assets/moves/`. Each row is `[time, [numbers]]`; time 0 is release (bowling) or bat meeting ball (batting).
+2. **Better action:** edit the key poses in `assets/moves/`. Each row is `[time, [numbers]]`; time 0 is release (bowling), bat meeting ball (batting) or ball meeting hands (catching).
 3. **A real 3D model (.glb):** put it in `assets/players/models/`, add Three's GLTFLoader to `vendor/`, and make a class with the same four functions that maps the model's bones to these 16 joints. Check the model's licence first, because this repo is public. Keep it under about 3 MB for phones.
 
 ## Choosing a ball

@@ -14,20 +14,7 @@ function poseFielder(p,t,dt){
  if(p.joy){
   if(p.moving){P=runP(t*1.9+f,5);face=Math.atan2(p.aim.x-p.position.x,p.aim.z-p.position.z);P.LH=[.30,.18+.06*sin(t*9),.10];P.RH=[-.30,.18-.06*sin(t*9),.10];P.LE=[.8,-.4,-.2];P.RE=[-.8,-.4,-.2]}
   else{P=joyP(t,p.joy);face=p.joyFace||0}
- }else if(p.reach){
-  face=Math.atan2(hitter.position.x-p.position.x,9-p.position.z);const keep=p.face;p.face=p.P?p.face:face;
-  const R=toLocal(p,p.reach),S=p.fig.shoulder;p.face=keep;
-  if(p.dive>0){
-   const d=R.x>=0?1:-1,k=p.dive,c0=crouchP('slip');
-   P=mixP(c0,{...c0,hip:[R.x-d*.95,max(.24,R.y*.75+.06),R.z*.5],hipR:[.10,0,-d*1.32],spine:[.05,0,-d*.15],head:[0,d*.25,-d*.5],LF:[R.x-d*1.72,max(.16,R.y*.5),-.16],RF:[R.x-d*1.66,max(.22,R.y*.5+.18),-.05],LA:[1.1,0],RA:[1.1,0],LE:[0,-.3,-.9],RE:[0,-.3,-.9]},k);
-   P.fly=k>.25;const g=ease(clamp(k*1.6));
-   P.LH=mixA(c0.LH,[R.x-S.L.x-.0*d,R.y-S.L.y+.03,R.z-S.L.z+.02],g);P.RH=mixA(c0.RH,[R.x-S.R.x,R.y-S.R.y-.04,R.z-S.R.z+.02],g);
-  }else{
-   const h=R.y,low=clamp((1.15-h)/.9),o=mixP(stand(),crouchP(p===keeper&&h<.8?'keeper':'slip'),low);
-   o.hip[0]=clamp(R.x*.55,-.45,.45);o.LF[0]+=o.hip[0]*.8;o.RF[0]+=o.hip[0]*.8;if(h>1.75){const up=min(.35,h-1.75);o.hip[1]+=up;o.LF[1]+=up;o.RF[1]+=up;o.LA[0]=o.RA[0]=.5;o.fly=true}
-   const lookUp=clamp((h-1.4)*.9,-.2,.75);o.head=[-lookUp,clamp(R.x*.7,-.6,.6),0];
-   o.LH=[R.x-S.L.x+.045,R.y-S.L.y-.03,R.z-S.L.z];o.RH=[R.x-S.R.x-.045,R.y-S.R.y-.03,R.z-S.R.z];P=o;
-  }
+ }else if(p.act){poseAct(p,p.act,p.clock,dt,look);return
  }else if(p.moving&&p.destination){
   face=Math.atan2(p.destination.x-p.position.x,p.destination.z-p.position.z);P=runP(t/ (strideLen(6)/6)+f,6);
  }else{
@@ -44,4 +31,29 @@ function joyP(t,kind){
  if(kind>1.5){o.LH=[.20,.46+pump,.10];o.RH=[-.20,.46-pump*.3,.10];o.LE=[.9,-.1,-.3];o.RE=[-.9,-.1,-.3]}
  else{o.RH=[-.10,.40+pump*1.4,.22];o.RE=[-.8,-.2,.3];o.LH=[.30,-.16,.20];o.LE=[.8,-.6,-.3]}
  return o;
+}
+
+// A fielder dealing with the ball. The dive has its own path, so it is hardly smoothed.
+const throwEnd=a=>new V(0,.95,(a.end.z>0?1:-1)*10.2);
+function poseAct(p,a,r,dt,look){
+ const along=Math.atan2(a.dir[0],a.dir[1]),k=a.kind;let P,face=k==='dive'||k==='pick'?along:look;
+ if(k==='take')P=takeP(p,a,r);
+ else{
+  if(k==='pick'||k==='barrier'){const to=throwEnd(a);if(r>.10)face=Math.atan2(to.x-p.position.x,to.z-p.position.z)}
+  P=k==='dive'?diveP(a,r):k==='leap'?leapP(a,r):stopP(a,r);
+  if(k==='leap')face=a.far>.6?along:look;
+  p.fig.root.position.set(p.position.x,0,p.position.z);P=fromShoulders(p,P);P.fly=true;
+ }
+ // Turn quickly into the dive while he is still on his feet.
+ const go=1-Math.exp(-dt*(k==='dive'?r<-.2?30:60:r>-.03&&r<.06?60:18));
+ if(!p.P||p.snap||dt<=0){p.P=P;p.face=face;p.snap=false}
+ else{p.P=mixP(p.P,P,go);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*(k==='dive'?22:12)))}
+ place(p,p.P);palmOf(p,a);
+}
+// Where the ball sits once he has it.
+function palmOf(p,a){
+ const L=p.fig.b.haL,R=p.fig.b.haR,q=(p.palm||=new V()),w=p.palmL||=new V();
+ q.set(-.085,-.012,.03).applyQuaternion(R.quaternion).add(R.position);w.set(.085,-.012,.03).applyQuaternion(L.quaternion).add(L.position);
+ if(q.distanceTo(w)<.24&&a.kind!=='leap')q.lerp(w,.5);
+ q.applyQuaternion(p.fig.root.quaternion).add(p.fig.root.position);q.y=max(radius,q.y);
 }
