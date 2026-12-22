@@ -25,12 +25,12 @@ const times=[
  {name:'Evening',top:'#7c8bb8',mid:'#f0b982',low:'#ffdf9c',gray:'#a3949a',clouds:'#fff0cf',light:'#ffb966',power:3.15,amb:1.50,fog:'#eec797',hill:['#cda48c','#ab876c'],way:[36,14,-22],dark:.06},
  {name:'Night',  top:'#070c20',mid:'#131c3c',low:'#2c3860',gray:'#171d30',clouds:'#3a4568',light:'#f2f5ff',power:2.75,amb:1.05,fog:'#1a2340',hill:['#1b2342','#131a33'],way:[16,40,-19],dark:1}
 ];
-let dayTime=0,wind={x:0,z:0};
+let venue=0,dayTime=0,wind={x:0,z:0};
 // Dew settles on a clear or humid night: the ball gets wet and skids on.
 const dewy=()=>dayTime===2&&(weather===0||weather===3);
 const slippery=()=>dewy()||skies[weather].slick>0;
 function drawConditions(){
- surfaceType=pick(pitches.length);weather=[0,0,1,1,2,2,3,4][pick(8)];dayTime=[0,0,1,2,2][pick(5)];
+ surfaceType=pick(pitches.length);weather=[0,0,1,1,2,2,3,4][pick(8)];dayTime=[0,0,1,2,2][pick(5)];venue=Math.random()<(dayTime===2?.7:.4)?1:0;
  // A wet pitch needs a wet or grey sky; baked ones do not come with rain.
  if(surfaceType===3&&(weather===0||weather===2))weather=[1,3,4][pick(3)];
  if((surfaceType===2||surfaceType===4)&&weather===4)weather=[0,2][pick(2)];

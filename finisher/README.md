@@ -13,6 +13,7 @@
 | `assets/players/figure.js` | Moves the joints (hands and feet lead, elbows and knees follow) | rarely |
 | `assets/moves/` | Bowling, batting, fielding, running, as key poses over time | make an action more natural |
 | `assets/players/kitbag.js` | Helmet, cap, pads, gloves, shoes, cuffs | improve what players wear |
+| `assets/ground/stadium.js` | Stands full of people, LED boards, roof, floodlights; which venue a match uses | change board words, crowd colours |
 | `assets/ground/village.js` | Palms and houses around the ground | add a temple, a tea stall |
 | `assets/gear/` | `bat.js`, `ball.js`, stumps, bails, dust, the aim spot. `loft.js` has the shape helpers | improve equipment. The name on bat and ball is `brand` in `bat.js` |
 | `assets/ground/conditions.js` | Every pitch, weather and time of day: look and behaviour in one table | add or rebalance conditions |

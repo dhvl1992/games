@@ -35,7 +35,7 @@ leafMat.onBeforeCompile=s=>{
  for(let i=0;i<120;i++){const a=tau*(i+rnd())/120,r=80+rnd()*12,s=.9+rnd()*1.3;if(abs(sin(a))*r<8)continue;clumps.push([r*sin(a),s*.45,r*cos(a),s*1.5,s*.8,C(tones[floor(rnd()*6)]).multiplyScalar(.62+rnd()*.25)])}
  const leaf=new THREE.InstancedMesh(leafy,leafMat,clumps.length);
  clumps.forEach(([x,y,z,w,h,tone],i)=>{put.rotation.set(rnd()*3,rnd()*6,0);put.rotation.set(0,rnd()*6,0);put.position.set(x,y,z);put.scale.set(w,h,w);put.updateMatrix();leaf.setMatrixAt(i,put.matrix);leaf.setColorAt(i,tone)});
- for(const m of [leaf,trunk,pool]){m.frustumCulled=false;still(m)}
+ for(const m of [leaf,trunk,pool]){m.frustumCulled=false;still(m);villageParts.push(m)}
  groveMats.push(leaf.material,trunk.material);
 })();
 

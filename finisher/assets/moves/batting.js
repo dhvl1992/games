@@ -9,8 +9,8 @@ function poseBatter(t,dt){
  const k=s?(s.from==null?1:min(1,s.from+t/.6)):ease(clamp(elapsed/.95)),rel=live?t-s.contact:-9,idle=ease(clamp((-.62-rel)/.2));
  const L=stance.lean*k,Dp=stance.depth*k,A=stance.aggro*k;
  const tap=idle*max(0,sin(now*(2.6+5.4*A)))*(sin(now*(.6+1.2*A))>-.4?1:0),sway=idle*(stance.fake?sin(now*3.3)*.022:sin(now*1.3)*.012),breath=idle*sin(now*2.4)*.006;
- const P={rel:false,hip:[.02+.075*Dp+sway,.845-.03*A+breath-.02*abs(Dp),-.06],hipR:[.34,.12-.18*L,0],spine:[.40,.10,0],head:[.16,1.36,0],
-  LF:[.23+.05*Dp,.085,.03+.15*L],RF:[-.21+.03*Dp,.085,-.02],LA:[0,.38-.35*L],RA:[0,.02],LK:[.25,0,1],RK:[-.12,0,1]};
+ const P={rel:false,hip:[.02+.075*Dp+sway,.815-.03*A+breath-.02*abs(Dp),-.07],hipR:[.36,.12-.18*L,0],spine:[.40,.10,0],head:[.16,1.36,0],
+  LF:[.27+.05*Dp,.085,.03+.15*L],RF:[-.25+.03*Dp,.085,-.02],LA:[0,.38-.35*L],RA:[0,.02],LK:[.25,0,1],RK:[-.12,0,1]};
  let hand=[-.03+.03*Dp,.80+.13*A+.012*tap,.31],dir=new V(-.20-.62*A-.16*tap*(.5+A),-.97+.50*A,.02).normalize().toArray(),face=[.96,-.1,.25];
  if(live){
   const I=new V(p.position.z-s.impact.z,s.impact.y,m*(s.impact.x-p.position.x)),front=s.length<4.6,high=ease(clamp((I.y-.55)/.55)),off=clamp((I.z-.28)/.35);

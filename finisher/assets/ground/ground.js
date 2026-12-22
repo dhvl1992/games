@@ -5,26 +5,26 @@ float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 `;
-const groundU={uA:{value:C('#a3b98a')},uB:{value:C('#98b07f')},uOut:{value:C('#8ba274')},uShade:{value:C('#6f8d60')},uPitch:{value:C('#d8d0a8')},uWorn:{value:C('#c4b285')},uGlow:{value:C('#bcd')},uKind:{value:0},uDamp:{value:0},uNight:{value:0}};
+const groundU={uA:{value:C('#a3b98a')},uB:{value:C('#98b07f')},uOut:{value:C('#8ba274')},uShade:{value:C('#6f8d60')},uPitch:{value:C('#d8d0a8')},uWorn:{value:C('#c4b285')},uGlow:{value:C('#bcd')},uKind:{value:0},uVenue:{value:0},uDamp:{value:0},uNight:{value:0}};
 const groundMat=new THREE.MeshLambertMaterial();
 groundMat.onBeforeCompile=s=>{
  Object.assign(s.uniforms,groundU);
  s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz;');
- s.fragmentShader='varying vec3 vW;uniform vec3 uA,uB,uOut,uShade,uPitch,uWorn,uGlow;uniform int uKind;uniform float uDamp,uNight;\n'+noiseGL+`
+ s.fragmentShader='varying vec3 vW;uniform vec3 uA,uB,uOut,uShade,uPitch,uWorn,uGlow;uniform int uKind,uVenue;uniform float uDamp,uNight;\n'+noiseGL+`
 // Cracked earth: distance to the nearest edge between random plates.
 float crack(vec2 p){vec2 i=floor(p),f=fract(p);float a=8.,b=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(hash(i+g),hash(i+g+37.));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
 float edge(float d,float w){float a=max(fwidth(d),.0015);return clamp((w-d)/a+.5,0.,1.)*min(1.,w*2.2/a);}
 float bar(vec2 p,vec2 m,vec2 h){vec2 d=abs(p-m)-h;return max(d.x,d.y);}
 `+s.fragmentShader.replace('#include <color_fragment>',`
  vec2 p=vW.xz;float r=length(p),near=1.-smoothstep(6.,30.,length(vW-cameraPosition));
- float soft=vnoise(p*.055)*.6+vnoise(p*.21+7.)*.4,band=smoothstep(-.35,.35,sin(r*.62));
+ float soft=vnoise(p*.055)*.6+vnoise(p*.21+7.)*.4,band=uVenue==1?smoothstep(-.2,.2,sin(p.x*.40)):smoothstep(-.35,.35,sin(r*.62));
  vec3 g=mix(uA,uB,band*.75);
  g=mix(g,uShade,smoothstep(.50,.95,soft)*.34);
  g=mix(g,uOut,smoothstep(70.,76.,r));
  g=mix(g,uShade,smoothstep(74.,130.,r)*.55);
  // Long soft shade from the trees on one side, as in late afternoon.
  float tree=smoothstep(.46,.66,vnoise(p*.075+vec2(3.,11.)))*smoothstep(28.,64.,dot(p,normalize(vec2(.75,-.66))));
- g*=1.-.20*tree;
+ if(uVenue==0)g*=1.-.20*tree;
  float blade=vnoise(p*vec2(46.,17.))*.6+vnoise(p*vec2(19.,61.)+9.)*.4;
  g*=1.+near*(blade-.5)*.22+(vnoise(p*3.1)-.5)*.055;
  // A dusty ground is bare red earth all around the pitch, with grass only further out.
@@ -84,7 +84,7 @@ clothMat.onBeforeCompile=s=>{
  col*=.86+.25*vU.y;col=mix(vec3(.82,.78,.76),col,smoothstep(.012,.012+aa,j));
  diffuseColor.rgb=col;`);
 };
-const fence=new THREE.Mesh(new THREE.CylinderGeometry(73.2,73.2,1.05,180,1,true),clothMat);fence.position.y=.53;still(fence);
+const fence=new THREE.Mesh(new THREE.CylinderGeometry(73.2,73.2,1.05,180,1,true),clothMat);fence.position.y=.53;still(fence);villageParts.push(fence);
 const rim=new THREE.Mesh(new THREE.TorusGeometry(73.2,.06,6,180).rotateX(PI/2),new THREE.MeshLambertMaterial({color:'#4b4d66'}));rim.position.y=1.08;still(rim);
 // Sight screens: boards painted white for the red ball, covered in black for the white ball (see dressPitch).
 const screenMat=new THREE.MeshLambertMaterial({color:'#ffffff'});

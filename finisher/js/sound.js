@@ -35,7 +35,7 @@ function clip(n,vol=1,rate=1,wait=0,cut=0){
 // Where you are decides what is around you.  menu: music.  think: birds by day, crickets at night.  ball: they step back.
 function ambience(where){
  nowAt=where;if(!audioCtx)return
- const air=dayTime===2?'night':weather===4?'':'day',want={music:where==='menu'&&musicOn?.34:0,day:0,night:0}
+ const air=venue?'':dayTime===2?'night':weather===4?'':'day',want={music:where==='menu'&&musicOn?.34:0,day:0,night:0}
  if(air&&where!=='menu')want[air]=where==='think'?.30:.12
  for(const n in want){
   if(want[n]&&!buffers[n]){load(n);continue}

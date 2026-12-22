@@ -20,3 +20,13 @@ function dressFielders(){
  wearOnce('bowl',bowler.fig,kits.bowl,now,t);wearOnce('keep',keeper.fig,kits.bowl,keeperMan,t);
  field.forEach((p,i)=>wearOnce('f'+i,p.fig,kits.bowl,i<2?rest[i]:i===2?spareMan:{name:'',num:extras[i-3][0],tone:extras[i-3][1]},t));
 }
+// A soft light round the edge of every player, as under stadium lights, so they stand out from the ground.
+const rimU={value:C('#ffffff')},rimmed=new Set();
+function addRim(m){
+ if(!m||rimmed.has(m)||m.isMeshBasicMaterial||m.isShaderMaterial)return;rimmed.add(m);
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey;
+ m.onBeforeCompile=(s,r)=>{before?.call(m,s,r);s.uniforms.uRim=rimU;s.fragmentShader='uniform vec3 uRim;\n'+s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=uRim*pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),3.);\n#include <opaque_fragment>')};
+ m.customProgramCacheKey=()=>(key?key.call(m):'')+'rim';m.needsUpdate=true;
+}
+function rimAll(){for(const p of players)p.fig.root.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(addRim)})}
+rimAll();
