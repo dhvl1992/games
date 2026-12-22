@@ -14,12 +14,9 @@ function watchBall(p,P){
 }
 const tv=new V();
 function poseFielder(p,t,dt){
- const now=performance.now()*.001,f=p.phase||(p.phase=rnd()*6),look=p.joy?0:p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-p.position.x,9-p.position.z);
+ const now=performance.now()*.001,f=p.phase||(p.phase=rnd()*6),look=p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-p.position.x,9-p.position.z);
  let P,face=look;
- if(p.joy){
-  if(p.moving){P=stride(p,t);face=Math.atan2(p.aim.x-p.position.x,p.aim.z-p.position.z);P.LH=[.30,.18+.06*sin(t*9),.10];P.RH=[-.30,.18-.06*sin(t*9),.10];P.LE=[.8,-.4,-.2];P.RE=[-.8,-.4,-.2]}
-  else{P=joyP(t,p.joy);face=p.joyFace||0}
- }else if(p.act){poseAct(p,p.act,p.clock,dt,look,t);return
+ if(p.act){poseAct(p,p.act,p.clock,dt,look,t);return
  }else if(p.moving&&p.destination){
   face=Math.atan2(p.destination.x-p.position.x,p.destination.z-p.position.z);P=stride(p,t);if(p.watch)watchBall(p,P);
  }else if(p.watch&&p.alert){// he reads it: up on his toes, small steps, facing the ball
@@ -31,16 +28,6 @@ function poseFielder(p,t,dt){
  }
  settleP(p,P,face,dt);
 }
-function joyP(t,kind){
- const o=stand(),w=t*5.4+kind,j=max(0,sin(w)),land=max(0,-sin(w));
- o.fly=j>.02;o.hip=[0,.945+.30*j-.13*land,0];o.LF=[.15,.085+.30*j,-.04-.16*j];o.RF=[-.15,.085+.30*j,.02-.22*j];o.LA=[.75*j,.2];o.RA=[.85*j,-.2];
- o.spine=[-.10+.16*land,0,.05*sin(w*.5)];o.hipR=[.06*land,.15*sin(w*.5),0];o.head=[-.16,0,0];
- const pump=.10*sin(w+.6);
- if(kind>1.5){o.LH=[.20,.46+pump,.10];o.RH=[-.20,.46-pump*.3,.10];o.LE=[.9,-.1,-.3];o.RE=[-.9,-.1,-.3]}
- else{o.RH=[-.10,.40+pump*1.4,.22];o.RE=[-.8,-.2,.3];o.LH=[.30,-.16,.20];o.LE=[.8,-.6,-.3]}
- return o;
-}
-
 // A fielder dealing with the ball. The dive has its own path, so it is hardly smoothed.
 const throwEnd=a=>new V(0,.95,(a.end.z>0?1:-1)*10.2);
 function poseAct(p,a,r,dt,look,t0=0){

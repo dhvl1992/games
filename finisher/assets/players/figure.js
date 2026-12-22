@@ -46,6 +46,8 @@ class Figure{
   u.uText.value=shirtText(name,num,front,readable(kit.shirt),readable(kit.pat===1?kit.second:kit.shirt));old.dispose();this.hatMat.color.set(kit.helm);this.cuffMat.color.set(kit.trim);
   if(tone!=null){u.uSkin.value.set(skins[tone]);this.face.userData.u.uSkin.value.set(skins[tone]);this.skinMat?.color.set(skins[tone])}
  }
+ // Flat hands for a high five, or fists again.
+ palms(open){if(open===this.flatHands)return;this.flatHands=open;for(const s of ['L','R'])for(const m of this.b['ha'+s].children)if(m.geometry===G['fist'+s]||m.geometry===G['open'+s])m.geometry=G[(open?'open':'fist')+s]}
  // Far players use a lighter body and drop the tiny parts.
  detail(far,shade){if(far!==this.far){this.far=far;for(const m of this.tiny)m.visible=!far;this.body.geometry=far?bodyFar:bodyGeo}if(shade!==this.shade){this.shade=shade;this.body.castShadow=shade;for(const m of this.parts)m.castShadow=shade}}
  // Put the body into a pose. Hands and feet are given as places; elbows and knees follow.

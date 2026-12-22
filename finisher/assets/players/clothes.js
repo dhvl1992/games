@@ -2,6 +2,7 @@
 // ---------- cloth and skin are painted by position on the body, so edges are crisp ----------
 // Soft random creases, like cloth pulled over a body.
 const creaseGL=`
+float ln(float d,float w,float f){return 1.-smoothstep(w-f,w+f,abs(d));}
 float hash3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float crease(vec3 p){float a=noise3(p),b=noise3(p*2.1+7.);return (1.-abs(a*2.-1.))*.75+(1.-abs(b*2.-1.))*.25;}
@@ -12,14 +13,14 @@ const paintGL=`
  if(ax>.17&&q.y>1.26){float sl=smoothstep(uSleeve-aw,uSleeve+aw,ax);col=mix(mix(uShirt,uSecond,uArm),uSkin,sl);
   float b=smoothstep(uSleeve-.030-aw,uSleeve-.030,ax)*(1.-sl);col=mix(col,uTrim,b);skin=sl;
   fold=(1.-sl)*cr(near,vec3(ax*9.+q.y*7.,q.y*13.,q.z*13.))*.013;}
- else if(q.y>.874){col=uShirt;float mark=0.,e=aw*1.5+.001,f=ay*1.5+.001;
+ else if(q.y>WAIST){col=uShirt;float mark=0.,e=aw*1.5+.001,f=ay*1.5+.001;
   if(uPat==0)mark=smoothstep(.118,.118+e*2.,ax)*(1.-smoothstep(1.24,1.30,q.y));
   else if(uPat==1){float d=abs(q.y-1.275);mark=1.-smoothstep(.062,.062+f,d);col=mix(col,uTrim,(1.-smoothstep(.076,.076+f,d))*(1.-mark));}
   else if(uPat==2)mark=smoothstep(0.,f,q.y-1.350-ax*.10);
   else if(uPat==3)mark=smoothstep(.43,.47,abs(fract(q.x*19.+.5)-.5))*(1.-smoothstep(1.40,1.44,q.y));
   else if(uPat==4){float d=q.x*1.15+q.y,w=fract(d*9.5);mark=smoothstep(.0,.06,w)*(1.-smoothstep(.46,.52,w))*(1.-smoothstep(1.17,1.18,d))*smoothstep(.98,.99,d);}
   else if(uPat==5)mark=smoothstep(0.,e,ax-.094-.020*sin(q.y*17.));
-  else if(uPat==6){float t=abs(fract(q.x*13.+sin(q.y*9.)*.25)-.5)*2.;mark=1.-smoothstep(0.,f*2.,q.y-.905-.20*t*(.55+.45*sin(q.x*31.+1.)));}
+  else if(uPat==6){float t=abs(fract(q.x*13.+sin(q.y*9.)*.25)-.5)*2.;mark=1.-smoothstep(0.,f*2.,q.y-1.058-.17*t*(.55+.45*sin(q.x*31.+1.)));}
   else{float d=abs(q.x*.95+q.y-1.205);mark=1.-smoothstep(.060,.060+f,d);}
   col=mix(col,uSecond,mark);
   if(q.y>1.26)col=mix(col,mix(uShirt,uSecond,uArm),smoothstep(.17-aw*2.,.17,ax));
@@ -28,14 +29,21 @@ const paintGL=`
   skin=(1.-smoothstep(-nw,nw,slope))*up;
   // Faint woven chevrons, and real creases: many at the waist and under the arms, few across the shoulders.
   float ch=abs(fract((q.y+abs(q.x)*.55)*17.)-.5);col*=1.+.05*smoothstep(.22,.28,ch)*near-.02;
-  float loose=.25+.9*(1.-smoothstep(.94,1.10,q.y))+.55*smoothstep(.09,.17,ax)*smoothstep(1.10,1.25,q.y)*(1.-smoothstep(1.36,1.43,q.y));
+  float loose=.25+.9*(1.-smoothstep(1.055,1.19,q.y))+.55*smoothstep(.09,.17,ax)*smoothstep(1.10,1.25,q.y)*(1.-smoothstep(1.36,1.43,q.y));
   fold=cr(near,vec3(q.x*7.+q.y*5.,q.y*15.-ax*9.,q.z*7.))*.018*loose*(1.-skin);
   vec2 uv=vec2(.5-sign(-q.z)*q.x/.30,(q.y-1.06)/.36);
   if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.&&ax<.15){vec4 t=texture2D(uText,vec2(uv.x,uv.y*.5+(q.z<0.?.5:0.)));col=mix(col,t.rgb,t.a);}
-  col*=mix(.72,1.,smoothstep(.874,.890,q.y));
- }else{float st=smoothstep(.150,.150+aw*2.,ax);col=mix(uPants,uTrim2,st*step(abs(q.z+.004),.016));
-  float kn=.35+exp(-pow((q.y-.53)/.10,2.))+.9*(1.-smoothstep(.10,.26,q.y))+.6*smoothstep(.78,.86,q.y);fold=cr(near,vec3(q.x*8.+q.y*3.,q.y*19.+ax*9.,q.z*9.))*.015*kn;}
- fold*=near*max(smoothstep(.0,.03,abs(ax-.17)),1.-smoothstep(1.21,1.26,q.y))*max(smoothstep(.0,.025,abs(q.y-1.26)),1.-smoothstep(.14,.17,ax))*smoothstep(.0,.012,abs(q.y-.874));
+  col*=mix(.55,1.,smoothstep(WAIST,WAIST+.014,q.y));// the shadow where the shirt goes in
+ }else{float side=.150-.030*smoothstep(.93,1.03,q.y),st=smoothstep(side,side+aw*2.,ax);col=mix(uPants,uTrim2,st*step(abs(q.z+.004),.016));
+  float kn=.35+exp(-pow((q.y-.53)/.10,2.))+.9*(1.-smoothstep(.10,.26,q.y))+.6*smoothstep(.78,.86,q.y);fold=cr(near,vec3(q.x*8.+q.y*3.,q.y*19.+ax*9.,q.z*9.))*.015*kn;
+  // The waistband: gathered elastic with a seam below it, and the pleats that run down from it.
+  float way=atan(q.x,q.z+.002),rib=sin(way*62.),onBand=smoothstep(1.005-ay,1.005+ay,q.y);
+  fold+=near*(rib*.0032*onBand+sin(way*31.+1.)*.0045*(1.-onBand)*smoothstep(.90,1.0,q.y));
+  col*=1.-near*.13*onBand*(.5-.5*rib);col*=1.-.45*ln(q.y-1.005,.0016,ay)*near-.08*onBand;
+  // The fly, and a soft break above the shoe.
+  if(q.z>0.)col*=1.-.22*near*ln(q.x-.006,.0012,aw)*smoothstep(.915,.93,q.y)*(1.-onBand);
+  fold+=near*sin(q.y*150.+way*2.)*.0035*(1.-smoothstep(.13,.20,q.y));}
+ fold*=near*max(smoothstep(.0,.03,abs(ax-.17)),1.-smoothstep(1.21,1.26,q.y))*max(smoothstep(.0,.025,abs(q.y-1.26)),1.-smoothstep(.14,.17,ax))*smoothstep(.0,.008,abs(q.y-WAIST));
  diffuseColor.rgb=col*mix(vColor,vec3(1.)-(vec3(1.)-vColor)*vec3(.72,.95,1.),skin);`;
 const bumpGL=`
  {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(fold),hy=dFdy(fold);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);
@@ -54,7 +62,7 @@ function clothes(kit,skinTone,text){
  const m=new THREE.MeshPhongMaterial({vertexColors:true,specular:'#3a2a20',shininess:22});m.userData.u=u;
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
   s.vertexShader='varying vec3 vRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRest=position;');
-  s.fragmentShader='varying vec3 vRest;uniform vec3 uShirt,uTrim,uTrim2,uPants,uSkin,uSecond;uniform float uSleeve,uArm;uniform int uPat;uniform sampler2D uText;\n'+creaseGL+s.fragmentShader.replace('#include <color_fragment>',paintGL).replace('#include <specularmap_fragment>','float specularStrength=mix(.05,1.,skin);').replace('#include <normal_fragment_maps>',bumpGL)};
+  s.fragmentShader='#define WAIST 1.047\nvarying vec3 vRest;uniform vec3 uShirt,uTrim,uTrim2,uPants,uSkin,uSecond;uniform float uSleeve,uArm;uniform int uPat;uniform sampler2D uText;\n'+creaseGL+s.fragmentShader.replace('#include <color_fragment>',paintGL).replace('#include <specularmap_fragment>','float specularStrength=mix(.05,1.,skin);').replace('#include <normal_fragment_maps>',bumpGL)};
  m.customProgramCacheKey=()=>'cloth';return m;
 }
 function faceMat(skinTone,beard){

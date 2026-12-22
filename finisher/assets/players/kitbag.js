@@ -81,7 +81,7 @@ G.gloveL=(()=>{
  return fuse(L)})();
 
 // --- the hem of a sleeve: a folded ring, so the shirt ends in a clean edge with the arm inside it
-G.cuffL=surf(40,9,(u,v)=>{const [x,r]=[[.352,.0715],[.364,.0765],[.378,.0790],[.394,.0810],[.4035,.0815],[.4065,.0795],[.4040,.0770],[.394,.0740],[.380,.0680],[.372,.0520]][round(v*9)],a=tau*u,f=1+.018*sin(a*3+1);return [x,1.423+cos(a)*r*f,-.011+sin(a)*(r+.003)*f]},(u,v)=>v<.1?.8:v<.62?1:lerp(.6,.12,smooth(.62,1,v)),{out:[.38,1.423,-.011]});
+G.cuffL=surf(40,9,(u,v)=>{const [x,r]=[[.352,.0640],[.364,.0715],[.378,.0740],[.394,.0760],[.4035,.0765],[.4065,.0745],[.4040,.0720],[.394,.0690],[.380,.0630],[.372,.0470]][round(v*9)],a=tau*u,f=1+.018*sin(a*3+1);return [x,1.423+cos(a)*r*f,-.011+sin(a)*(r+.003)*f]},(u,v)=>v<.1?.8:v<.62?1:lerp(.6,.12,smooth(.62,1,v)),{out:[.38,1.423,-.011]});
 
 // --- glove cuff and wrist band, on the forearm
 G.bandL=(()=>{const prof=[[.578,.030],[.580,.0375],[.586,.0400],[.600,.0385],[.612,.0395],[.618,.0385],[.621,.0405],[.634,.0415],[.648,.0425],[.662,.0435],[.676,.0440],[.688,.0425],[.694,.036],[.692,.018],[.692,.001]];
@@ -91,4 +91,4 @@ G.bandL=(()=>{const prof=[[.578,.030],[.580,.0375],[.586,.0400],[.600,.0385],[.6
 {const p=G.mittL.attributes.position,k=G.mittL.attributes.color,red=C('#c8352f'),w=C('#f4f1ea');
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),c=x<-.012?(x>-.034?C(navyPad):w):red,f=x>.085?.60+.40*smooth(.0,.22,abs(((y+.085)/.034)%1-.5)):1,s=k.getX(i)*f;k.setXYZ(i,c.r*s,c.g*s,c.b*s)}}
 
-for(const k of ['shoe','fist','glove','mitt','pad','cuff','band'])G[k+'R']=mirror(G[k+'L']);
+for(const k of ['shoe','fist','open','glove','mitt','pad','cuff','band'])G[k+'R']=mirror(G[k+'L']);
