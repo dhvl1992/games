@@ -59,7 +59,7 @@ class Figure{
   const half=turnBy(tq,[clamp2(P.spine[0],-.44,1.22)*.5,clamp2(P.spine[1],-.80,.80)*.5,clamp2(P.spine[2],-.5,.5)*.5]);
   b.spine.position.copy(Jv.spine).sub(Jv.hips).applyQuaternion(Qh).add(hip);b.spine.quaternion.copy(Qh).multiply(half);
   b.chest.position.copy(Jv.chest).sub(Jv.spine).applyQuaternion(b.spine.quaternion).add(b.spine.position);b.chest.quaternion.copy(b.spine.quaternion).multiply(half);
-  b.head.position.copy(Jv.head).sub(Jv.chest).applyQuaternion(b.chest.quaternion).add(b.chest.position);turnBy(b.head.quaternion,P.head);neck(b.head.quaternion,b.chest.quaternion);
+  b.head.position.copy(Jv.head).sub(Jv.chest).applyQuaternion(b.chest.quaternion).add(b.chest.position);if(P.neck)b.head.position.add(nf.set(...P.neck));turnBy(b.head.quaternion,P.head);neck(b.head.quaternion,b.chest.quaternion);
   for(const s of ['L','R']){
    const sg=s==='L'?1:-1,S=this.shoulder[s].copy(Jv['ua'+s]).sub(Jv.chest).applyQuaternion(b.chest.quaternion).add(b.chest.position);
    const T=vb.set(...P[s+'H']);if(P.rel)T.add(S);

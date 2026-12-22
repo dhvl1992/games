@@ -18,7 +18,8 @@ function handOn(a,d,at,sg,out){
 }
 const tryH={},bestH={},upA=new V(),axis=new V(),pa=new V(),pb=new V(),E1=new V(),aa=new V(),cq=new Q4(),loc=new V();
 // Find the elbow. want: where it would like to point.
-function holdArm(f,s,at,d,want,snap){
+// low: he is only waiting, so the elbow hangs.
+function holdArm(f,s,at,d,want,snap,low){
  const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26,st=(f.hold||={})[s]||={};cq.copy(f.b.chest.quaternion).invert();
  const spine0=f.b.hips.position,spine1=f.b.chest.position;let best=1e9,ang=0;
  const solve=(th,out)=>{
@@ -37,7 +38,7 @@ function holdArm(f,s,at,d,want,snap){
   // Turning the forearm: easy while the thumb is on the shoulder's side of it, impossible when it is half a turn away.
   g2.copy(S).sub(E1);g2.addScaledVector(aa,-g2.dot(aa));g3.copy(o.Y).addScaledVector(aa,-o.Y.dot(aa));const bent=min(1,g2.length()/.22),twist=g2.lengthSq()>1e-5?g2.angleTo(g3):0;
   g4.copy(spine1).sub(spine0);const t=clamp(g2.copy(E1).sub(spine0).dot(g4)/g4.lengthSq(),0,1.3),far=g3.copy(spine0).addScaledVector(g4,t).distanceTo(E1);
-  const c=o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+abs(th)*.16+max(0,.21-far)*30+max(0,E1.y-S.y-.12)*2.0+(st.th!=null&&!snap?abs(wrapA(th-st.th))*.22:0);
+  const c=o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+abs(th)*.42+max(0,.21-far)*30+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(st.th!=null&&!snap?abs(wrapA(th-st.th))*.22:0);
   if(c<best){best=c;ang=th}
  }
  st.th=st.th==null||snap?ang:st.th+clamp2(wrapA(ang-st.th)*.45,-.20,.20);solve(st.th,bestH);

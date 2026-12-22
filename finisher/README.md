@@ -72,3 +72,5 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 - First screen → settings (top right): **Save now**, **Backup file**, **Restore**, and all names and records.
 - Logged in to MyBrain on both phones: the account copy is made when a new match is about to start or when you leave the game. Both sides are joined by time, so nothing is lost.
 - One-time setup: run `supabase-game-saves.sql` (repo root) in Supabase → SQL Editor.
+
+**After every change:** give all files in `index.html` a new `?v=` number (find and replace the old one). Phones keep old files for a while; a new number makes them fetch the new ones at once.
