@@ -14,7 +14,7 @@
 | `assets/moves/base.js` | Mixing and mirroring of poses, shared by all moves | rarely |
 | `assets/moves/body.js` | Rules of the body: weight on a leg, heels that lift, feet that stay on the ground | rarely |
 | `assets/moves/running/` | The running stride | change how players run |
-| `assets/moves/catching/` | `plan.js` picks the move, `dive.js` the dives, `hands.js` catches, stops and the throw | make a dive or catch more natural |
+| `assets/moves/catching/` | `plan.js` picks the move and lets a high ball drop to where he takes it, `dive.js` the slide dive and the high one-hand dive with a roll, `hands.js` catches, stops and the throw | make a dive or catch more natural |
 | `assets/moves/keepers/` | The wicketkeeper's crouch | change the keeper |
 | `assets/moves/fielding/` | Waiting crouch, joy, and which move is showing | change how fielders wait |
 | `assets/moves/bowling/action.js` | Turns a style into the bowler you see, and says who bowls which style | rarely |

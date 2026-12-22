@@ -45,7 +45,7 @@ function poseAct(p,a,r,dt,look){
   p.fig.root.position.set(p.position.x,0,p.position.z);P=fromShoulders(p,P);P.fly=true;
  }
  // Turn quickly into the dive while he is still on his feet.
- const go=1-Math.exp(-dt*(k==='dive'?r<-.2?30:60:r>-.13&&r<.08?55:18));
+ const go=1-Math.exp(-dt*(k==='dive'?r<-a.lead+.07?34:70:r>-.13&&r<.08?55:18));
  if(!p.P||p.snap||dt<=0){p.P=P;p.face=face;p.snap=false}
  else{p.P=mixP(p.P,P,go);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*(k==='dive'?22:12)))}
  place(p,k==='dive'||k==='leap'?p.P:plant(p,{...p.P},dt));if(k==='dive'||k==='leap')p.fresh=true;palmOf(p,a);

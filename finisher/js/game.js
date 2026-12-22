@@ -313,11 +313,11 @@ function moveField(s,at,rest=0){
   if(p!==bowler||at>.21){p.position.lerpVectors(f.start,dest,clamp(go/max(.001,far)));p.position.y=0;p.moving=far>go+.15&&go>.02;p.destination=dest}
   return
  }
- const r=at-s.time+rest,done=a.way<.05?1:clamp(runReach(at)*a.hurry/a.way)
- if(p!==bowler||at>.21||rest){glideTo(p,a,a.way<.01?1:done,at+rest,r);p.destination=a.end;p.moving=done<1&&runReach(at)>.02}
- if(r>-{dive:.27,leap:.30,take:.24,barrier:.26,pick:.12}[a.kind]&&(a.kind==='take'||a.kind==='pick'||done>=1||r>-.12)){
+ const r=at-s.time+rest,go=runReach(at-(a.wait||0)),done=a.way<.05?1:clamp(go*a.hurry/a.way)
+ if(p!==bowler||at>.21||rest){glideTo(p,a,a.way<.01?1:done,at+rest,r);p.destination=a.end;p.moving=done<1&&go>.02}
+ if(r>-{dive:a.lead,leap:.30,take:.24,barrier:.26,pick:.12}[a.kind]&&(a.kind==='take'||a.kind==='pick'||done>=1||r>-.12)){
   p.act=a;p.clock=r;p.moving=false
-  if(a.kind==='dive'&&r>.10&&!a.thump){a.thump=true;const w=a.back-(a.roll?-.2:.3);puff(new V(p.position.x+a.dir[0]*w,.05,p.position.z+a.dir[1]*w),12,slippery()?'#c9d6e0':'#a8b77c',.9,.8);sound('bounce')}
+  if(a.kind==='dive'&&r>a.land&&!a.thump){a.thump=true;const w=a.back+(a.roll?.5:1.0)*min(1,a.push);puff(new V(p.position.x+a.dir[0]*w,.05,p.position.z+a.dir[1]*w),12,slippery()?'#c9d6e0':'#a8b77c',.9,.8);sound('bounce')}
  }
  s.holder=rest>0&&!a.lost?p:null
 }
@@ -426,7 +426,7 @@ function startReplay(){
  aimSpot.visible=landMark.visible=false
  const s=shot
  phase='replay';elapsed=0;resetPlayers();s.replayed=true
- s.replayLength=s.padHit?3.2:s.wicket==='Bowled'?3.1:s.act&&s.act.kind!=='take'?3.35:2.7
+ s.replayLength=s.padHit?3.2:s.wicket==='Bowled'?3.1:s.act?.kind==='dive'?4.3:s.act&&s.act.kind!=='take'?3.35:2.7
  document.body.classList.add('replaying')
  $('cameraLabel').textContent=s.padHit?'Ball tracking':s.wicket==='Bowled'?'Stump cam · Slow motion':s.fielder?.p.slot?'Slip cam · Slow motion':'Catch cam · Slow motion'
  $('review').innerHTML=''
@@ -459,10 +459,14 @@ function replay(t){
   if(b>0){if(!s.crack){sound('wicket');s.crack=true;puff(new V(0,.2,10.06),14,'#d6bd8e',.8,.8)}v.x+=m*b;v.z+=b*1.8;v.y=max(radius,v.y+b*1.6-4.9*b*b)}
   showBall(v,null,t*.4);drawDust(.008);show(s.contact+(t<hit?(k-.74)*.30*1:s.duration+b)-(t<hit?0:0),b,new V(0,0,10),5)
  }else{
-  const f=s.fielder.p,meet=1.55,progress=clamp(t/meet),rest=max(0,t-meet)*.62,at=s.time*lerp(max(0,1-.62/s.time),1,progress)
+  const f=s.fielder.p,a=s.act,deep=a?.kind==='dive'&&!f.slot&&f!==keeper,meet=deep?1.9:1.55,progress=clamp(t/meet),rest=max(0,t-meet)*.62,at=s.time*lerp(max(0,1-(deep?1.1:.62)/s.time),1,progress)
   sample(s,at,v)
   if(f.slot||f===keeper)setCamera(lerp(f.base?.x??0,dest.x,.5)+.5,1.15,dest.z-4.3,PI+.10,.36,portrait?1.0:1.36),hitter.hidden=true
-  else{const a=s.a*rad,r=4.6;setCamera(dest.x-sin(a)*r+cos(a)*.6,1.35,dest.z+cos(a)*r+sin(a)*.6,a-.12,dest.y>1.5?.42:.36,portrait?.95:1.25);if(f===bowler)runner.hidden=ump.hidden=true}
+  else if(deep){// low, beside him, running with him into the dive
+   moveField(s,at,rest)
+   const w=ease(clamp((at-s.time+a.lead)/a.lead)),g=-.45+min(1.5,rest*2.1)*a.push,x=lerp(f.position.x+a.dir[0]*.6,dest.x+a.dir[0]*g,w),z=lerp(f.position.z+a.dir[1]*.6,dest.z+a.dir[1]*g,w),sd=-a.dir[1]*x+a.dir[0]*z>0?1:-1,R=5.1,q=ease(progress)*.35
+   const cx=x+(a.dir[1]*sd)*R+a.dir[0]*R*q,cz=z+(-a.dir[0]*sd)*R+a.dir[1]*R*q;setCamera(cx,lerp(1.5,.95,progress),cz,Math.atan2(x-cx,-(z-cz)),.40,portrait?.86:1.32);hitter.hidden=true
+  }else{const a=s.a*rad,r=4.6;setCamera(dest.x-sin(a)*r+cos(a)*.6,1.35,dest.z+cos(a)*r+sin(a)*.6,a-.12,dest.y>1.5?.42:.36,portrait?.95:1.25);if(f===bowler)runner.hidden=ump.hidden=true}
   moveField(s,at,rest);showBall(v.clone(),null,t*.5);show(s.contact+.46+at+rest,0,new V(dest.x,0,dest.z),6,rest)
   if(t>=meet&&!s.snapped){s.snapped=true;sound('clap')}
  }
@@ -494,10 +498,10 @@ function frame(now){
  lastFrame=clock;tuneQuality(raw)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
-  const tail=shot.wicket==='Bowled'?1.2:shot.wicket?({dive:shot.act?.roll?1.25:1.05,leap:.95}[shot.act?.kind]||.75):shot.run>=4?.3:0
+  const tail=shot.wicket==='Bowled'?1.2:shot.wicket?({dive:shot.act?.after,leap:.95}[shot.act?.kind]||.75):shot.run>=4?.3:0
   const end=shot.contact+shot.duration
   const rel=elapsed-shot.release,nearBat=elapsed>shot.contact-.39&&elapsed<shot.contact+.1
-  const slow=!shot.decided&&rel>-.30?slowTap:nearBat?.62:shot.smashed&&elapsed<end+.45?.55:1
+  const slow=!shot.decided&&rel>-.30?slowTap:nearBat?.62:shot.smashed&&elapsed<end+.45?.55:shot.act?.out&&shot.act.kind==='dive'&&elapsed>end-.22&&elapsed<end+.30?.5:1
   // Never let one long frame jump past a moment the eye must see.
   const key=[shot.release,shot.contact-.2,shot.contact,shot.contact+.08,end].find(v=>v>elapsed)
   elapsed=min(elapsed+raw*slow,key??Infinity)
