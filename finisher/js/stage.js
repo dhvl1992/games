@@ -11,6 +11,7 @@ let gl;
 try{gl=new THREE.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance'})}
 catch(e){$('opening').style.cssText='font:20px Arial;padding:30px;text-align:center';$('opening').textContent='This phone or browser cannot show 3D. Please open the game in an updated Chrome.';throw e}
 gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
+const villageParts=[];// hidden when the match is in the stadium
 const still=m=>{m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);return m};
 
 // ---------- camera: the game speaks in "where, which way, horizon height, zoom" ----------

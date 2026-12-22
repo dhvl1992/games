@@ -15,7 +15,7 @@ const attack=[
 let target,surfaceType,weather,remaining,active,overStart,opening
 const oversLeft=3,pick=n=>floor(Math.random()*n)
 const current=()=>attack[active]
-const conditions=()=>pitches[surfaceType].name+' pitch · '+skies[weather].name+' · '+times[dayTime].name
+const conditions=()=>pitches[surfaceType].name+' pitch · '+skies[weather].name+' · '+times[dayTime].name+(venue?' · stadium':'')
 let score,outs,balls,striker,partner,history,stance,mode,phase,shot,paused=false,elapsed=0,muted=false,lastFrame=0
 let cover=0,facing=1// which hand the last batter used
 let selection={x:.16,L:5.95,swing:1,speed:138},card={bat:{},bowl:{}}
@@ -52,7 +52,7 @@ const marks={
 }
 function showConditions(){
  const cell=(d,name,note)=>'<div><svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg><b>'+name+'</b><small>'+note+'</small></div>',p=pitches[surfaceType],w=skies[weather]
- $('sky').innerHTML=cell(marks.pitch,p.name,p.note)+cell(marks.sky[weather],w.name,w.note)+cell(marks.time[dayTime],times[dayTime].name,dewy()?'dew: ball skids':dayTime===2?'under lights':'red ball')
+ $('sky').innerHTML=cell(marks.pitch,p.name,p.note)+cell(marks.sky[weather],w.name,w.note)+cell(marks.time[dayTime],times[dayTime].name,(venue?'stadium':'village')+(dewy()?' · dew':''))
  // The arrow points the way the wind blows, as you see it from behind the bowler.
  $('wind').hidden=weather!==2;$('wind').innerHTML='<svg viewBox="0 0 24 24" style="transform:rotate('+round(Math.atan2(-wind.x,wind.z)/rad)+'deg)"><path d="M12 21V4M6 10l6-6 6 6"/></svg>Wind'
 }

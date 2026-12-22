@@ -60,8 +60,8 @@ $('seePath').onclick=()=>{wheel=false;showBook(reading)};$('seeWheel').onclick=(
 for(const id of ['bookBalls','details'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-ball]');if(b)openBook(+b.dataset.ball)})
 const bestBall=()=>{let k=-1,w=3;deliveries.forEach((d,i)=>{if(d.worth>=w){w=d.worth;k=i}});return k}
 // The same match again: same players, shirts, pitch, weather and target.
-function rememberStart(){startState=copy({striker,partner,bench,batters,bowlers,keeperMan,spareMan,kits,surfaceType,weather,dayTime,wind,opening,target,outs})}
+function rememberStart(){startState=copy({striker,partner,bench,batters,bowlers,keeperMan,spareMan,kits,surfaceType,weather,dayTime,venue,wind,opening,target,outs})}
 function restoreStart(){
- const s=copy(startState);({striker,partner,bench,batters,bowlers,keeperMan,spareMan,kits,surfaceType,weather,dayTime,wind,opening,target,outs}=s)
+ const s=copy(startState);({striker,partner,bench,batters,bowlers,keeperMan,spareMan,kits,surfaceType,weather,dayTime,venue,wind,opening,target,outs}=s)
  score=opening;attack.forEach((a,i)=>a.who=bowlers[i])
 }

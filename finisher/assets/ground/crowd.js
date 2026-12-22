@@ -14,7 +14,7 @@ folk.forEach((m,i)=>{
  crowdBody.setColorAt(i,C(['#f2ebe0','#8e2338','#56365f','#e7c27a','#c9d3dd','#5c6f8c','#b5536a'][floor(rnd()*7)]));
  crowdHead.setColorAt(i,C(['#8a5636','#6d4028','#a56d48'][floor(rnd()*3)]));
 });
-for(const m of [crowdBody,crowdLeg,crowdHead,crowdArm]){m.frustumCulled=false;scene.add(m)}
+for(const m of [crowdBody,crowdLeg,crowdHead,crowdArm]){m.frustumCulled=false;scene.add(m);villageParts.push(m)}
 function crowd(force){
  if(!force&&!excite&&!cheering)return;
  cheering=excite>0;

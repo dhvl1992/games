@@ -6,7 +6,7 @@ function show(t,broken=0,focus,size=9){
  if(phase!=='choose')poseBowlerWhen(t,dt);
  poseBatter(t,dt);poseRunner(t,dt);poseUmp(dt);for(const p of [keeper,...field])poseFielder(p,t,dt);
  if(phase==='live'&&!shot.decided)showBall(bowler.hand,null,0);
- breakStumps(broken);crowd();moveAir(dt);
+ breakStumps(broken);crowd();cheerStands();moveAir(dt);
  const q=focus||hitter.position;shine(q.x,q.z,size);dustMat.uniforms.uS.value=F*D;
  for(const p of players){// nobody stands right in front of the lens
   const away=hypot(p.position.x-camera.position.x,p.position.z-camera.position.z)*H/F;p.fig.detail(away>34,hypot(p.position.x-q.x,p.position.z-q.z)<size+3);
