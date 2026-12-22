@@ -15,8 +15,8 @@ function hipOver(L,R,w,leg,dz){
 // The free leg cannot stretch: first its heel comes up, then the toes drag along.
 function freeLeg(hip,sg,at,yaw0,yaw,heel){
  let q=onToes(at,yaw0,yaw,heel);const hx=hip[0]+sg*.09,hy=hip[1]-.05,far=()=>hypot(hx-q.F[0],hy-q.F[1],hip[2]-q.F[2]);
- for(let i=0;i<14&&far()>.835&&heel<1.15;i++){heel+=.09;q=onToes(at,yaw0,yaw,heel)}
- const over=far()-.835;if(over>0){const dx=hx-q.F[0],dz=hip[2]-q.F[2],h=hypot(dx,dz)||1,go=min(h*.6,over*1.35);q.F[0]+=dx/h*go;q.F[2]+=dz/h*go}
+ for(let i=0;i<14&&far()>.822&&heel<1.15;i++){heel+=.09;q=onToes(at,yaw0,yaw,heel)}
+ const over=far()-.822;if(over>0){const dx=hx-q.F[0],dz=hip[2]-q.F[2],h=hypot(dx,dz)||1,go=min(h*.6,over*1.35);q.F[0]+=dx/h*go;q.F[2]+=dz/h*go}
  return q;
 }
 // Feet of a fielder stay where they were put. When the body has moved on, he takes a step.
