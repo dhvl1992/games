@@ -16,7 +16,8 @@
 | `assets/moves/catching/` | `plan.js` picks the move, `dive.js` the dives, `hands.js` catches, stops and the throw | make a dive or catch more natural |
 | `assets/moves/keepers/` | The wicketkeeper's crouch | change the keeper |
 | `assets/moves/fielding/` | Waiting crouch, joy, and which move is showing | change how fielders wait |
-| `assets/moves/bowling/` | The bowling action | make the bowling more natural |
+| `assets/moves/bowling/action.js` | Turns a style into the bowler you see, and says who bowls which style | rarely |
+| `assets/moves/bowling/styles/` | Nine bowling actions: `pace.js`, `spin.js`, and the steps in `legs.js` | add or change an action |
 | `assets/moves/batting/` | Stance and shots | make the batting more natural |
 | `assets/players/kitbag.js` | Helmet, cap, pads, gloves, shoes, cuffs | improve what players wear |
 | `assets/ground/stadium.js` | Stands full of people, LED boards, roof, floodlights; which venue a match uses | change board words, crowd colours |
