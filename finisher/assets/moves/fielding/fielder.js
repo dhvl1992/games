@@ -3,7 +3,7 @@ const wrapA=a=>a-tau*round(a/tau);
 function settleP(p,P,face,dt,rate=13){// soften changes between poses
  if(!p.P||p.snap||dt<=0){p.P=P;p.face=face;p.snap=false}
  else{const k=1-Math.exp(-dt*rate);p.P=mixP(p.P,P,k);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*11))}
- place(p,p.P);
+ if((P.run||p!==hitter&&p!==runner&&p!==bowler)&&!P.fly){p.P.run=P.run;const o=plant(p,{...p.P},dt);o.fly=false;place(p,o)}else place(p,p.P);
 }
 function place(p,P){p.fig.root.position.set(p.position.x,0,p.position.z);p.fig.root.rotation.y=p.face;p.fig.root.visible=!p.hidden;if(!p.hidden)p.fig.pose(P)}
 function toLocal(p,v,out=new V()){const s=sin(p.face),k=cos(p.face),x=v.x-p.position.x,z=v.z-p.position.z;return out.set(x*k-z*s,v.y,x*s+z*k)}
@@ -12,11 +12,11 @@ function poseFielder(p,t,dt){
  const now=performance.now()*.001,f=p.phase||(p.phase=rnd()*6),look=p.joy?0:p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-p.position.x,9-p.position.z);
  let P,face=look;
  if(p.joy){
-  if(p.moving){P=runP(t*1.9+f,5);face=Math.atan2(p.aim.x-p.position.x,p.aim.z-p.position.z);P.LH=[.30,.18+.06*sin(t*9),.10];P.RH=[-.30,.18-.06*sin(t*9),.10];P.LE=[.8,-.4,-.2];P.RE=[-.8,-.4,-.2]}
+  if(p.moving){P=stride(p,t);face=Math.atan2(p.aim.x-p.position.x,p.aim.z-p.position.z);P.LH=[.30,.18+.06*sin(t*9),.10];P.RH=[-.30,.18-.06*sin(t*9),.10];P.LE=[.8,-.4,-.2];P.RE=[-.8,-.4,-.2]}
   else{P=joyP(t,p.joy);face=p.joyFace||0}
  }else if(p.act){poseAct(p,p.act,p.clock,dt,look);return
  }else if(p.moving&&p.destination){
-  face=Math.atan2(p.destination.x-p.position.x,p.destination.z-p.position.z);P=runP(t/ (strideLen(6)/6)+f,6);
+  face=Math.atan2(p.destination.x-p.position.x,p.destination.z-p.position.z);P=stride(p,t);
  }else{
   P=crouchP(p===keeper?'keeper':p.slot?'slip':'field',.012*sin(now*2+f));
   P.hip[0]+=.02*sin(now*.9+f);
@@ -45,10 +45,10 @@ function poseAct(p,a,r,dt,look){
   p.fig.root.position.set(p.position.x,0,p.position.z);P=fromShoulders(p,P);P.fly=true;
  }
  // Turn quickly into the dive while he is still on his feet.
- const go=1-Math.exp(-dt*(k==='dive'?r<-.2?30:60:r>-.03&&r<.06?60:18));
+ const go=1-Math.exp(-dt*(k==='dive'?r<-.2?30:60:r>-.13&&r<.08?55:18));
  if(!p.P||p.snap||dt<=0){p.P=P;p.face=face;p.snap=false}
  else{p.P=mixP(p.P,P,go);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*(k==='dive'?22:12)))}
- place(p,p.P);palmOf(p,a);
+ place(p,k==='dive'||k==='leap'?p.P:plant(p,{...p.P},dt));if(k==='dive'||k==='leap')p.fresh=true;palmOf(p,a);
 }
 // Where the ball sits once he has it.
 function palmOf(p,a){

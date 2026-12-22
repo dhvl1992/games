@@ -116,7 +116,7 @@ function figures(log){
 }
 function poseHitter(k){hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,9.16-stance.depth*.30*k)}
 function resetPlayers(){
- for(const p of players){p.moving=p.hidden=false;p.joy=0;p.act=null;p.palm=null;p.destination=null;p.heading=0;p.snap=true}
+ for(const p of players){p.moving=p.hidden=false;p.joy=0;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.destination=null;p.heading=0;p.snap=true}
  const s=laneSide();// the runner and the umpire keep out of his way
  bowler.position.set(s,0,bowlerZ(0));poseHitter(1)
  runner.position.set(-1.47*s,0,-9.3);ump.position.x=-.25*s;keeper.position.set(.39*batSide(),0,16.9)
@@ -295,6 +295,14 @@ function ring(s,t){
  if(rel<-tapLead){c.globalAlpha*=.8;c.lineWidth=2.2;c.strokeStyle='#ffcc54';c.beginPath();c.arc(q.x,q.y,r*(1+2.3*k),0,tau);c.stroke()}
  c.globalAlpha=1
 }
+// He slows down into his place. After a pick-up on the run he keeps some of his speed and comes round for the throw.
+const goal=new V()
+function glideTo(p,a,done,t,r){
+ goal.lerpVectors(a.start,a.spot,done);goal.y=0
+ const h=t-(p.mt??-9);p.mt=t
+ if(a.kind==='pick'){if(r>0)goal.addScaledVector(goal.clone().set(a.dir[0],0,a.dir[1]),1.0*(1-Math.exp(-r*3.2)));if(p===bowler&&t<.75)p.position.lerp(goal,.2);else p.position.copy(goal);return}
+ if(h<=0||h>.3&&p!==bowler)p.position.copy(goal);else p.position.lerp(goal,1-Math.exp(-(h>.3?.017:h)*15))
+}
 // at: ball time. rest: seconds since the ball was fielded.
 function moveField(s,at,rest=0){
  const a=s.act,f=s.fielder||s.pursuit
@@ -306,7 +314,7 @@ function moveField(s,at,rest=0){
   return
  }
  const r=at-s.time+rest,done=a.way<.05?1:clamp(runReach(at)*a.hurry/a.way)
- if(p!==bowler||at>.21||rest){p.position.lerpVectors(a.start,a.spot,a.way<.01?1:done);p.position.y=0;p.destination=a.end;p.moving=done<1&&runReach(at)>.02}
+ if(p!==bowler||at>.21||rest){glideTo(p,a,a.way<.01?1:done,at+rest,r);p.destination=a.end;p.moving=done<1&&runReach(at)>.02}
  if(r>-{dive:.27,leap:.30,take:.24,barrier:.26,pick:.12}[a.kind]&&(a.kind==='take'||a.kind==='pick'||done>=1||r>-.12)){
   p.act=a;p.clock=r;p.moving=false
   if(a.kind==='dive'&&r>.10&&!a.thump){a.thump=true;const w=a.back-(a.roll?-.2:.3);puff(new V(p.position.x+a.dir[0]*w,.05,p.position.z+a.dir[1]*w),12,slippery()?'#c9d6e0':'#a8b77c',.9,.8);sound('bounce')}
@@ -360,7 +368,7 @@ function flight(t){
   if(s.events.length&&at>=s.events[0]&&!s.landed){s.landed=true;sound('turf')}
   const rest=max(0,after-s.duration);moveField(s,at,rest)
   if((s.run===1||s.run===2)&&!s.wide&&after>.50){
-   const progress=clamp((at+rest-.5)/2.8,0,s.run),travel=1-abs(progress-1),out=progress<1
+   const progress=clamp((at+rest-.5)/2.8,0,s.run),way=1-abs(progress-1),travel=lerp(way,.5-.5*cos(PI*way),.45),out=progress<1
    const w=laneSide();hitter.position.set(lerp(-.33*m,-1.53*w,clamp(travel*5)),0,9.16-18.46*travel);runner.position.set(w*(-1.47+clamp(travel*4)*2.5),0,-9.3+18.46*travel)
    runner.moving=hitter.moving=true;hitter.heading=out?PI:0;runner.heading=out?0:PI
   }
@@ -486,7 +494,7 @@ function frame(now){
  lastFrame=clock;tuneQuality(raw)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
-  const tail=shot.wicket==='Bowled'?1.2:shot.wicket?({dive:1.05,leap:.95}[shot.act?.kind]||.75):shot.run>=4?.3:0
+  const tail=shot.wicket==='Bowled'?1.2:shot.wicket?({dive:shot.act?.roll?1.25:1.05,leap:.95}[shot.act?.kind]||.75):shot.run>=4?.3:0
   const end=shot.contact+shot.duration
   const rel=elapsed-shot.release,nearBat=elapsed>shot.contact-.39&&elapsed<shot.contact+.1
   const slow=!shot.decided&&rel>-.30?slowTap:nearBat?.62:shot.smashed&&elapsed<end+.45?.55:1

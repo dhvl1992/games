@@ -14,3 +14,13 @@ function runP(u,v){
 }
 const strideLen=v=>1.15+1.75*clamp(v/6.4,.35,1.1);
 
+
+// A runner covers ground with his feet: the stride follows the distance he has really moved, never a clock.
+// He leans in when he speeds up and sits back when he slows down.
+function stride(p,t){
+ const h=t-(p.rt??t),x=p.position.x-(p.rx??p.position.x),z=p.position.z-(p.rz??p.position.z);let d=hypot(x,z);if(d>1.5||h<0||h>.3)d=0;
+ p.rt=t;p.rx=p.position.x;p.rz=p.position.z;
+ const old=p.v??3;if(h>0&&h<=.3)p.v=lerp(old,min(8,d/h),1-Math.exp(-h*10));else p.v=old;
+ p.ph=(p.ph??rnd())+d/strideLen(p.v);const P=runP(p.ph,p.v),push=h>0?clamp((p.v-old)/h*.022,-.20,.24):0;
+ p.push=lerp(p.push||0,push,.2);P.hipR[0]+=p.push;P.hip[1]-=abs(p.push)*.12;P.run=true;return P;
+}

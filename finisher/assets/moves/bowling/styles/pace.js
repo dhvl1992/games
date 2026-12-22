@@ -10,15 +10,15 @@ const leapKeys=[[-.55,[.05,-.15,0, .05,-.2,0, -55,.10,.75, .10,-.10,.34]],[-.42,
 const slingKeys=[[-.55,[.05,-.15,0, .08,-.2,0, -10,.05,1, .10,-.14,.32]],[-.42,[0,-.80,0, -.05,-.25,0, 12,.10,1, .12,.05,.34]],[-.29,[-.08,-1.28,0, -.20,-.25,.08, 40,.15,1, .18,.40,.26]],[-.18,[-.06,-1.20,0, -.28,-.28,.10, 62,.25,1, .22,.48,.44]],[-.09,[-.04,-.84,-.02, -.26,-.20,.05, 88,.45,1, .16,.40,.52]],[-.045,[.04,-.48,-.04, -.05,0,.02, 132,.74,1, .12,.05,.42]],[0,[.14,-.08,-.06, .22,.25,-.02, 190,.74,1, .10,-.30,.14]],[.09,[.30,.26,-.04, .50,.50,0, 262,.12,1, .12,-.34,-.16]],[.20,[.42,.50,0, .64,.60,0, 316,-.66,1, .24,-.12,-.42]],[.36,[.34,.48,0, .48,.42,0, 350,-.70,1, .28,-.12,-.36]],...paceEnd];
 // Chest to the batter, small hop, front arm pulled hard into the ribs, falls away.
 const skidKeys=[[-.55,[.06,-.10,0, .10,-.10,0, -20,.05,.90, .10,-.20,.32]],[-.42,[0,-.35,0, 0,-.10,0, -34,.10,.78, .12,.05,.34]],[-.29,[-.06,-.55,0, -.12,-.05,0, -8,.15,.88, .14,.25,.36]],[-.18,[-.04,-.50,0, -.20,-.05,-.04, 42,.12,1, .14,.34,.44]],[-.09,[-.04,-.34,-.06, -.20,0,-.14, 84,.10,1, .10,.22,.48]],[-.045,[.04,-.20,-.10, -.02,.08,-.22, 134,.07,1, .06,-.05,.32]],[0,[.14,-.04,-.14, .22,.18,-.32, 188,-.04,1, 0,-.28,.10]],[.09,[.32,.16,-.14, .60,.36,-.26, 266,-.20,1, .06,-.32,-.16]],[.20,[.48,.36,-.10, .82,.46,-.12, 324,-.52,1, .18,.02,-.46]],[.36,[.38,.36,-.04, .60,.34,-.04, 354,-.52,1, .28,-.04,-.40]],...paceEnd];
-// v: run-up speed.  up: how much higher he leaps than the usual hop.  hold: he carries the ball in both hands.  hand: where the ball leaves,
+// v: run-up speed.  air: how long his leap is. Its height follows from gravity: twice the time is four times the height.  hold: he carries the ball in both hands.  hand: where the ball leaves,
 // measured from the pose: [towards the stumps (minus is wide), height, forward].  A slinger really does bowl from wider.
 const fastStyles=[
- {name:'leap',legs:paceLegs,keys:leapKeys,v:6.3,up:.13,hand:[.15,2.04,.13]},
- {name:'sling',legs:paceLegs,keys:slingKeys,v:6.5,up:-.01,hand:[-.27,1.87,.13]},
- {name:'skid',legs:paceLegs,keys:skidKeys,v:6.7,up:-.06,hand:[.24,2.05,.13]}
+ {name:'leap',legs:paceLegs,keys:leapKeys,v:6.3,air:1.5,hand:[.15,2.04,.13]},
+ {name:'sling',legs:paceLegs,keys:slingKeys,v:6.5,air:1.15,hand:[-.27,1.87,.13]},
+ {name:'skid',legs:paceLegs,keys:skidKeys,v:6.7,air:1.0,hand:[.24,2.05,.13]}
 ];
 const mediumStyles=[
- {name:'classic',legs:paceLegs,keys:classicKeys,v:5.4,up:.02,hand:[.14,2.04,.13]},
- {name:'chest-on',legs:paceLegs,keys:skidKeys,v:5.6,up:-.08,hold:true,hand:[.24,2.05,.13]},
- {name:'windmill',legs:paceLegs,keys:leapKeys,v:5.2,up:.05,hold:true,hand:[.15,2.04,.13]}
+ {name:'classic',legs:paceLegs,keys:classicKeys,v:5.4,air:1.25,hand:[.14,2.04,.13]},
+ {name:'chest-on',legs:paceLegs,keys:skidKeys,v:5.6,air:1.0,hold:true,hand:[.24,2.05,.13]},
+ {name:'windmill',legs:paceLegs,keys:leapKeys,v:5.2,air:1.35,hold:true,hand:[.15,2.04,.13]}
 ];

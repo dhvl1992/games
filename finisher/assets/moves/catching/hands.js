@@ -30,7 +30,8 @@ const throwAt=.60,throwK=[
 const stopP=(a,r)=>fromKey(track([...(a.kind==='pick'?pickK(a.back,a.end.y):barrierK(a.back,a.end.y)),...(r>.1||a.kind==='pick'?throwK:[[.22,throwK[0][1]],...throwK.slice(1)])],r));
 // A standing catch: soft hands, in to the chest, then the ball goes up.
 function takeP(p,a,r){
- const R=toLocal(p,a.end),h=R.y,low=clamp((1.15-h)/.9),o=mixP(stand(),p===keeper?squatP():crouchP('slip'),low),S=p.fig.shoulder;
+ const R=toLocal(p,a.end),h=R.y,low=clamp((1.15-h)/.9),soft=stand(),o=mixP(Object.assign(soft,{hip:[0,.875,-.05],hipR:[.14,0,0],spine:[.16,0,0],LF:[.23,.085,.05],RF:[-.23,.085,-.03],LK:[.3,0,1],RK:[-.3,0,1]}),p===keeper?squatP():crouchP('slip'),low),S=p.fig.shoulder,deep0=clamp((.62-h)/.5);
+ if(deep0){o.hip=mixA(o.hip,[0,.40,-.20],deep0);o.hipR=mixA(o.hipR,[.78,0,0],deep0);o.spine=mixA(o.spine,[.62,0,0],deep0);o.LF=mixA(o.LF,[.30,.085,.06],deep0);o.RF=mixA(o.RF,[-.30,.085,.02],deep0);o.LK=[.7,.1,.9];o.RK=[-.7,.1,.9]}
  o.hip[0]=clamp(R.x*.55,-.45,.45);o.LF[0]+=o.hip[0]*.8;o.RF[0]+=o.hip[0]*.8;
  if(h>1.75){const up=min(.35,h-1.75)*clamp(1-abs(r)/.22);o.hip[1]+=up;o.LF[1]+=up;o.RF[1]+=up;o.LA[0]=o.RA[0]=.5;o.fly=true}
  const give=ease(clamp(r/.16)),rise=ease(clamp((r-.12)/.35)),up=a.out?ease(clamp((r-.42)/.35)):0;

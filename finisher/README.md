@@ -12,13 +12,15 @@
 | `assets/players/clothes.js` | Skin, face, shirt patterns | improve looks |
 | `assets/players/figure.js` | Moves the joints (hands and feet lead, elbows and knees follow) | rarely |
 | `assets/moves/base.js` | Mixing and mirroring of poses, shared by all moves | rarely |
+| `assets/moves/body.js` | Rules of the body: weight on a leg, heels that lift, feet that stay on the ground | rarely |
 | `assets/moves/running/` | The running stride | change how players run |
 | `assets/moves/catching/` | `plan.js` picks the move, `dive.js` the dives, `hands.js` catches, stops and the throw | make a dive or catch more natural |
 | `assets/moves/keepers/` | The wicketkeeper's crouch | change the keeper |
 | `assets/moves/fielding/` | Waiting crouch, joy, and which move is showing | change how fielders wait |
 | `assets/moves/bowling/action.js` | Turns a style into the bowler you see, and says who bowls which style | rarely |
 | `assets/moves/bowling/styles/` | Nine bowling actions: `pace.js`, `spin.js`, and the steps in `legs.js` | add or change an action |
-| `assets/moves/batting/` | Stance and shots | make the batting more natural |
+| `assets/moves/batting/batter.js` | Stance, grip, footwork: turns a shot into the batter you see | rarely |
+| `assets/moves/batting/shots/` | The shot book: `front-foot.js`, `back-foot.js`, and `pick.js`, which names the shot | add or change a shot |
 | `assets/players/kitbag.js` | Helmet, cap, pads, gloves, shoes, cuffs | improve what players wear |
 | `assets/ground/stadium.js` | Stands full of people, LED boards, roof, floodlights; which venue a match uses | change board words, crowd colours |
 | `assets/ground/village.js` | Palms and houses around the ground | add a temple, a tea stall |
