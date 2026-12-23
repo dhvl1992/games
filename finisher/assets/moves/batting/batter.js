@@ -137,13 +137,16 @@ function swingArms(f,P,m,bat,rel,idle){
 }
 function batInHand(p,dir){const f=p.fig,b=f.b.haR;f.swingBat(b.position.x-.02,b.position.y+.02,b.position.z+.02,new V(...dir),new V(1,.2,0))}
 
+// The bat goes in one hand and that arm still pumps, a little shorter. Near the crease he stretches low and slides it in.
 function runWithBat(p,t,dt){
- const P=stride(p,t),k=p.runningHome||0
- P.hipR[0]+=.23*k
- P.spine[0]+=.24*k
- P.RH=[-.06,-.30-.14*k,.22+.27*k]
+ let P=stride(p,t);const k=p.runningHome||0,arm=clamp(P.RH[2]/.33,-1,1)
+ P.hipR[0]+=.24*k;P.spine[0]+=.30*k;P.hip[1]-=.10*k
+ P.RH=mixA([-.10,lerp(-.36,-.20,clamp(arm*.5+.5)),.12+.15*arm],[-.08,-.42,.42],k)
+ // Home: both feet down, still low over the bat, looking up for the umpire.
+ p.home=p.v<.9?(p.home||0)+dt:0;const e=ease(clamp(p.home/.32))
+ if(e>0){const S=stand();S.hip=[0,.87,0];S.hipR=[.22,0,0];S.spine=[.26,0,0];S.head=[-.06,0,0];S.LF=[.14,.085,.20];S.RF=[-.14,.085,-.20];S.LK=[.2,0,1];S.RK=[-.2,0,1];S.RH=[-.06,-.44,.34];S.LH=[.10,-.40,.26];const run=P.run;P=mixP(P,S,e);P.run=run&&e<.6}
  settleP(p,P,p.heading||0,dt,18)
- if(!p.hidden)batInHand(p,[.12,-.55-.14*k,.82-.11*k])
+ if(!p.hidden)batInHand(p,mixA([.14,-.80+.26*arm,.58],[.08,-.62,.78],k))
 }
 function poseRunner(t,dt){
  const p=runner;let P,face=.25,d=[-.10,-.93,.34];

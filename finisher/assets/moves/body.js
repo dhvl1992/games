@@ -26,7 +26,7 @@ function plant(p,P,dt){
  for(const k of ['L','R']){
   const F=P[k+'F'],o=st[k],other=st[k==='L'?'R':'L'],x=p.position.x+F[0]*c+F[2]*s,z=p.position.z-F[0]*s+F[2]*c;let y=F[1],X=x,Z=z;
   if(o.x==null){o.x=o.lx=x;o.z=o.lz=z;o.on=F[1]<low;o.step=0}
-  else if(F[1]<low){
+  else if(F[1]<(run&&!o.on?.108:low)){// a running foot holds only once it has landed
    if(!o.on){o.on=true;o.step=0;o.lx=run?o.x:x;o.lz=run?o.z:z;if(!run&&hypot(o.x-x,o.z-z)>.05){o.step=.01;o.fx=o.x;o.fz=o.z}}
    const d=hypot(x-o.lx,z-o.lz);
    if(run){if(d>.30){const q=(d-.30)/d;o.lx+=(x-o.lx)*q;o.lz+=(z-o.lz)*q}X=o.lx;Z=o.lz}

@@ -1,8 +1,10 @@
 "use strict";
 const wrapA=a=>a-tau*round(a/tau);
 function settleP(p,P,face,dt,rate=13){// soften changes between poses
+ // Once he is running the pose follows the stride at once. Smoothing it would take a third off his arm swing.
+ p.runFor=P.run?min(1,(p.runFor||0)+dt):0;
  if(!p.P||p.snap||dt<=0){p.P=P;p.face=face;p.snap=false}
- else{const k=1-Math.exp(-dt*rate);p.P=mixP(p.P,P,k);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*11))}
+ else{const k=1-Math.exp(-dt*(rate+clamp((p.runFor-.05)/.3)*90));p.P=mixP(p.P,P,k);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*11))}
  if((P.run||p!==hitter&&p!==runner&&p!==bowler)&&!P.fly){p.P.run=P.run;const o=plant(p,{...p.P},dt);o.fly=false;place(p,o)}else place(p,p.P);
 }
 function place(p,P){p.fig.root.position.set(p.position.x,0,p.position.z);p.fig.root.rotation.y=p.face;p.fig.root.visible=!p.hidden;if(!p.hidden)p.fig.pose(P)}
