@@ -31,6 +31,7 @@
 | `assets/ground/` (rest) | Grass, pitch drawing, fence, trees, sky, floodlights, rain, crowd | improve the place |
 | `assets/fonts/` | Barlow (SIL Open Font License) | |
 | `js/physics.js` | Ball flight, bat contact, result of a ball | change the cricket |
+| `js/broadcast.js` | Camera framing after the hit, throws back to the stumps, run-outs | change run-out chances (`setOff`) or the throw |
 | `js/sound.js`, `assets/sounds/` | Bat, stumps, crowd, birds and crickets, first-screen music, and how loud each is | change a sound: replace the file, keep its name |
 | `js/field.js` | Ready-made fields, setting your own field from above, the fielding rules | add a field |
 | `js/review.js` | Every ball remembered, the line after a ball, best ball, playing the same match again | change the words |

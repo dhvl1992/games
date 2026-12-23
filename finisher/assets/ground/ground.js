@@ -65,7 +65,7 @@ float bar(vec2 p,vec2 m,vec2 h){vec2 d=abs(p-m)-h;return max(d.x,d.y);}
  // Water: darker ground, and shallow pools that mirror the sky when seen from a low angle.
  if(uDamp>0.){
   vec3 look=normalize(cameraPosition-vW);float lay=vnoise(p*vec2(.62,.36)+11.)*.7+vnoise(p*2.3)*.3,pool=smoothstep(uKind==3&&on>.5?.50:.745,uKind==3&&on>.5?.61:.80,lay)*step(.4,uDamp)*(1.-smoothstep(30.,60.,r)),graze=pow(1.-max(look.y,0.),3.);
-  g*=1.-.16*uDamp;g=mix(g,g*(.66+.14*uNight),pool);g=mix(g,uGlow,(pool*.62+.07*uDamp)*graze);
+  g*=1.-.16*uDamp;g=mix(g,g*(.66+.14*uNight),pool);g=mix(g,uGlow,(pool*.36+.05*uDamp)*graze);
  }
  g*=mix(1.,1.-.70*smoothstep(62.,100.,r),uNight);
  diffuseColor.rgb=g;`);

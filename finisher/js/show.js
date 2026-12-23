@@ -5,7 +5,11 @@ function show(t,broken=0,focus,size=9,rest=0){
  const now=performance.now()*.001,dt=clamp(now-lastPose,0,.1);lastPose=now;
  if(phase!=='choose')poseBowlerWhen(t,dt);
  if(phase==='finale'&&!party)poseWinners(elapsed,dt);else{poseBatter(t,dt);poseRunner(t,dt)}poseUmp(dt);for(const p of [keeper,...field])if(p.party)poseParty(p,elapsed,dt);else poseFielder(p,t,dt);
- if(phase==='live'&&!shot.decided)showBall(bowler.hand,null,0);else if(rest>0)heldBall(shot,rest);
+ if(phase==='live'&&!shot.decided)showBall(bowler.hand,null,0);else if(rest>0&&shot) returnBall(shot,rest);
+ if(shot?.direct && (phase==='live'||phase==='result')){
+  const d=shot.direct
+  setCamera(...directPlay(shot,d.after,d.at,rest,ball.position))
+ }
  breakStumps(broken);crowd();cheerStands();moveAir(dt);
  const q=focus||hitter.position;shine(q.x,q.z,size);dustMat.uniforms.uS.value=F*D;
  for(const p of players){// nobody stands right in front of the lens
@@ -15,6 +19,6 @@ function show(t,broken=0,focus,size=9,rest=0){
 }
 function poseBowlerWhen(t,dt){
  if(bowler.party){poseParty(bowler,elapsed,dt);return}
- if(bowler.act||shot?.fielder?.p===bowler&&t>shot.contact+.25){poseFielder(bowler,t,dt);return}
+ if(bowler.covering||bowler.act||shot?.fielder?.p===bowler&&t>shot.contact+.25){poseFielder(bowler,t,dt);return}
  poseBowler(shot?t:0,dt);
 }

@@ -77,6 +77,7 @@ function sound(event,power=.6){
   case 'edge':clip('bat',.40,1.55*vary,0,1100)||thud(2040,.36,.095);break
   case 'bounce':clip('pitch',.55,vary)||thud(295,.38,.13);break
   case 'glove':clip('glove',.55,vary);break
+  case 'replayWicket':clip('stumps',.34,.78);break
   case 'wicket':clip('stumps',1,vary)||thud(2700,.45,.19);buzz([45,30,110]);break
   case 'roar':clip('cheer',.95,1,.10);clip('claps',.4,1,.8);break
   case 'cheer':clip('cheer',.35+.35*power,1);break

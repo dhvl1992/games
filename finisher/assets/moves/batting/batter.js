@@ -4,12 +4,12 @@ const dirs={up:[-.52,.84,.10],half:[-.97,-.22,.10]};
 // Everything below is worked out for a right-hander. For a left-hander the finished pose is mirrored.
 function poseBatter(t,dt){
  const m=batSide(),p=hitter,f=p.fig,now=performance.now()*.001,live=shot&&t>0&&shot.decided,s=shot;
- if(p.moving){const P=stride(p,t);P.RH=[-.06,-.30,.22];settleP(p,P,p.heading||0,dt,18);batInHand(p,[.12,-.55,.82]);return}
+ if(p.moving){runWithBat(p,t,dt);return}
  p.face=m*PI/2;
  const k=s?(s.from==null?1:min(1,s.from+t/.6)):ease(clamp(elapsed/.95)),rel=live?t-s.contact:-9,idle=ease(clamp((-.62-rel)/.2));
  const L=stance.lean*k,Dp=stance.depth*k,A=stance.aggro*k;
  const tap=idle*max(0,sin(now*(2.6+5.4*A)))*(sin(now*(.6+1.2*A))>-.4?1:0),sway=idle*(stance.fake?sin(now*3.3)*.022:sin(now*1.3)*.012),breath=idle*sin(now*2.4)*.006;
- const W=standingOf(striker),P={rel:false,hip:[.02+.075*Dp+sway,.872+W.low*.7-.03*A+breath-.02*abs(Dp),-.06],hipR:[.25+W.bend*.4,.12-.18*L,0],spine:[.27+W.bend,.12,0],head:[.16,1.36,0],neck:[.022,-.012,.024],// he pushes his head out over the line of the ball
+ const W=standingOf(s?.batter||striker),P={rel:false,hip:[.02+.075*Dp+sway,.872+W.low*.7-.03*A+breath-.02*abs(Dp),-.06],hipR:[.25+W.bend*.4,.12-.18*L,0],spine:[.27+W.bend,.12,0],head:[.16,1.36,0],neck:[.022,-.012,.024],// he pushes his head out over the line of the ball
   LF:[.23+W.wide+.05*Dp,.085,.03+.15*L],RF:[-.21-W.wide+.03*Dp,.085,-.02],LA:[0,.38-.35*L],RA:[0,.02],LK:[.25,0,1],RK:[-.12,0,1]};
  // He waits with his hands at the belt and the bat behind him. The keener he is to hit, the higher it is.
  let hand=[-.02+.03*Dp,.785+W.low*.9-W.bend*.35+.14*A-.02*abs(Dp)+.012*tap,.235-W.bend*.1],dir=new V(-.86+.10*A,-.46+1.05*A+.16*tap*(.5+A),.20).normalize().toArray(),face=[.25-.45*A,-.80+.55*A,.50+.35*A];// lifted straight back from the ground, the hitting face looks down and a little to the off side
@@ -19,7 +19,7 @@ function poseBatter(t,dt){
   // u: from the ball up the blade to his hands. A level bat reaches out to the ball, an upright one hangs over it.
   const flat=B.flat>.5?max(B.flat*.92,ease(high)*B.flat):max(B.flat,ease(high)*.42),lead=B.back?-clamp((I.x-.40)*1.1,.02,.45):B.hold?.10:-.06;
   const u=new V(lerp(lead,lerp(-.86,-.34,off),flat),lerp(.965,B.knee?.30:.14,flat),lerp(-.22,lerp(-.42,-.92,off),flat)).normalize();
-  const miss=s.miss?(s.wicket==='Bowled'?.13:.10)*(s.across>=0?-1:1):s.edge?-.048*Math.sign(s.across||1):0;
+  const miss=s.miss?(s.wicket==='Bowled'?.13:.10)*(s.across>=0?-1:1):s.edge?-.054*Math.sign(s.across||1):-s.across*.65;
   const aim=I.clone();aim.z+=miss;if(s.miss)aim.y+=.05;
   const Hc=aim.clone().addScaledVector(u,.64);Hc.y=max(Hc.y,.50);
   const D0=aim.clone().sub(Hc).normalize(),n=s.miss?new V(1,0,.1):new V(-s.normal.z,max(-.2,s.normal.y*.6),s.normal.x*m);
@@ -137,9 +137,17 @@ function swingArms(f,P,m,bat,rel,idle){
 }
 function batInHand(p,dir){const f=p.fig,b=f.b.haR;f.swingBat(b.position.x-.02,b.position.y+.02,b.position.z+.02,new V(...dir),new V(1,.2,0))}
 
+function runWithBat(p,t,dt){
+ const P=stride(p,t),k=p.runningHome||0
+ P.hipR[0]+=.23*k
+ P.spine[0]+=.24*k
+ P.RH=[-.06,-.30-.14*k,.22+.27*k]
+ settleP(p,P,p.heading||0,dt,18)
+ if(!p.hidden)batInHand(p,[.12,-.55-.14*k,.82-.11*k])
+}
 function poseRunner(t,dt){
  const p=runner;let P,face=.25,d=[-.10,-.93,.34];
- if(p.moving){P=stride(p,t);P.RH=[-.06,-.30,.22];face=p.heading||0;d=[.12,-.55,.82]}
+ if(p.moving){runWithBat(p,t,dt);return}
  else{P=stand();P.hip=[0,.90,-.04];P.hipR=[.16,0,0];P.spine=[.18,0,0];P.head=[-.02,.12,0];P.LF=[.14,.085,.12];P.RF=[-.14,.085,-.12];P.RH=[-.04,-.44,.28];P.LH=[-.02,-.42,.24]}
  settleP(p,P,face,dt,14);if(!p.hidden)batInHand(p,d);
 }

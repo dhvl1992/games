@@ -6,8 +6,10 @@ const sign=d=>d.wide?'wd':d.wicket?'W':d.runs||'•'
 const verdict=d=>d.wide?'Wide':d.wicket||['Dot ball','Single','Two','','Four','','Six'][d.runs]
 // One line after the ball, only when your plan or his reading decided it. Never before the ball.
 function tactic(s){
+ if(s.wicket==='Run out')return ['Quick return',1]
  const last=deliveries.filter(d=>d.id===striker.id&&d.who===current().who.id).slice(-2),mine=s.plan.swing,good=s.wicket||!s.run&&!s.wide,g=stance.guess
  const same=last.length===2&&last.every(d=>d.swing===mine&&d.len===s.plan.len)
+ if(s.wicket==='Bowled'&&!s.miss)return ['Deflected off the bat',1]
  if(good){
   if(stance.setup&&stance.real.lean*mine<-.3)return ['You set him up',3]
   if(last.length===2&&last.every(d=>d.len===last[0].len)&&s.plan.len!==last[0].len&&stance.real.depth*feetFor[s.plan.len]<-.2)return ['The change of length beat him',3]
@@ -23,8 +25,9 @@ function tactic(s){
 function recordBall(s,note){
  const end=s.path.at(-1),r=v=>+v.toFixed(2),n=40
  deliveries.push({over:21-oversLeft+floor(history.length/6),ball:history.length%6+1,id:striker.id,man:striker.name,bat:striker.bat,who:current().who.id,bowler:current().who.name,
-  kind:swingName(batSide()*s.plan.swing),swing:s.plan.swing,len:s.plan.len,length:s.toss?'Full toss':lengths[lenOf(s.length)],speed:round(s.speed*3.6),around:!!s.plan.around,late:s.perfect?'':s.late<-25?'Released early':s.late>25?'Released late':'',
-  aim:[r(selection.x),r(8.6-selection.L)],pitch:s.toss?null:[r(batSide()*s.pitch.x),r(s.pitch.z)],path:Array.from({length:n},(_,i)=>{const v=incomingPosition(s,s.incoming*i/(n-1),new V());return [r(batSide()*v.x),r(v.z)]}),
+  kind:swingName(batSide()*s.plan.swing),swing:s.plan.swing,len:s.plan.len,length:s.toss?'Full toss':lengths[lenOf(s.length)],speed:round(s.speed*3.6),around:!!s.plan.around,late:!s.didTap?'No tap':s.perfect?'Perfect release':Math.abs(round(s.late))+' ms '+(s.late<0?'early':'late'),
+  rpm:round(s.rpm),movement:r(s.curve*s.side),seam:r(s.turn*s.side),contact:s.padHit?'Pad':s.miss?'No bat':s.edge?'Edge':abs(s.offset)>.16?'Off centre':'Blade',
+  aim:[r(selection.x),r(8.6-selection.L)],pitch:s.toss?null:[r(batSide()*s.pitch.x),r(s.pitch.z)],path:Array.from({length:n},(_,i)=>{const v=incomingPosition(s,s.incoming*i/(n-1),new V());return [r(batSide()*v.x),r(v.z)]}).concat(s.wicket==='Bowled'?s.path.slice(1).map(v=>[r(batSide()*v.x),r(v.z)]):[]),
   end:[r(batSide()*end.x),r(end.z)],hit:!s.miss,runs:s.run,wicket:s.wicket,wide:s.wide,why:s.why,note:note?.[0]||'',worth:(s.wicket?10:s.run||s.wide?0:1)+(note?.[1]>0?note[1]*2:0)+(s.wicket==='Bowled'?3:0)+(!s.run&&s.miss&&!s.wide?1:0)+(s.perfect?1:0),field:copy(fields[fieldPick])})
 }
 const bead=(d,on)=>'<button class="bead" data-ball="'+deliveries.indexOf(d)+'" aria-label="'+verdict(d)+'" aria-pressed="'+!!on+'" style="--c:'+shotColour(d)+'">'+sign(d)+'</button>'
@@ -37,7 +40,7 @@ function showBook(i){
  $('bookHead').innerHTML='<b style="color:'+shotColour(d)+'">'+verdict(d)+'</b><span>'+d.bowler+' to '+d.man+'</span>'
  $('chart').innerHTML=wheel?wheelSVG(d):pathSVG(d)
  $('seePath').setAttribute('aria-pressed',!wheel);$('seeWheel').setAttribute('aria-pressed',wheel)
- $('bookText').innerHTML='<p>'+[d.length,d.kind,d.speed+' km/h',d.around?'around the wicket':''].filter(Boolean).join(' · ')+'</p><p>'+[d.why,d.late].filter(Boolean).join('. ')+'.</p>'+(d.note?'<p class="note">'+d.note+'</p>':'')
+ $('bookText').innerHTML='<p>'+[d.length,d.kind,d.speed+' km/h',d.around?'around the wicket':''].filter(Boolean).join(' · ')+'</p><p>'+[d.why,d.late].filter(Boolean).join('. ')+'.</p>'+'<p>'+d.contact+' · '+d.rpm+' rpm · '+Math.abs(round(d.movement*100))+' cm in air'+(d.pitch?' · '+Math.abs(round(d.seam*100))+' cm off pitch':'')+'</p>'+(d.note?'<p class="note">'+d.note+'</p>':'')
  $('bookBalls').innerHTML=overRows(d)
 }
 // The ball from above, bowler at the bottom. Sideways is drawn bigger than life so that swing can be seen.
@@ -48,7 +51,7 @@ function pathSVG(d){
  +(before?'<polyline points="'+line(before)+'" stroke="#12333d" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 5"/>':'')
  +'<polyline points="'+line(d)+'" stroke="#b3121f" stroke-width="3.4"/><circle cx="'+ax+'" cy="'+ay+'" r="9" stroke="#fff" stroke-width="2" stroke-dasharray="4 3"/>'
  +(d.pitch?'<circle cx="'+p(...d.pitch)[0]+'" cy="'+p(...d.pitch)[1]+'" r="4.5" fill="#fff" stroke="#b3121f" stroke-width="2"/>':'')
- +'<g fill="#fff" stroke="none" font-family="Bar" font-size="13"><text x="250" y="'+ay+'">Aim</text><path d="M246 '+(ay-4)+'L'+(+ax+11)+' '+ay+'" stroke="#fff8" stroke-width="1"/>'+(before?'<text x="6" y="192">Dotted:</text><text x="6" y="207">last ball</text>':'')+'</g>'
+ +'<g fill="#fff" stroke="none" font-family="Bar" font-size="13"><text x="250" y="'+ay+'">Aim</text><path d="M246 '+(ay-4)+'L'+(+ax+11)+' '+ay+'" stroke="#fff8" stroke-width="1"/>'+(before?'<text x="6" y="192">Dotted</text><text x="6" y="207">'+(before.over-1)+'.'+before.ball+'</text>':'')+'</g>'
 }
 function wheelSVG(d){
  const m=d.bat,S=1.48,p=(x,z)=>[(150-m*x*S).toFixed(1),(108-z*S).toFixed(1)],[bx,by]=p(0,9)
