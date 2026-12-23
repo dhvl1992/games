@@ -90,7 +90,8 @@ function planReturn(s){
   return {p,to,from:p===bowler?new V(lane(),0,-7.4):p.position.clone()}
  }
  const options=[1,-1].map(end=>{
-  const to=new V(a.end.x>0?.49:-.49,0,end*10.28)
+  // Behind the stumps as the ball sees them: it comes in over the bails to his hands.
+  const stump=new V(0,0,end*10.06),to=stump.clone().addScaledVector(stump.clone().sub(a.end).setY(0).normalize(),.62)
   const cover=reserve(end>0?keeper:bowler,to)
   const distance=a.end.distanceTo(to),flight=clamp(distance/31,.24,2.55)
   const runnerAtEnd=(s.run===1)===(end>0)?runner:hitter
@@ -125,6 +126,9 @@ function coverWickets(s,at,rest){
   const travel=runReach(t-role.t+.21)
   const k=clamp(travel/max(.05,d))
   p.position.lerpVectors(role.from,to,k)
+  // Round the stumps, never through them.
+  const sz=(to.z>0?1:-1)*10.06,ox=p.position.x,oz=p.position.z-sz,near=hypot(ox,oz)
+  if(near<.60){const side=(to.x-role.from.x)*(sz-role.from.z)+(to.z-role.from.z)*role.from.x>0?1:-1,ux=near>.02?ox/near:side,uz=near>.02?oz/near:0;p.position.x=ux*.60;p.position.z=sz+uz*.60}
   p.covering=true;p.moving=k<1;p.destination=to;p.watch=true;p.alert=true
   if(!p.moving){
    p.receiving=p===r.receiver
@@ -142,6 +146,7 @@ function receivePose(p,dt){
  P.LE=[.8,-.4,-.3];P.RE=[-.8,-.4,-.3]
  if(shot.relay.close&&p.gatherTime>0){
   const d=toLocal(p,new V(0,.72,10.06*shot.relay.end)),k=ease(clamp(p.gatherTime/.15))
+  P.hipR[0]+=.30*k;P.spine[0]+=.28*k;P.hip[1]-=.06*k// down to the bails with both hands
   for(const arm of ['RH','LH'])P[arm]=mixA(P[arm],[d.x+(arm==='RH'?.16:-.16),-.42,d.z],k)
  }
  settleP(p,P,face,dt,21);palmOf(p,{kind:'take'})

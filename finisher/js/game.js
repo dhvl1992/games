@@ -403,11 +403,16 @@ function flight(t){
   moveField(s,at,rest);coverWickets(s,at,rest)
   if((s.attempts||s.run===1||s.run===2)&&!s.wide&&at+rest>.50){
    const limit=s.attempts||s.run,progress=clamp((at+rest-(s.relay?.setOff??.5))/(s.relay?.strideTime||2.8),0,limit)
-   const travel=runTravel(progress,limit),out=progress<1||limit===1
-   const w=laneSide();hitter.position.set(lerp(-.33*m,-1.53*w,clamp(travel*5)),0,9.16-18.46*travel);runner.position.set(w*(-1.47+clamp(travel*4)*2.5),0,-9.3+18.46*travel)
+   const travel=runTravel(progress,limit)
+   // Each has his own side of the pitch, clear of the man at the stumps.
+   const w=laneSide(),again=progress>1,hx=q=>again?-1.55*w:lerp(-.33*m,-1.55*w,clamp(q*4)),rx=q=>again?1.55*w:w*(-1.47+ease(clamp(q*2.4))*3.02)
+   hitter.position.set(hx(travel),0,9.16-18.46*travel);runner.position.set(rx(travel),0,-9.3+18.46*travel)
+   const veer=f=>Math.atan2((f(min(1,travel+.01))-f(max(0,travel-.01))),.3692)
    runner.moving=hitter.moving=true
-   runner.runningHome=hitter.runningHome=clamp((progress-(limit-.18))/.18)
-   hitter.heading=out?PI:0;runner.heading=out?0:PI
+   // Low into the crease. For a second run he plants his foot, turns there and pushes off again.
+   const turned=limit>1?ease(clamp((progress-.93)/.12)):0
+   runner.runningHome=hitter.runningHome=max(clamp((progress-(limit-.18))/.18),limit>1?clamp(1-abs(progress-1)/.13):0)
+   hitter.heading=PI*(1-turned)-veer(hx);runner.heading=PI*turned+veer(rx)
   }
  }
  if(smash>=0&&!s.smashed){s.smashed=true;sound('wicket');freeze=.17;jolt=1.7;excite=1;puff(new V(0,.2,10.06),14,'#d6bd8e',1.3,1.3)}

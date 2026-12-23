@@ -49,7 +49,10 @@ class Figure{
  // Flat hands for a high five, or fists again.
  palms(open){if(open===this.flatHands)return;this.flatHands=open;for(const s of ['L','R'])for(const m of this.b['ha'+s].children)if(m.geometry===G['fist'+s]||m.geometry===G['open'+s])m.geometry=G[(open?'open':'fist')+s]}
  // Far players use a lighter body and drop the tiny parts.
- detail(far,shade){if(far!==this.far){this.far=far;for(const m of this.tiny)m.visible=!far;this.body.geometry=far?bodyFar:bodyGeo}if(shade!==this.shade){this.shade=shade;this.body.castShadow=shade;for(const m of this.parts)m.castShadow=shade}}
+ detail(far,shade){if(far!==this.far){this.far=far;for(const m of this.tiny)m.visible=!far;this.body.geometry=far?bodyFar:bodyGeo}if(shade!==this.shade){
+  // The engine skips the bones for one frame when a shadow goes away, and the body is left behind its head. Bring them along.
+  if(!shade){this.root.updateMatrixWorld(true);this.body.skeleton.update()}
+  this.shade=shade;this.body.castShadow=shade;for(const m of this.parts)m.castShadow=shade}}
  // Put the body into a pose. Hands and feet are given as places; elbows and knees follow.
  pose(P){
   const b=this.b,hip=b.hips.position.set(...P.hip),Qh=turnBy(b.hips.quaternion,P.hipR);

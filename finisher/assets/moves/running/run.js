@@ -1,15 +1,23 @@
 "use strict";
 // ---------- running: bowlers, batters and fielders all use this stride ----------
+// Built from the joint angles of a real runner. One leg, from the moment the toes leave the ground until the foot lands again:
+// [part of the swing, [thigh: + in front, how far the knee is folded]] in degrees.
+const swingK=[[0,[-25,18]],[.17,[-12,80]],[.375,[26,118]],[.58,[54,96]],[.72,[56,58]],[.86,[47,28]],[1,[35,22]]];
+// u: where in the stride (left foot lands at 0, right at .5).   v: metres a second.
 function runP(u,v){
- const k=clamp(v/6.4,.35,1.1),C=1.15+1.75*k,s=.27,a=s*C/2,o=stand();
+ const k=clamp((v-1.5)/5),o=stand(),s=lerp(.40,.27,k),sweep=s*strideLen(v),front=.42*sweep,back=-.58*sweep;// he lands close under himself and pushes far behind
+ const w=tau*u,sw=cos(w+.3),hip=.905-.015*k-(.020+.020*k)*cos(2*(w-PI*s)),toe=.085+.115;
+ const leg=(q,big,fold)=>{const [a,b]=track(swingK,q),th=a*big*rad,sh=th-b*fold*rad;return [.421*sin(th)+.431*sin(sh),hip-.025-.421*cos(th)-.431*cos(sh),sh]};
  const foot=p=>{p-=floor(p);
-  if(p<s){const q=p/s,late=ease(clamp((q-.55)/.45));return [a-2*a*q,.085+.10*late,.75*late-.12*(1-clamp(q*4))]}
-  const q=(p-s)/(1-s),e=ease(q);return [lerp(-a-.10*sin(PI*q),a,e)+.10*sin(PI*q)*q,.085+.10*(1-e)+(.40*k)*sin(PI*Math.pow(q,.72)),lerp(.95,-.12,e)]};
- const l=foot(u),r=foot(u+.5),w=tau*u,sw=cos(w+.3);
- o.hip=[.015*sin(w),.885-.02*k+.035*k*cos(2*w-2.4),0];o.hipR=[.10+.05*k,-.16*sw,.04*sw];o.spine=[.10+.06*k,.42*sw,-.04*sw];o.head=[.03,0,0];
- o.LF=[.07,l[1],l[0]];o.RF=[-.07,r[1],r[0]];o.LA=[l[2],.05];o.RA=[r[2],-.05];
- const arm=q=>[-.02-.06*max(0,q),-.27+.13*max(0,q)+.02*max(0,-q),.07+.29*q*(.6+.5*k)];
- const L=arm(-sw),R=arm(sw);o.LH=[.04-L[0]*-1,L[1],L[2]];o.RH=[-.04-L[0],R[1],R[2]];o.LE=[.35,-.5,-.8];o.RE=[-.35,-.5,-.8];
+  if(p<s){const q=p/s,late=ease(clamp((q-.45)/.55));return [lerp(front,back,q),lerp(.085,toe,late),.95*late-.10*(1-clamp(q*5))]}// on the ground: the heel comes up, the toes push
+  const q=(p-s)/(1-s),big=lerp(.62,1,k),fold=lerp(.74,1,k),e=ease(q),[z,y,sh]=leg(q,big,fold),A=leg(0,big,fold),B=leg(1,big,fold);
+  return [z+(back-A[0])*(1-e)+(front-B[0])*e,max(.09,y+(toe-A[1])*(1-e)+(.085-B[1])*e),lerp(-sh+.25,-.10,ease(clamp((q-.55)/.45)))]};// in the air: heel up to the seat, knee through, reach
+ const l=foot(u),r=foot(u+.5);
+ o.hip=[.012*sin(w),hip,0];o.hipR=[.16+.09*k,-.16*sw,.04*sw];o.spine=[.20+.11*k,.40*sw,-.04*sw];o.head=[-.02,0,0];
+ o.LF=[.05,l[1],l[0]];o.RF=[-.05,r[1],r[0]];o.LA=[l[2],.03];o.RA=[r[2],-.03];
+ // Elbows stay folded at about 90 degrees. The upper arm drives: hand to the chin in front, elbow high behind.
+ const arm=q=>{const a=(q>0?36*q:58*q)*lerp(.62,1,k)*rad-.06,f=a+(92+16*q)*rad;return [.10*max(0,q),-.29*cos(a)-.26*cos(f),.29*sin(a)+.26*sin(f)]};
+ const L=arm(-sw),R=arm(sw);o.LH=[.06-L[0],L[1],L[2]];o.RH=[-.06+R[0],R[1],R[2]];o.LE=[.30,-.35,-.9];o.RE=[-.30,-.35,-.9];
  return o;
 }
 const strideLen=v=>1.15+1.75*clamp(v/6.4,.35,1.1);

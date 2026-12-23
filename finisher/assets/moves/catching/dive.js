@@ -46,14 +46,17 @@ function diveFit(a){
  if(!run)at=clamp(at,0,max(0,a.time-.26));// near the bat there is no time: he meets it early in the flight
  const k=rowAt(K,at),want=(a.far-k[13])/k[1];
  a.at=at;a.push=run?(a.roll?2:1):clamp(want,.12,a.roll?1.1:.9);a.hold=k[1]*a.push+k[13];
+ // He threw himself forward, so he keeps going forward: nobody rolls on the spot. But he stops inside the rope.
+ const d=a.dir,E=a.end,b=E.x*d[0]+E.z*d[1],room=-b+sqrt(max(0,b*b+(rope-.75)**2-E.x*E.x-E.z*E.z)),rest=K.at(-1)[1][1]-k[1];
+ a.carry=min(max(a.push,a.roll?1.3:.9),max(.15,room/rest));
  a.lead=min(a.time-.08,at+(a.roll?.24:.16));a.land=(a.roll?.42:.29)-at;a.after=a.roll?1.30:1.60;
  return min(a.hold,a.far);
 }
 function diveP(a,r){
  const K=a.roll?rollK:slideK,t=r+a.at,m=a.push,k=rowAt(K,t),dive=t=>rowAt(K,t),q=k[2];
- const [hy0,hz0,,sp,tw,hd,py,pz,pa,oy,oz,oa,cy,cz,uy,uz]=k,end=K.at(-1)[0];
+ const [hy0,,,sp,tw,hd,py,pz,pa,oy,oz,oa,cy,cz,uy,uz]=k,end=K.at(-1)[0];
  // A ball higher or lower than in the footage lifts or lowers the jump, and the ground takes him back.
- const at0=dive(a.at),dy=a.end.y-(at0[0]+at0[12]),swell=ease(clamp((r+.20)/.20))*(1-ease(clamp(r/.34)));
+ const at0=dive(a.at),after=max(0,k[1]-at0[1]),hz0=(k[1]-after)+after*(a.carry||m)/m,dy=a.end.y-(at0[0]+at0[12]),swell=ease(clamp((r+.20)/.20))*(1-ease(clamp(r/.34)));
  let hy=max(.16,hy0+(abs(dy)>.02?dy*.6*swell:0));if(!a.roll&&dy<0&&r>0&&t<.62)hy=min(hy,max(.17,at0[0]+dy*.6));const hz=hz0*m+(a.back-a.hold);
  // The pushing foot stays where he put it until his weight has gone past.
  const plantZ=a.roll?lerp(.34,.52,clamp(m-1)):-.02,off=ease(clamp((t+(a.roll?0:.06))/.13));let fz=lerp(plantZ,hz+pz,off),fy=max(.085,hy+py);
