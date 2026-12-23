@@ -2,12 +2,14 @@
 // ---------- drama: how big is this ball, and make it feel that big ----------
 // Nothing here changes what happens to the ball. It only decides what you hear and see.
 
-// Your chance to win. Fitted to 260 matches of this game: when it says 80%, about 8 in 10 were won.
+// Your chance to win. Fitted to 240 matches of this game: when it says 80%, about 8 in 10 were won.
+let firstNeed=30
 function chance(){
  const need=target-score,w=10-outs
+ if(balls===18)firstNeed=need// how strong this chase began
  if(need<=0)return 0
  if(!balls||w<=0)return need===1?.5:1
- return 1/(1+Math.exp(-(.583*(need-.5-1.2*balls)/Math.sqrt(balls+.6)+2.48/w-1.85)))
+ return 1/(1+Math.exp(-(.712*(need-.5-(1.306+.0194*firstNeed)*balls)/Math.sqrt(balls+.6)+4.41/w-2.40)))
 }
 // 0 calm, 1 the whole ground holds its breath. A close match near the end.
 function heat(){
@@ -98,7 +100,7 @@ function dramaBall(s,t){
  else if(s.wicket==='Run out'){tell('Run out!',s.dismissed.name);wicketNoise(.26)}
  else if(s.run===6&&ended>=0)tell('Six',carry(s)+' metres','bad')
  else if(s.run===4&&ended>=0)tell('Four','','bad')
- else if(!s.gasped&&!s.wicket&&!s.wide&&!s.run&&after>.16&&(s.edge||s.padHit||s.miss&&nearStumps(s))){
+ else if(!s.gasped&&!s.wicket&&!s.wide&&!s.run&&after>.16&&(s.edge||s.padHit||s.duck||s.miss&&nearStumps(s))){
   s.gasped=true;gasp(.5+.4*s.heat)
  }
 }

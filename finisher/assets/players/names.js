@@ -22,6 +22,6 @@ let batters=[],bowlers=[],keeperMan=null,spareMan=null;
 function drawSides(){
  const p=people.slice();for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
  bowlers=p.slice(0,3);keeperMan=p[3];spareMan=p[4];
- batters=p.slice(5,16).map((m,i)=>({...m,...positions[i]}));
+ batters=p.slice(5,16).map((m,i)=>({...m,...positions[i],type:['Anchor','Destroyer','Technician','Innovator','Finisher','Technician','Destroyer','Destroyer'][i]||'Tailender'}));
 }
 const battingSide=()=>batters[0].name+' XI',bowlingSide=()=>bowlers[2].name+' XI';

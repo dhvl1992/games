@@ -59,11 +59,13 @@ function readBatter(){
  const seen=readOver(history,striker),m=striker.mind,required=(target-score)/balls,now={b:active,o:history.length%6};
  const set=v=>abs(v)<.22?0:clamp(v)-clamp(-v),s={...seen},S=readers.s.guess(seenBalls,now),L=readers.l.guess(seenBalls,now),P=readers.p.guess(seenBalls,now),N=readers.n.guess(seenBalls,now);
  const trust=k=>Math.random()<clamp(.12+k*1.9+level*.012,.08,.88)*(level<0?max(.12,1+level/13):1);
- s.guess={s:S.top,l:L.top,n:N.top};s.lineSure=N.sure;
+ s.odds={s:S.p,l:L.p,p:P.p,sureS:S.sure,sureL:L.sure};s.guess={s:S.top,l:L.top,n:N.top};s.lineSure=N.sure;
  s.lean=trust(S.sure)?(S.top-1)*clamp(.5+S.sure*.8):set(m.lean+seen.lean*.25+bell()*1.05);
  s.depth=trust(L.sure)?set(feetFor[L.top]*clamp(.6+L.sure*.7)):set(m.depth+seen.depth*.2+bell()*1.05);
  s.pace=lerp(seen.pace,P.p.reduce((a,v,i)=>a+v*paceOf(i,active),0),.75);
- s.aggro=clamp(m.fire+(required-1.7)*.16+(6-outs)*.035+bell()*.5);
+ s.aggro=clamp(m.fire+(required-1.7)*.16+(6-outs)*.035+bell()*.5+.14*steady()+({Destroyer:.16,Anchor:-.12,Finisher:balls<=6?.2:0}[striker.type]||0));
+ // A man who has lost his nerve either freezes or swings at everything.
+ s.panic=nerveOf(striker)<.26&&Math.random()<.45;if(s.panic)s.aggro=Math.random()<.6?1:0;
  if(required<=1&&balls>1)s.aggro=min(s.aggro,.3);
  if(balls===1&&required>1)s.aggro=1;
  // A batter who has seen the same ball twice from this bowler sets himself for a third. That is your chance to change it.
@@ -79,8 +81,9 @@ function readBatter(){
  s.shown={lean:s.lean,depth:s.depth};
  return s;
 }
-function commit(k=1){if(stance?.real&&stance.fake){stance.lean=lerp(stance.shown.lean,stance.real.lean,k);stance.depth=lerp(stance.shown.depth,stance.real.depth,k)}}
+// Until the ball is let go he shows you very little. Then he moves for real.
+function commit(k=1){if(stance)stance.open=k;if(stance?.real&&stance.fake){stance.lean=lerp(stance.shown.lean,stance.real.lean,k);stance.depth=lerp(stance.shown.depth,stance.real.depth,k)}}
 // Between matches only: a win makes the next one a little tighter, a loss a little kinder. Streaks move it faster.
 let streak=0
-function adjust(won){streak=won?max(1,streak+1):min(-1,streak-1);level=clamp(level+(won?1:-1)*tune.step[min(3,abs(streak))-1],-20,24)}
+function adjust(won){streak=won?max(1,streak+1):min(-1,streak-1);level=clamp(level+(won?1:-1)*tune.step[min(3,abs(streak))-1],-30,24)}
 const squeeze=()=>level>=0?1/(1+.065*level):1-.065*level
