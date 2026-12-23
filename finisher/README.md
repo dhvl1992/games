@@ -11,6 +11,7 @@
 | `assets/players/shapes.js` | Body, head, helmet, pads, gloves, joints | improve the body |
 | `assets/players/clothes.js` | Skin, face, shirt patterns | improve looks |
 | `assets/players/figure.js` | The skeleton and what each joint can do: neck, back, shoulders, elbows, wrists, knees, ankles | change a joint limit |
+| `assets/players/detail.js` | Collar, buttons, wristband, cap stitching, pad piping, shoe laces, lighter heads far away | add small things a player wears |
 | `assets/moves/base.js` | Mixing and mirroring of poses, shared by all moves | rarely |
 | `assets/moves/body.js` | Rules of the body: weight on a leg, heels that lift, feet that stay on the ground | rarely |
 | `assets/moves/running/` | The running stride | change how players run |
