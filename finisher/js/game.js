@@ -406,9 +406,11 @@ function flight(t){
    const travel=runTravel(progress,limit)
    // Each has his own side of the pitch, clear of the man at the stumps.
    const w=laneSide(),again=progress>1,hx=q=>again?-1.55*w:lerp(-.33*m,-1.55*w,clamp(q*4)),rx=q=>again?1.55*w:w*(-1.47+ease(clamp(q*2.4))*3.02)
-   hitter.position.set(hx(travel),0,9.16-18.46*travel);runner.position.set(rx(travel),0,-9.3+18.46*travel)
+   // The striker finishes his shot first, then he is off and makes up the ground.
+   const off=progress<1?ease(clamp((after-.50)/.45)):1,mine=travel*off
+   hitter.position.set(lerp(m*(-.33+stance.lean*.245),hx(mine),off),0,lerp(9.16-stance.depth*.30,9.16-18.46*mine,off));runner.position.set(rx(travel),0,-9.3+18.46*travel)
    const veer=f=>Math.atan2((f(min(1,travel+.01))-f(max(0,travel-.01))),.3692)
-   runner.moving=hitter.moving=true
+   runner.moving=true;hitter.moving=after>.50
    // Low into the crease. For a second run he plants his foot, turns there and pushes off again.
    const turned=limit>1?ease(clamp((progress-.93)/.12)):0
    runner.runningHome=hitter.runningHome=max(clamp((progress-(limit-.18))/.18),limit>1?clamp(1-abs(progress-1)/.13):0)

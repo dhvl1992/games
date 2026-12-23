@@ -19,7 +19,7 @@ function handOn(a,d,at,sg,out){
 const tryH={},bestH={},upA=new V(),axis=new V(),pa=new V(),pb=new V(),E1=new V(),aa=new V(),cq=new Q4(),loc=new V();
 // Find the elbow. want: where it would like to point.
 // low: he is only waiting, so the elbow hangs.
-function holdArm(f,s,at,d,want,snap,low,dt){
+function holdArm(f,s,at,d,want,snap,low){
  const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26,st=(f.hold||={})[s]||={};cq.copy(f.b.chest.quaternion).invert();
  const spine0=f.b.hips.position,spine1=f.b.chest.position;let best=1e9,ang=0;
  const solve=(th,out)=>{
@@ -41,7 +41,7 @@ function holdArm(f,s,at,d,want,snap,low,dt){
   const c=o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+abs(th)*.42+max(0,.21-far)*30+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(st.th!=null&&!snap?abs(wrapA(th-st.th))*.22:0);
   if(c<best){best=c;ang=th}
  }
- st.th=st.th==null||snap?ang:st.th+clamp2(wrapA(ang-st.th)*(1-Math.exp(-36*dt)),-12*dt,12*dt);solve(st.th,bestH);
+ st.th=st.th==null||snap?ang:st.th+clamp2(wrapA(ang-st.th)*.45,-.20,.20);solve(st.th,bestH);
  return {W:bestH.W.clone(),pole:pa.clone().multiplyScalar(cos(st.th)).addScaledVector(pb,sin(st.th))};
 }
 // Close the glove round the handle.
