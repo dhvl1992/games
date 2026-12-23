@@ -66,12 +66,8 @@ function twoRods(A,B,lag,L,speed){
 const spin=(v,axis,a)=>v.clone().applyAxisAngle(axis,a);
 const between3=(a,b,k)=>{const w=a.angleTo(b);if(w<1e-3||k<=0)return a.clone();if(k>=1)return b.clone();const s=sin(w);return a.clone().multiplyScalar(sin((1-k)*w)/s).addScaledVector(b,sin(k*w)/s)};
 // Plan the whole swing for this ball.  C: between his shoulders at the hit.  aim: the middle of the blade then.  n: where the blade looks.
-function planSwing(S,C,aim,n,go,speed){
- // The hands: at a comfortable place in front of him, with the bat square to where the ball goes.
- const like=V3(...S.d).addScaledVector(n,-V3(...S.d).dot(n)).normalize(),to=aim.clone().sub(C),far=to.length();
- const L=clamp(.47,abs(far-.64)+.01,.52),x=clamp((far*far+.64*.64-L*L)/(2*far),-.639,.639),r=sqrt(.4096-x*x),u=to.clone().normalize(),p=like.clone().addScaledVector(u,-like.dot(u)).normalize(),q=u.clone().cross(p);
- let d0=null,best=9;for(let i=-30;i<=30;i++){const w=i*PI/30,d=u.clone().multiplyScalar(x).addScaledVector(p,r*cos(w)).addScaledVector(q,r*sin(w)).normalize(),c=d.distanceToSquared(like)+3*d.dot(n)**2;if(c<best){best=c;d0=d}}
- const H0=aim.clone().addScaledVector(d0,-.64),arm=H0.clone().sub(C);
+function planSwing(S,C,strike,go,speed){
+ const H0=strike.grip,d0=strike.d,n=strike.n,arm=H0.clone().sub(C)
  const way=go.clone().addScaledVector(d0,-go.dot(d0)).normalize(),axis=d0.clone().cross(way).normalize();
  // Seen along the axis: how far the arms are ahead of the bat at the hit.
  const flat=v=>v.clone().addScaledVector(axis,-v.dot(axis)),fa=flat(arm),fb=flat(d0),lag=Math.atan2(fb.clone().cross(fa).dot(axis),fa.dot(fb));
@@ -83,10 +79,11 @@ function planSwing(S,C,aim,n,go,speed){
  const amp=clamp(speed/17,.5,1);if(amp<1){A*=amp;B*=amp;top[0]=between3(spin(arm,axis,-A),top[0],.25+.75*amp).setLength(top[0].length());top[1]=between3(spin(d0,axis,-B),top[1],.25+.75*amp)}
  const rods=twoRods(A,B,lag,max(.25,fa.length()),speed);
  let A2=round3(arm,end[0],.2),B2=round3(d0,end[1],.6);if(A2>4)A2=1.5;if(B2>5.4)B2=2.6;
- return {S,H0,D0:d0,n,axis,arm,rods,A,B,T:rods.T,after:{A:A2,B:B2,va:rods.va*.93,vb:rods.vb*.84},top,end};
+ return {S,strike,H0,D0:d0,n,axis,arm,rods,A,B,T:rods.T,after:{A:A2,B:B2,va:rods.va*.93,vb:rods.vb*.84},top,end};
 }
 // Where hands and bat are at time t, when the shoulders are at C.  from: how he stood before [hand, bat, face]
 function swingAt(sw,t,C,from){
+ if(sw.S.feet==='sweep'||sw.S===swings.sweep)return sweepAt(sw,t,C,from)
  const {T,axis}=sw;let A,B;
  if(t<0){const R=sw.rods.rows,i=clamp(floor((t+T)/T*(R.length-1)),0,R.length-2),k=clamp((t-R[i][0])/(R[i+1][0]-R[i][0]));A=lerp(R[i][1],R[i+1][1],k);B=lerp(R[i][2],R[i+1][2],k)}
  else{const f=sw.after;A=f.A*(1-Math.exp(-t*f.va/f.A));B=f.B*(1-Math.exp(-t*f.vb/f.B))}// his muscles stop it: the faster it is, the harder they brake
@@ -99,5 +96,35 @@ function swingAt(sw,t,C,from){
  // From his stance to the top: one lift, straight there.
  const lift=ease(clamp((t+.60)/max(.12,.57-T)));
  if(lift<1){hand=V3(...from[0]).lerp(hand,lift);d=between3(V3(...from[1]).normalize(),d,lift);n=between3(V3(...from[2]).normalize(),n.normalize(),lift)}
+ // Ease into the common contact arc; no jump at t=0, even in slow motion.
+ const blend=1-smooth(.006,.048,abs(t))
+ if(blend>0){
+  const q=strikeAt(sw.strike,t)
+  hand.lerp(q.hand,blend);d=between3(d,q.d,blend);n=between3(n,q.n,blend)
+ }
  return {hand,d,n};
+}
+
+// Across the front leg: lower the hands outside the pad, then wrap around
+// the lead shoulder. A placed sweep rolls over and a slog keeps climbing.
+function sweepAt(sw,t,C,from){
+ const s=sw.strike,power=sw.S===swings.slog,soft=sw.S===swings.paddle
+ const top=C.clone().add(new V(-.26,.035,.31)),out=C.clone().add(new V(-.15,-.12,.43))
+ const end=C.clone().add(V3(...sw.S.end[0]))
+ const high=new V(-.59,.73,.35).normalize(),level=new V(-.64,.06,.77).normalize()
+ const q=strikeAt(s,clamp(t,-.032,.032))
+ let hand,d
+ if(t<0){
+  const lift=smooth(-.51,-.24,t),drop=smooth(-.24,-.063,t),release=smooth(-.095,-.012,t)
+  hand=V3(...from[0]).lerp(top,lift).lerp(out,drop).lerp(q.hand,release)
+  d=between3(between3(between3(V3(...from[1]),high,lift),level,drop),q.d,release)
+ }else{
+  const around=smooth(.012,soft?.135:.093,t),finish=smooth(.072,.255,t)
+  const drive=C.clone().add(new V(.42,power?-.035:-.21,-.10))
+  hand=q.hand.lerp(drive,around).lerp(end,finish)
+  const through=new V(.7,power?.26:-.19,-.67).normalize()
+  d=between3(between3(q.d,through,around),sw.end[1],finish)
+ }
+ const face=q.n.applyQuaternion(new Q4().setFromUnitVectors(q.d,d))
+ return {hand,d,n:face}
 }

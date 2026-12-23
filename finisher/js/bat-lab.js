@@ -32,13 +32,13 @@ if(new URLSearchParams(location.search).has('batlab')){
   selection={speed,L,x,swing,kind,...options.ball}
   shot=null;stance={lean:0,depth:0,aggro:.8,pace:current().stock,open:1,...options.stance}
   arrange();resetPlayers();poseBase=0
-  shot={batter:striker,release:releaseOf(),tap:releaseOf()-tapLead}
+  shot={batter:striker,handAtRelease:new V(-.46*side,active?2.18:2.07,-9.34),release:releaseOf(),tap:releaseOf()-tapLead}
   shot=decide({charge,miss,angle,mode:attack,...options})
   return shot
  })
- function inspect(t){
+ function inspect(t,instant=false){
   const s=shot,at=s.contact+(t<0?t*s.scale:t)
-  stepOut(s,at);poseBatter(at,0)
+  stepOut(s,at);if(instant)solveBatter(at,0);else poseBatter(at,0)
   const v=t<0?incomingPosition(s,max(0,s.incoming+t),new V()):sample(s,min(t,s.time),new V())
   const f=hitter.fig,b=f.bat
   f.root.updateMatrixWorld(true)
