@@ -25,10 +25,19 @@ const paintGL=`
   col=mix(col,uSecond,mark);
   if(q.y>1.26)col=mix(col,mix(uShirt,uSecond,uArm),smoothstep(.17-aw*2.,.17,ax));
   float neck=length(vec2(q.x,q.z+.008));
-  float slope=neck-.070+(1.494-q.y)*.95;float nw=fwidth(slope)+.0006;float up=step(1.455,q.y);col=mix(col,uTrim,(1.-smoothstep(.018-nw,.018+nw,slope))*up);col=mix(col,uSkin,(1.-smoothstep(-nw,nw,slope))*up);
+  float slope=neck-.060+(1.494-q.y)*1.23;float nw=fwidth(slope)+.0006;float up=step(1.455,q.y);col=mix(col,uTrim,(1.-smoothstep(.018-nw,.018+nw,slope))*up);col=mix(col,uSkin,(1.-smoothstep(-nw,nw,slope))*up);
   skin=(1.-smoothstep(-nw,nw,slope))*up;
   // Faint woven chevrons, and real creases: many at the waist and under the arms, few across the shoulders.
   float ch=abs(fract((q.y+abs(q.x)*.55)*17.)-.5);col*=1.+.05*smoothstep(.22,.28,ch)*near-.02;
+  float diag=abs(q.x)+.94*(q.y-1.39);
+  float weave=abs(fract((ax+q.y*.52)*31.)-.5);
+  float jac=ln(weave-.26,.046,min(.35,aw*28.));
+  col*=1.+near*(1.-skin)*(.093*jac-.034+.03*sin(1270.*q.y)*sin(1120.*q.x));
+  float edge=ln(diag-.145,.002,e)*smoothstep(1.36,1.39,q.y);
+  col*=1.-.16*edge*(1.-skin)*(1.-smoothstep(1.44,1.47,q.y));// the shoulder seam is only a stitched line
+  float placket=step(0.,q.z)*smoothstep(1.37,1.376,q.y)*(1.-smoothstep(.012,.014,ax))*(1.-skin);
+  col*=1.-.07*placket;
+  col*=1.-.18*placket*ln(ax-.009,.0006,aw);
   float loose=.25+.9*(1.-smoothstep(1.055,1.19,q.y))+.55*smoothstep(.09,.17,ax)*smoothstep(1.10,1.25,q.y)*(1.-smoothstep(1.36,1.43,q.y));
   fold=cr(near,vec3(q.x*7.+q.y*5.,q.y*15.-ax*9.,q.z*7.))*.018*loose*(1.-skin);
   vec2 uv=vec2(.5-sign(-q.z)*q.x/.30,(q.y-1.06)/.36);
@@ -49,11 +58,15 @@ const bumpGL=`
  {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(fold),hy=dFdy(fold);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);
  vec3 gr=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-gr);}`;
 function shirtText(name,num,front,ink,frontInk=ink){
- const k=document.createElement('canvas');k.width=k.height=256;const g=k.getContext('2d');g.fillStyle=ink;g.textAlign='center';
+ const k=document.createElement('canvas');k.width=k.height=512;const g=k.getContext('2d');g.scale(2,2);g.fillStyle=ink;g.textAlign='center';
  // A thin edge keeps name and number readable where a stripe passes behind them.
  const put=(t,x,y,w)=>{g.lineJoin='round';g.strokeStyle=g.fillStyle==='#ffffff'?'#15171d':'#ffffff';g.strokeText(t,x,y,w);g.fillText(t,x,y,w)};
  g.lineWidth=4;g.font='26px Bar';put(name.toUpperCase(),128,30,190);g.lineWidth=7;g.font='94px Bar';put(num,128,114);
- g.fillStyle=frontInk;g.font='34px Bar';g.fillText(front,128,192,165);
+ g.fillStyle=frontInk;g.font='bold 25px Bar';g.fillText(front,128,199,170);
+ g.save();g.translate(187,145);g.strokeStyle=frontInk;g.lineWidth=1.7;
+ g.beginPath();g.moveTo(-10,-9);g.lineTo(10,-9);g.lineTo(9,4);g.lineTo(0,12);g.lineTo(-9,4);g.closePath();g.stroke()
+ g.font='bold 11px Arial';g.fillText('XI',0,4)
+ g.restore();
  const t=new THREE.CanvasTexture(k);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
 const skins=['#a66c49','#94603f','#bd8259','#845437','#d09a74'];
@@ -74,23 +87,48 @@ function faceMat(skinTone,beard){
   col*=.95+.10*gl;col=mix(col,col*vec3(1.10,.86,.82),exp(-dot(vec2(ax-.045,q.y-1.640),vec2(ax-.045,q.y-1.640))/.0004)*.5);
   vec3 hair=vec3(.026,.017,.013);
   // Beard: along the jaw, up in front of the ear, thin and soft at its edges.
-  float line=1.630+smoothstep(.040,.070,ax)*.052-smoothstep(.030,.0,ax)*.034,jaw=smoothstep(line+.010,line-.008,q.y+(gr-.5)*.006)*smoothstep(1.556,1.576,q.y)*smoothstep(-.016,.006,q.z);
-  col=mix(col,hair*(.8+.6*gr),jaw*uBeard*.92);
+  float line=1.622+smoothstep(.040,.073,ax)*.020-smoothstep(.030,.0,ax)*.034,jaw=smoothstep(line+.015,line-.013,q.y+(gr-.5)*.006)*smoothstep(1.556,1.576,q.y)*smoothstep(-.016,.006,q.z);
+  float burn=smoothstep(.056,.066,ax)*smoothstep(-.012,-.004,q.z)*(1.-smoothstep(.008,.020,q.z+(gr-.5)*.006))*smoothstep(1.618,1.634,q.y)*(1.-smoothstep(1.690,1.704,q.y));
+  col=mix(col,hair*(.8+.6*gr),max(jaw*.92,burn*.85)*uBeard);
   if(q.z>.035){
    float mo=smoothstep(1.,.65,length(vec2((ax-.016)/.025,(q.y-1.6265+ax*.10)/.0070)));col=mix(col,hair*(.8+.6*gr),mo*uBeard*.9);
    vec2 e=vec2(ax-.031,q.y-1.6655);float sock=exp(-dot(e*vec2(44.,70.),e*vec2(44.,70.)));col*=1.-.38*sock;
-   float lid=.0056-e.x*e.x*16.,eye=smoothstep(0.,.0012,lid-abs(e.y+.0006));col=mix(col,vec3(.66,.62,.57),eye);
-   float ir=length(e-vec2(-.0006,.0003));col=mix(col,vec3(.075,.034,.016),eye*smoothstep(.0059,.0049,ir));col=mix(col,vec3(.006),eye*smoothstep(.0030,.0023,ir));
+   float lid=.0049-e.x*e.x*19.,eye=smoothstep(-.001,.0015,lid-abs(e.y+.0006));col=mix(col,vec3(.49,.45,.39)*(.65+.35*smoothstep(.0,.003,lid-abs(e.y))),eye);
+   float ir=length(e-vec2(-.0006,.0003));col=mix(col,vec3(.075,.034,.016),eye*smoothstep(.0063,.0054,ir));col=mix(col,vec3(.006),eye*smoothstep(.0030,.0023,ir));
    col=mix(col,vec3(.85),eye*smoothstep(.0014,.0006,length(e-vec2(-.0024,.0022))));
-   col=mix(col,vec3(.018,.011,.009),smoothstep(.0017,.0007,abs(e.y-lid+.0004))*step(abs(e.x),.0178));
+   col=mix(col,vec3(.018,.011,.009),smoothstep(.0017,.0007,abs(e.y-lid+.0004))*(1.-smoothstep(.013,.017,abs(e.x))));
    col=mix(col,hair,smoothstep(1.,.55,length(vec2((ax-.033)/.0205,(q.y-1.6868+(ax-.030)*(ax-.030)*14.)/.0044))+(gr-.5)*.5)*.92);
-   float lip=smoothstep(1.,.75,length(vec2(q.x/.0235,(q.y-1.6105)/.0066)));col=mix(col,uSkin*vec3(.74,.46,.44),lip*(1.-uMouth));col=mix(col,vec3(.05,.015,.012),smoothstep(.0014,.0004,abs(q.y-1.6112))*step(ax,.021)*(1.-uMouth));
+   col*=1.-.12*exp(-pow(abs(e.y-lid-.003)*470.,2.))*(1.-smoothstep(.012,.020,abs(e.x)));
+   float nose=length(vec2((ax-.009)/.004,(q.y-1.631)/.0027));
+   col=mix(col,uSkin*.24,1.-smoothstep(.65,1.3,nose));
+   col*=1.-.13*exp(-pow(abs(e.y+.010)*280.,2.))*exp(-pow(abs(e.x)*55.,2.));
+   col*=1.-.08*exp(-pow(abs(ax-.040+(q.y-1.60)*.53)*205.,2.))*smoothstep(1.59,1.61,q.y)*(1.-smoothstep(1.61,1.64,q.y));
+   float lip=smoothstep(1.,.75,length(vec2(q.x/.0235,(q.y-1.6105)/.0066)));col=mix(col,uSkin*vec3(.80,.56,.54),lip*(1.-uMouth));col=mix(col,vec3(.05,.015,.012),smoothstep(.0014,.0004,abs(q.y-1.6112))*(1.-smoothstep(.012,.023,ax))*(1.-uMouth));
    vec2 m=vec2(q.x,q.y-1.606);float open=el(m,vec2(.026,.004+.0165*uMouth))*step(.01,uMouth);col=mix(col,vec3(.085,.012,.014),open);
    col=mix(col,vec3(.86,.84,.80),open*smoothstep(1.606+.006*uMouth,1.608+.006*uMouth,q.y));
   }
+  // Hair cut close at the sides: it grows out of the skin instead of starting at a line.
+  float hl=q.y-1.662-clamp((q.z+.02)*1.1,-.075,.082)*.62,reach=mix(.026,.007,smoothstep(-.005,.045,q.z));
+  col=mix(col,hair*(.8+.7*gr),smoothstep(-reach,.004,hl+(gr-.5)*.010)*(1.-smoothstep(.0775,.081,ax))*.94);
   col*=vec3(1.)-(vec3(1.)-vColor)*vec3(.72,.95,1.);
-  diffuseColor.rgb=col;`)};
+  float ear=length(vec2((ax-.083)/.007,(q.y-1.656)/.018));
+  col*=1.-.27*(1.-smoothstep(.45,1.,ear))*smoothstep(-.012,.009,q.z);
+  diffuseColor.rgb=col*(.97+.06*gr);`)};
  m.customProgramCacheKey=()=>'face';return m;
+}
+// Hair: fine strands that run back over the head and down the sides, with an uneven edge.
+function hairLike(){
+ const m=new THREE.MeshPhongMaterial({color:'#ffffff',vertexColors:true,specular:'#2a211b',shininess:16})
+ m.onBeforeCompile=s=>{
+  s.vertexShader='varying vec3 vRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRest=position;')
+  s.fragmentShader='varying vec3 vRest;\n'+creaseGL+s.fragmentShader.replace('#include <color_fragment>',`
+  vec3 q=vRest;float fine=noise3(q*640.),side=smoothstep(.045,.070,abs(q.x));
+  if(q.y-1.662-clamp((q.z+.02)*1.1,-.075,.082)*.62<.0035+.0085*fine)discard;
+  float lock=mix(noise3(vec3(q.x*330.+q.z*50.,q.y*40.,q.z*38.)),noise3(vec3(q.x*40.,q.y*42.+q.z*60.,q.z*330.)),side);
+  float tuft=mix(noise3(vec3(q.x*95.+q.z*22.,q.y*16.,q.z*17.)),noise3(vec3(q.x*20.,q.y*18.,q.z*95.)),side);
+  diffuseColor.rgb=vec3(.023,.016,.013)*(.45+.95*lock+.75*tuft)*vColor;`)
+ }
+ m.customProgramCacheKey=()=>'hair';return m
 }
 const skinLike=col=>new THREE.MeshPhongMaterial({color:col,vertexColors:true,specular:'#2b1d16',shininess:22});
 const flat=(col,rough=.6)=>new THREE.MeshStandardMaterial({color:col,vertexColors:true,roughness:rough,metalness:.02});

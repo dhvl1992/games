@@ -27,7 +27,7 @@ class Figure{
   const pin=(bone,geo,mat,local)=>{const m=new THREE.Mesh(geo,mat);if(!local)m.position.set(-J[bone][0],-J[bone][1],-J[bone][2]);m.castShadow=true;m.receiveShadow=true;this.b[bone].add(m);this.parts.push(m);return m};
   pin('head',G.head,this.face);
   this.tiny=[];const small=m=>{this.tiny.push(m);this.parts.pop();m.castShadow=false;return m};
-  const dark=this.hatMat=job==='bat'||job==='partner'?flat(kit.helm,.42):new THREE.MeshLambertMaterial({color:kit.helm,vertexColors:true}),hairMat=new THREE.MeshLambertMaterial({color:'#17110f',vertexColors:true});
+  const dark=this.hatMat=job==='bat'||job==='partner'?flat(kit.helm,.42):new THREE.MeshLambertMaterial({color:kit.helm,vertexColors:true}),hairMat=hairLike();
   if(job==='bat'||job==='partner'){pin('head',G.helmet,dark);small(pin('head',G.helmetDark,trimMat));small(pin('head',G.badge,badgeMat));for(const p of G.grille)pin('head',p,steel)}
   else{pin('head',G.hair,hairMat);if(job==='ump')pin('head',G.hat,dark);else if(job!=='pace'){pin('head',G.cap,dark);small(pin('head',G.capBadge,badgeMat))}}
   const shoe=new THREE.MeshLambertMaterial({color:kit.shoe,vertexColors:true}),skinMat=this.skinMat=skinLike(skins[tone]);this.cuffMat=new THREE.MeshLambertMaterial({color:kit.trim,vertexColors:true});

@@ -21,7 +21,9 @@ function bodyField(x,y,z){
  // How far the cloth stands off the body: shirt, the fold over the band, the dip where it goes in, the band, the trousers.
  const up=ease(clamp((y-1.036)/.022)),fall=.0125*Math.exp(-(((y-1.080)/.024)**2)),dip=.0045*Math.exp(-(((y-1.050)/.010)**2)),low=ease(clamp((1.004-y)/.03));
  let d=t-lerp(.0115-.006*low,.0095+fall,up)+dip;
- d=smin(d,cone(a,y,z,0,1.44,-.016,0,1.57,.002,.058,.053),.03);
+ d=smin(d,cone(a,y,z,0,1.44,-.016,0,1.57,.002,.058,.054),.03);
+ // The muscle that slopes from the neck down to the shoulder.
+ d=smin(d,cone(a,y,z,.012,1.532,-.028,.128,1.452,-.022,.040,.047),.045);
  const arm=smin(cone(a,y,z,.19,1.428,-.011,.468,1.43,-.01,.055,.042),cone(a,y,z,.468,1.43,-.01,.735,1.43,-.01,.043,.027),.02);
  d=smin(d,smin(arm,ell(a-.535,y-1.428,z+.008,.10,.046,.046),.03),.035);
  const sleeve=max(cone(a,y,z,.19,1.426,-.011,.40,1.423,-.011,.066,.0665),a-.386);
@@ -32,21 +34,31 @@ function bodyField(x,y,z){
  let leg=smin(cone(a,y,z,.086,.93,-.004,.103,.515,.006,.082,.065),cone(a,y,z,.103,.515,.004,.104,.15,-.008,.066,.060),.04);
  leg=smin(leg,ell(a-.094,y-.735,z-.016,.075,.170,.076),.05);
  leg=smin(leg,cone(a,y,z,.104,.17,-.008,.104,.112,-.002,.060,.066),.03);
+ const ankle=bump(y,.185,.068),knee=bump(y,.51,.085)
+ leg+=.0038*(ankle+knee*.67)*sin(117*y+29*z-18*a+sin(49*y+24*x))
+ d+=.0023*bump(y,1.124,.06)*sin(112*y+13*x+sin(40*x+8*z))
  return smin(d,leg,.03);
 }
 function headField(x,y,z){
  const a=abs(x);
  let d=ell(a,y-1.700,z+.014,.077,.094,.098);
- d=smin(d,ell(a,y-1.645,z-.016,.063,.084,.078),.035);
- d=smin(d,ell(a,y-1.598,z-.036,.044,.036,.046),.035);
+ d=smin(d,ell(a,y-1.645,z-.016,.065,.084,.078),.035);
+ d=smin(d,ell(a,y-1.598,z-.036,.047,.036,.046),.035);
  d=smin(d,cone(a,y,z,0,1.545,-.010,0,1.61,-.012,.045,.053),.03);
  d=smin(d,cone(a,y,z,0,1.676,.088,0,1.640,.108,.0085,.0135),.014);
  d=smin(d,ell(a-.011,y-1.634,z-.100,.009,.007,.010),.008);
  d=smin(d,cone(a,y,z,.010,1.685,.086,.046,1.684,.070,.008,.007),.014);
  d=-smin(-d,ell(a-.031,y-1.666,z-.102,.018,.011,.014),.012);
  d=smin(d,ell(a,y-1.611,z-.083,.025,.0085,.012),.008);
- d=smin(d,ell(a-.079,y-1.655,z+.006,.010,.030,.019),.008);
+ d=smin(d,ell(a-.042,y-1.643,z-.059,.023,.021,.019),.014);
+ d=smin(d,ell(a-.011,y-1.605,z-.088,.016,.005,.007),.005);
+ d=smin(d,ell(a-.079,y-1.655,z+.006,.009,.026,.016),.008);
  return d;
+}
+// A short cut for a bare head: fuller on top, swept and a little uneven, close at the sides.
+const cropField=(x,y,z)=>{
+ const top=ease(clamp((y-1.70)/.09)),w=sin(x*95+sin(z*41)*1.7)*.0016+sin(x*173+z*60+sin(y*70))*.0011+sin(z*120+x*35)*.0009
+ return max(ell(x,y-1.706-.004*top,z+.016,.081+.002*top,.098+.006*top,.103+.003*top)+w*(.35+.65*top),-(y-1.658+clamp((z+.02)*1.1,-.075,.082)*-.62))
 }
 const hairField=(x,y,z)=>max(ell(x,y-1.706,z+.018,.083,.098,.105),-(y-1.665+clamp((z+.02)*1.1,-.07,.075)*-.62));
 function fistField(x,y,z){// wrist at 0, fingers curl round a handle lying along y
@@ -84,8 +96,8 @@ function makeBody(res){
  bodyGeo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(I,4));bodyGeo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(Wt,4));
  return bodyGeo;
 }
-const bodyGeo=makeBody(.019),bodyFar=makeBody(.042);
-const G={head:sculpt(headField,[-.11,1.47,-.14],[.11,1.82,.14],.0062),hair:sculpt(hairField,[-.11,1.54,-.15],[.11,1.84,.12],.0095),
+const bodyGeo=makeBody(.0175),bodyFar=makeBody(.042);
+const G={head:sculpt(headField,[-.11,1.47,-.14],[.11,1.82,.14],.0057),headFar:sculpt(headField,[-.11,1.47,-.14],[.11,1.82,.14],.0105),crop:sculpt(cropField,[-.11,1.54,-.15],[.11,1.85,.12],.0068),hair:sculpt(hairField,[-.11,1.54,-.15],[.11,1.84,.12],.0095),
  hat:sculpt(hatField,[-.21,1.66,-.22],[.21,1.84,.22],.0105),
  fistL:sculpt(fistField,[-.07,-.07,-.05],[.11,.07,.08],.0062),
  openL:sculpt(openField,[-.07,-.06,-.04],[.19,.10,.05],.0062),

@@ -59,7 +59,8 @@ G.padL=(()=>{
  const front=(y0,y1,w0,w1,z,steps,cap)=>{const rows=[];for(let i=0;i<=steps;i++){const t=i/steps,e=min(1,sqrt(clamp(t/.05)),cap?sqrt(clamp((1-t)/.12)):1);rows.push([lerp(y0,y1,t),lerp(w0,w1,t)*lerp(.90,1,e),.021*max(.05,e),X,z])}
   return loft(rows,{n:112,power:.62,mod:(p,x,zz)=>{const u=p[0]-X;if(zz>0)p[2]+=.0125*ridge(clamp(x,-.999,.999))*zz*smooth(0,.3,zz)-.004;p[2]-=curve(u);if(cap&&p[1]>y1-.06)p[1]-=u*u*5*(1-(y1-p[1])/.06)},
    col:(u,v,p)=>{const s=(p[0]-X)/lerp(w0,w1,v);return p[2]+curve(p[0]-X)<z?.62:lerp(.46,1,Math.pow(ridge(clamp(s,-.999,.999)),.8))*lerp(.82,1,smooth(0,.12,v))}})};
- L.push(front(.078,.505,.073,.090,.076,12,false),front(.606,.748,.089,.080,.077,10,true));
+ L.push(pillow([X,.546,.065],[.088,.090,.016],{n:24,power:.46,col:.64,bend:q=>{q.z-=curve(q.x)}}))
+ L.push(front(.078,.505,.073,.090,.076,12,false),front(.592,.698,.089,.080,.077,10,true));
  [.515,.548,.581].forEach((y,i)=>L.push(pillow([X,y,.084],[.0945-.001*i,.0178,.030],{n:30,power:.75,col:(u,v)=>lerp(.50,1,smooth(0,.28,min(v,1-v))),bend:q=>{q.z-=curve(q.x)}})));
  // Side wing, piping, knee badge.
  L.push(pillow([X+.083,.36,.030],[.010,.20,.034],{n:14,col:.86}),tint(pillow([X,.548,.1165],[.026,.0125,.004],{n:14,power:.8,bend:q=>{q.z-=curve(q.x)}}),navyPad));
