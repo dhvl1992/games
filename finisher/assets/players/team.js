@@ -2,7 +2,7 @@
 // ---------- everyone on the field ----------
 const players=[];
 function actor(job,x,z,fig){const p={name:job,position:new V(x,0,z),fig,face:0};scene.add(fig.root);players.push(p);return p}
-const hitter=actor('bat',-.33,9.16,new Figure('bat',{beard:.9,job:'bat'})),
+const hitter=actor('bat',-.33,8.98,new Figure('bat',{beard:.9,job:'bat'})),
  runner=actor('partner',-1.47,-9.3,new Figure('bat',{beard:.7,job:'partner'})),
  bowler=actor('pace',.74,-15,new Figure('bowl',{beard:.5,job:'pace'})),
  ump=actor('ump',-.25,-12.4,new Figure('ump',{tone:2,beard:.2,job:'ump',face:3})),

@@ -50,49 +50,28 @@ function solveBatter(t,dt){
   P.LF=mixA(P.LF,[.27,.085,.04],q);P.RF=mixA(P.RF,[-.25,.085,-.04],q);P.head=mixA(P.head,[.05,1.42,0],up)
   hand=mixA(hand,[.13,.42,.36],q);dir=new V(...mixA(dir,[-.90,-.20,.34],q)).normalize().toArray()
  }else if(live){
-  const B=shotBook[s.shot],I=new V(p.position.z-s.impact.z,s.impact.y,m*(s.impact.x-p.position.x)),high=clamp((I.y-.55)/.55),off=clamp((I.z-.28)/.35);
-  // u: from the ball up the blade to his hands. A level bat reaches out to the ball, an upright one hangs over it.
-  const flat=B.flat>.5?max(B.flat*.92,ease(high)*B.flat):max(B.flat,ease(high)*.42),lead=B.back?-clamp((I.x-.40)*1.1,.02,.45):B.hold?.10:-.06;
-  const u=new V(lerp(lead,lerp(-.86,-.34,off),flat),lerp(.965,B.knee?.30:.14,flat),lerp(-.22,lerp(-.42,-.92,off),flat)).normalize();
+  // The whole stroke comes from real batting (motion.js). Here it is only moved a little, so that the bat meets this ball.
+  const B=shotBook[s.shot],I=new V(p.position.z-s.impact.z,s.impact.y,m*(s.impact.x-p.position.x));
   const miss=s.miss?(s.wicket==='Bowled'?.13:.10)*(s.across>=0?-1:1):s.edge?-.054*Math.sign(s.across||1):-s.across*.65;
   const aim=I.clone();aim.z+=miss;if(s.miss)aim.y+=.05;
-  const Hc=aim.clone().addScaledVector(u,.64);Hc.y=max(Hc.y,.50);
-  const D0=aim.clone().sub(Hc).normalize(),n=s.miss?new V(1,0,.1):new V(-s.normal.z,max(-.2,s.normal.y*.6),s.normal.x*m);
-  bat={B,Hc,D0,n,was:[hand,dir,face]};
-  // From the ground up: foot down, then hips, then shoulders, then hands, then the bat.
-  const step=ease(clamp((rel+.46)/.28)),air=sin(PI*clamp((rel+.46)/.28)),drive=ease(clamp((rel+.17)/.34)),chest=ease(clamp((rel+.13)/.40));
-  const toBall=clamp(I.z-.20,-.12,.42),[a0,a1]=B.at,[e0,e1]=B.end,R0=[P.RF[0],P.RF[2]],L0=[P.LF[0],P.LF[2]],r0=P.hipR,q0=P.spine,h0=P.hip;
-  if(B.knee){// the sweep: right down on the back knee
-   const st=ease(clamp((rel+.44)/.30));
-   P.LF=[lerp(P.LF[0],clamp(I.x+.02,B.step-.20,B.step+.06),st),.085+.07*sin(PI*clamp((rel+.44)/.30)),lerp(P.LF[2],toBall*.45,st)];P.LA=[-.15*air,lerp(P.LA[1],.75,st)];
-   P.RF=[lerp(P.RF[0],-.34,st),lerp(.085,.10,st),P.RF[2]];P.RA=[1.25*st,.05];P.RK=mixA(P.RK,[.35,-1,.25],st);P.LK=mixA(P.LK,[1,.4,.35],st);
-   P.hip=mixA(P.hip,[B.hips[0],B.hips[1],B.hips[2]+toBall*.35],st);
-  }else{
-   const w=track([[-.52,[.5]],[-.34,[B.back?.62:.36]],[-.15,[B.back?lerp(.2,B.w[0],.5):lerp(.5,B.w[0],.6)]],[0,[B.w[0]]],[.26,[B.w[1]]],[4,[B.w[1]]]],rel)[0];
-   const leg=track([[-.52,[.785]],[-.30,[.785]],[-.04,[B.leg[0]]],[.06,[B.leg[0]]],[.30,[B.leg[1]]],[4,[B.leg[1]]]],rel)[0],go=ease(clamp((rel+.52)/.24));
-   if(B.back){
-    // Back foot goes back and across, then the front foot comes with it.
-    const f2=ease(clamp((rel+.32)/.26)),a2=sin(PI*clamp((rel+.32)/.26)),op=B.open?ease(clamp((rel+.24)/(B.kick?.50:.26))):0,ku=B.open?sin(PI*clamp((rel+.24)/(B.kick?.50:.26))):0;
-    const bx=clamp(I.x-B.ball-.09-B.w[0]*(B.wide-.18),-.46,.34),bz=clamp(I.z-B.side,-.16,.46),fx=bx+B.wide;
-    const at=[lerp(R0[0],bx,step),lerp(R0[1],bz,step)],turn=.02+(B.open?.95:.35)*drive*(B.w[1]>B.w[0]||B.open?1:0);
-    let q=onToes(at,.02,turn,(B.heel||0)*step+(B.open?.42:0)*drive);q.F[1]+=.05*air;P.RF=q.F;P.RA=q.A;
-    const L=[lerp(L0[0],fx,f2),lerp(L0[1],bz-.04,f2)],lx=lerp(L[0],fx-.02,op),lz=lerp(L[1],B.open||0,op),yaw=lerp(P.LA[1],B.open?1.25:.55,B.open?op:f2);
-    P.hip=hipOver([lx,.085,lz],P.RF,w,leg,B.out);
-    q=freeLeg(P.hip,1,[lx,lz],yaw,yaw,(B.heel||0)*f2+(B.open?0:.30*f2));q.F[1]+=.05*a2*(B.open?0:1)+(B.kick||.07)*ku;if(B.open)q.A[0]-=.35*ku;P.LF=q.F;P.LA=q.A;
-   }else{
-    // A stride to the ball, heel first. The back foot stays where it is and turns up on its toes as the weight goes through.
-    const fx=clamp(I.x-.10,B.step-.24,B.step+.04);
-    P.LF=[lerp(L0[0],fx,step),.085+.075*air,lerp(L0[1],clamp(I.z-(B.clear?.46:.32),B.clear?-.20:-.16,B.clear?.40:.34),step)];P.LA=[-.32*air,lerp(P.LA[1],B.clear?1.15:.85,step)];
-    P.hip=hipOver([P.LF[0],.085,P.LF[2]],[R0[0],.085,R0[1]],w,leg,B.out);
-    const q=freeLeg(P.hip,-1,R0,.02,.02+(B.hold?.25:.95)*drive,.12*step+(B.hold?.1:.55)*drive);P.RF=q.F;P.RA=q.A;
-   }
-   P.hip=mixA(h0,P.hip,go);P.fly=true;// the legs are already worked out: nothing may pull the hips down
-   P.LK=mixA(P.LK,[sin(P.LA[1])+.10,.05,cos(P.LA[1])],step);P.RK=mixA(P.RK,[sin(P.RA[1])*1.1-.10,.05,cos(P.RA[1])],drive);
-  }
-  // The turn: wound up a little against the hips, then hips first and shoulders after them.
-  const coil=clamp((rel+.52)/.22)*(1-drive);
-  P.hipR=mixA(mixA(r0,a0,ease(clamp((rel+.44)/.30))),e0,ease(clamp((rel+.18)/.25)));P.hipR[1]-=.10*coil;
-  P.spine=mixA(mixA(q0,a1,ease(clamp((rel+.38)/.30))),e1,ease(clamp((rel+.12)/.24)));P.spine[1]-=.26*coil*(1-chest);
+  const rows=shotMotion[B.like?B.like(I):s.shot],at=B.hold?(rel<0?rel:.045*(1-Math.exp(-rel*16))):rel,r=track(rows,at),h=track(rows,0),v=(a,i)=>new V(a[i],a[i+1],a[i+2]);
+  const H0=v(h,31),D0=v(h,34).normalize(),off=aim.clone().sub(H0).addScaledVector(D0,-.64);
+  // First his feet go to the ball, and the body with them.
+  const sx=clamp(off.x*.75,B.back?-.34:-.14,.30),sz=clamp(off.z*.8,-.40,.42),go=ease(clamp((rel+.50)/.34)),front=[sx*go,sz*go],rear=B.back?front:[sx*go*.35,sz*go*.45],body=[lerp(rear[0],front[0],.62),lerp(rear[1],front[1],.62)];
+  // What is left the hands and the wrists do.
+  const rest=off.clone().sub(new V(lerp(B.back?sx:sx*.35,sx,.62),0,lerp(B.back?sz:sz*.45,sz,.62))),reach=rest.clone().multiplyScalar(.55).clampLength(0,.26),H1=H0.clone().add(new V(lerp(B.back?sx:sx*.35,sx,.62),0,lerp(B.back?sz:sz*.45,sz,.62))).add(reach),D1=aim.clone().sub(H1).normalize();H1.copy(aim).addScaledVector(D1,-.64);
+  const shift=H1.clone().sub(H0),bend=new Q4().setFromUnitVectors(D0,D1),n=s.miss?new V(1,0,.1):new V(-s.normal.z,max(-.2,s.normal.y*.6),s.normal.x*m);
+  const near=rel<0?ease(clamp((rel+.36)/.32)):1-ease(clamp((rel-.05)/.34)),q=QI.identity().clone().slerp(bend,near);
+  const k=ease(clamp((rel+.58)/.24)),mv=(a,b)=>mixA(a,b,k),hand1=v(r,31).add(new V(body[0],0,body[1]).lerp(shift,near)),d1=v(r,34).normalize().applyQuaternion(q),f1=v(r,37).normalize().applyQuaternion(q);
+  f1.lerp(n,rel<0?ease(clamp((rel+.12)/.10)):1-ease(clamp((rel-.03)/.12))).normalize();
+  P.hip=mv(P.hip,[r[0]+body[0],r[1]+clamp(rest.y*.16,-.05,.05)*near,r[2]+body[1]]);P.hipR=mv(P.hipR,r.slice(3,6));P.spine=mv(P.spine,r.slice(6,9));
+  P.LF=mv(P.LF,[r[9]+front[0],r[10],r[11]+front[1]]);P.RF=mv(P.RF,[r[12]+rear[0],r[13],r[14]+rear[1]]);P.LA=mv(P.LA,r.slice(15,17));P.RA=mv(P.RA,r.slice(17,19));P.LK=mv(P.LK,r.slice(19,22));P.RK=mv(P.RK,r.slice(22,25));
+  // Legs do not stretch: the hips sink a little, then the back foot is dragged along.
+  for(let i=0;i<2;i++)for(const [F,sg] of [[P.LF,1],[P.RF,-1]]){
+   const x=P.hip[0]+sg*.09*cos(P.hipR[1]),z=P.hip[2]-sg*.09*sin(P.hipR[1]),y=P.hip[1]-.05,far=hypot(x-F[0],y-F[1],z-F[2])-.836;if(far<=0)continue
+   const low=min(far*1.1,i?.05:.035);P.hip[1]-=low;const flat=hypot(x-F[0],z-F[2])||1,pull=max(0,hypot(x-F[0],y-low-F[1],z-F[2])-.836)*1.1;F[0]+=(x-F[0])/flat*pull;F[2]+=(z-F[2])/flat*pull}
+  P.fly=true;
+  bat={B,Hc:H1,D0:D1,n,hand:mixA(hand,hand1.toArray(),k),d:new V(...dir).lerp(d1,k).normalize().toArray(),face:new V(...face).lerp(f1,k).normalize().toArray(),LE:r.slice(25,28),RE:r.slice(28,31),k};
   // His eyes stay on the ball, and still on the spot for a moment after he has hit it.
   const eye=(q,k)=>{P.head=mixA(P.head,q,k)};
   eye([.42,1.22,0],ease(clamp((rel+.25)/.25)));
@@ -121,18 +100,7 @@ function swingArms(f,P,m,bat,rel,idle){
  frame();let hand,d,fc;
  const solve=()=>{
   if(!bat){hand=new V(...X(idle[0]));d=new V(...X(idle[1])).normalize();fc=new V(...X(idle[2]));return}
-  const {B,Hc,D0,n,was}=bat,level=B.flat>.5,high=B.lift*(B.knee?1.2:1);
-  const hold=[[.10,[.03,.01,0],0,0],[.34,[.04,.02,0],0,0]];
-  const rows=[[-.62,from(X(was[0])),X(was[1]),X(was[2])],
-   [-.36,byChest([.23,-.21+high,-.20]),X([-.50,.86,.08]),X([-.2,-.1,.97])],
-   [-.17,byChest([.24,-.20+high,-.22]),X([-.62,.76,.12]),X([-.3,-.15,.94])],
-   [-.07,mixA(byChest([.20,-.30,-.22]),from(X([Hc.x,Hc.y,Hc.z])),.42),X(level?[-.80,.05,.60]:[-.93,-.34,.12]),X(level?[.6,0,.75]:[.1,-.85,.5])],
-   [0,from(X([Hc.x,Hc.y,Hc.z])),X(D0.toArray()),X(n.toArray())]];
-  if(B.hold)for(const [t,o] of hold)rows.push([t,from(X([Hc.x+o[0],Hc.y+o[1],Hc.z])),X(D0.toArray()),X([1,-.1,.1])]);
-  else for(const k of B.swing){const c=k[1]==='c',v=k.slice(c?2:1);rows.push([k[0]*.52,...(c?v.map(byChest):[X(v[0]),X(v[1]),X(v[2])])])}
-  rows.push([5,...rows.at(-1).slice(1)]);
-  const at=i=>track(rows.map(r=>[r[0],r[i]]),rel);
-  hand=new V(...at(1)).add(mid);d=new V(...at(2)).normalize();fc=new V(...at(3));
+  hand=new V(...X(bat.hand));d=new V(...X(bat.d)).normalize();fc=new V(...X(bat.face));
   if(bat.down){const g=bat.down;hand.lerp(new V(...X([.18,.80,.34])),g);d.lerp(new V(...X([.10,-.98,.16])),g).normalize();fc.lerp(new V(...X([.9,0,.3])),g)}
  };
  solve();
@@ -144,7 +112,7 @@ function swingArms(f,P,m,bat,rel,idle){
  }
  // Elbows: the front one likes to lead, the back one to stay close. The wrists decide the rest (see grip.js).
  // front elbow: hangs while he waits, leads high through the ball, stays up at the finish.  back elbow: close to the ribs, then under the hands.
- const lead=rel>-9&&bat?rel:-9,wantT=new V(...byChest(track(elbowFront,lead))).normalize(),wantL=new V(...byChest(track(elbowBack,lead))).normalize();
+ const lead=rel>-9&&bat?rel:-9,blend=(w,e)=>bat?w.lerp(new V(...X(e)),bat.k).normalize():w,wantT=blend(new V(...byChest(track(elbowFront,lead))).normalize(),bat?.LE),wantL=blend(new V(...byChest(track(elbowBack,lead))).normalize(),bat?.RE);
  const interval=f.lastArm==null?0:rel-f.lastArm
  const jump=f.lastArm==null||interval<0||interval>.12;f.lastArm=rel;let first=true;
  P.rel=false;P.fly=true;

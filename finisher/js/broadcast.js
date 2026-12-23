@@ -37,13 +37,7 @@ function directPlay(s,after,at,rest,v){
   // Same tower: swing across to the wicket. Another tower: a clean cut.
   const swing=(rest-r.launch)/.42
   if(!was||swing>=1||Math.hypot(was[0]-view[0],was[2]-view[2])>=6)return view
-  const cam=[...blendCam(was,view,ease(clamp(swing)))],x=v.x-cam[0],z=cam[2]-v.z
-  // The ball always stays in the picture while it swings.
-  const room=Math.atan(.42*W/H/cam[5]),aside=wrapA(Math.atan2(x,z)-cam[3])
-  cam[3]+=aside-clamp(aside,-room,room)
-  const up=cam[5]*(cam[1]-v.y)/Math.hypot(x,z)+cam[4]
-  cam[4]+=clamp(up,.16,.9)-up
-  return cam
+  return keepBall([...blendCam(was,view,ease(clamp(swing)))],v)// the ball always stays in the picture while it swings
  }
  const end=s.path.at(-1)
  const close=(s.edge||s.miss||s.fielder?.p.slot||s.fielder?.p===keeper)&&abs(end.x)<7&&end.z<24
@@ -56,13 +50,26 @@ function directPlay(s,after,at,rest,v){
  }
  const approach=a?ease(clamp((at-s.time+.85)/.8)):.45*ease(clamp((at-s.time+.8)/.8))
  const follow=followCam(s,v,approach,rest)
- const cam=farEnd(s)<0?blendCam(ballCam(s.contact,s),follow,ease(clamp((after-.04)/.32))):after<.22?ballCam(s.contact,s):follow
+ const cam=farEnd(s)<0?blendCam(ballCam(s.contact,s),follow,ease(clamp((after-.04)/.32))):after<.34?ballCam(s.contact,s):follow
  const subjects=[v,ahead]
  if(approach>.2&&s.fielder){
   const p=s.fielder.p.position
   subjects.push(p,p.clone().setY(2))
  }
- return s.lastView=framePlay(cam,subjects,portrait?8:5)
+ const chase=framePlay(cam,subjects,portrait?8:5)
+ // First you see him finish the shot, with the ball leaving in the same picture. Then the camera goes with the ball.
+ const hold=ease(clamp((after-.24)/.26))
+ if(hold>=1||farEnd(s)>=0&&after>=.34)return s.lastView=chase
+ const h=hitter.position,from=ballCam(s.contact,s),near=ease(clamp(after/.30)),both=keepBall([...blendCam(from,framePlay(from,[v,h.clone().setY(2.15),h],portrait?4.3:3.4),near)],v)
+ return s.lastView=farEnd(s)>=0?both:keepBall([...blendCam(both,chase,hold)],v)
+}
+// Turn a view just so much that the ball stays in the picture.
+function keepBall(cam,v){
+ const x=v.x-cam[0],z=cam[2]-v.z,room=Math.atan(.42*W/H/cam[5]),aside=wrapA(Math.atan2(x,z)-cam[3])
+ cam[3]+=aside-clamp(aside,-room,room)
+ const up=cam[5]*(cam[1]-v.y)/Math.hypot(x,z)+cam[4]
+ cam[4]+=clamp(up,.16,.9)-up
+ return cam
 }
 
 function runTravel(progress,limit){
@@ -173,7 +180,7 @@ function returnBall(s,rest){
    r.checked=true
    // Evaluate the runner on the same clock as the throw, independent of render speed.
    const ground=runTravel((s.time+r.launch+r.flight+.18-r.setOff)/r.strideTime,s.attempts)
-   const z=r.runner===hitter?9.16-18.46*ground:-9.3+18.46*ground
+   const z=r.runner===hitter?8.98-18.28*ground:-9.3+18.46*ground
    if(r.end*z<8.84){
     s.wicket='Run out';s.run=s.attempts-1
     s.dismissed=r.runner===hitter?s.batter:partner

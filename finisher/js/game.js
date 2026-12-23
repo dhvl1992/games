@@ -116,7 +116,7 @@ function figures(log){
  return runs+' run'+(runs===1?'':'s')+', '+wk+' wkt'+(wk===1?'':'s')
 }
 const showing=()=>lerp(.28,1,stance.open||0)// how much of his plan his body gives away
-function poseHitter(k){k*=showing();hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,9.16-stance.depth*.30*k)}
+function poseHitter(k){k*=showing();hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,8.98-stance.depth*.30*k)}
 function resetPlayers(){
  for(const p of players){p.runningHome=0;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.snap=true}
  const s=laneSide();// the runner and the umpire keep out of his way
@@ -404,7 +404,7 @@ function flight(t){
   focus=new V(0,0,lerp(-7,9,f));size=lerp(11,6,f)
  }else{
   s.direct={after,at,rest}
-  focus=after<.26?hitter.position:v;size=after<.26?8:13
+  focus=after<.36?hitter.position:v;size=after<.36?9:13
  }
  if(t>=s.release)aimSpot.visible=false
  if(after>.16)landMark.visible=false
@@ -420,7 +420,7 @@ function flight(t){
    const w=laneSide(),again=progress>1,hx=q=>again?-1.55*w:lerp(-.33*m,-1.55*w,clamp(q*4)),rx=q=>again?1.55*w:w*(-1.47+ease(clamp(q*2.4))*3.02)
    // The striker finishes his shot first. He leaves a moment later, runs a touch faster and is home at the same time.
    const wait=clamp((.40*s.time/s.duration-(s.relay?.setOff??.5))/(s.relay?.strideTime||2.8),0,.5),mine=runTravel(progress<1?max(0,progress-wait)/(1-wait):progress,limit),off=progress<1?ease(clamp((after-.40)/.4)):1
-   hitter.position.set(lerp(m*(-.33+stance.lean*.245),hx(mine),off),0,9.16-stance.depth*.30*(1-off)-18.46*mine);runner.position.set(rx(travel),0,-9.3+18.46*travel)
+   hitter.position.set(lerp(m*(-.33+stance.lean*.245),hx(mine),off),0,8.98-stance.depth*.30*(1-off)-18.28*mine);runner.position.set(rx(travel),0,-9.3+18.46*travel)
    const veer=f=>Math.atan2((f(min(1,travel+.01))-f(max(0,travel-.01))),.3692)
    runner.moving=true;hitter.moving=after>.40
    // Low into the crease. For a second run he plants his foot, turns there and pushes off again.
@@ -604,7 +604,7 @@ function frame(now){
  lastFrame=clock;tuneQuality(raw)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
-  const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket?({dive:shot.act?.after,leap:.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):0
+  const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket?({dive:shot.act?.after,leap:.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
   const end=shot.contact+shot.duration
   const rel=elapsed-shot.release,nearBat=elapsed>shot.contact-.39&&elapsed<shot.contact+.1
   const tight=shot.relay?.close&&abs(elapsed-end-shot.relay.launch-shot.relay.flight)<.35
@@ -658,9 +658,9 @@ function coverShot(){
  const t=(performance.now()-cover)*.001,a=sin(t*.16)*.16
  if(!stance)stance={lean:0,depth:0,aggro:.4}
  elapsed=2;shot=null;hitter.hidden=false;hitter.moving=false;
- const m=batSide(),hx=-.33*m;hitter.position.set(hx,0,9.16)
+ const m=batSide(),hx=-.33*m;hitter.position.set(hx,0,8.98)
  runner.hidden=bowler.hidden=ump.hidden=true;keeper.receiving=keeper.covering=keeper.moving=false;keeper.position.set(.39*m,0,16.9);keeper.hidden=false;for(const f of field)f.hidden=true
- const x=hx+m*sin(.55+a)*3.4,z=9.16-cos(.55+a)*3.4,at=PI+Math.atan2(x-hx,9.16-z)
+ const x=hx+m*sin(.55+a)*3.4,z=8.98-cos(.55+a)*3.4,at=PI+Math.atan2(x-hx,8.98-z)
  if(portrait)setCamera(x,1.32,z,at,.235,.80);else setCamera(x+.0,1.30,z,at-.36,.36,1.05)
  showBall(null);show(0,0,hitter.position,5)
 }

@@ -177,7 +177,7 @@ function decide(){
   if(edge){
    // Thin edges preserve more forward momentum. Thicker ones deflect across the cordon.
    const thickness=clamp(1-(abs(across)-wideEdge)/radius)
-   const tangent=clamp(.94-.36*thickness-.09*abs(offset)/.24,.44,.94)
+   const tangent=clamp(.95-.30*thickness-.09*abs(offset)/.24,.55,.95)
    const glance=Math.sign(across)*(.07+.42*thickness)+normal.x*.10
    velocity.set(vin.x*.5+vin.z*glance,vin.y*.46+normal.y*5+offset*8,vin.z*tangent)
   }
@@ -253,7 +253,7 @@ function decide(){
   let best=Infinity,candidate=null
   for(let f of runners){
    let gap=hypot(m*v.x-f.start.x,v.z-f.start.z)
-   let reach=runReach(time)*(f.p===bowler?.75:1)+(f.p===keeper?.92:f.p.slot?.98:.83)
+   let reach=runReach(time)*(f.p===bowler?.75:1)+(f.p===keeper?(miss?1.45:.92):f.p.slot?.98:.83)
    if(gap-reach<best){best=gap-reach;candidate=f}
   }
   if(best<closest){closest=best;pursuit=candidate}
@@ -277,10 +277,10 @@ function decide(){
  if(run===2&&score===target-1){run=1;why='The winning single'}
  const wide=miss&&!padHit&&!wicket&&(impact.x>.80||impact.x<-.80||impact.y>2.12)
  if(wide){run=1;why=impact.y>2.12?'Over his head':impact.x>0?'Too far outside off':'Down the leg side'}
- // A long hit runs only a touch faster than life, so that it hangs in the air and falls like a real ball.
- const duration=time<1?clamp(time*1.25,.34,1.25):max(1.25,min(time,2.7+(time-2.7)*.62))
+ // Real time, always: past the bat, off the stumps, along the ground. Only a ball that rolls for very long is hurried a little.
+ const duration=max(.02,time<4.6?time:4.6+(time-4.6)*.6)
  // What the ball does after the result: past the rope, or off the stumps.
- const side3=Math.sign(stump.x)||(Math.random()<.5?-1:1),beyond=wicket==='Bowled'?goOn(path.at(-1),new V(side3*between(.6,1.9),between(1.5,2.4),clamp(vin.z*.24,4,8)),{x:0,z:0},false,1.6):!fielder&&!padHit&&hypot(v.x,v.z)>=rope-1?goOn(path.at(-1),velocity,turn3,rolling,3.4):null
+ const side3=Math.sign(stump.x)||(Math.random()<.5?-1:1),beyond=wicket==='Bowled'?goOn(path.at(-1),new V(side3*between(.6,1.9),between(1.5,2.4),clamp(vin.z*.24,4,8)),{x:0,z:0},false,1.6):padHit?goOn(pad,new V(vin.x*.3+(pad.x-footX+.05)*9+between(-.5,.5),between(.2,1.1),-vin.z*between(.05,.13)),{x:0,z:0},false,2.6):!fielder&&hypot(v.x,v.z)>=rope-1?goOn(path.at(-1),velocity,turn3,rolling,3.4):null
  // Now put it on the real ground.
  if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path,...(beyond||[])]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
  const done={scale,trick,trap,fly,type,bad,throat,duck,nerveThen:calm3,breakPost:clamp(round(stump.x/.114),-1,1),...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
