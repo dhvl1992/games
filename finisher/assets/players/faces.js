@@ -25,12 +25,16 @@ const faceKit=faceSheets.map(sheet=>{
 });
 function photoFace(u){
  const m=new THREE.MeshPhongMaterial({specular:'#2a1c15',shininess:20});m.userData.u=u;
- Object.assign(u,{uTint:{value:C('#ffffff')},uLip:{value:1.606},uEye:{value:new THREE.Vector2(.115,.514)},uBlink:{value:0}});
+ Object.assign(u,{uTint:{value:C('#ffffff')},uLip:{value:1.606},uEye:{value:new THREE.Vector2(.115,.514)},uBlink:{value:0},uMood:{value:0}});
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,u);
-  s.vertexShader='varying vec3 vRest;uniform float uMouth,uLip;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  s.vertexShader='varying vec3 vRest;uniform float uMouth,uLip,uMood;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    vRest=position;// the jaw drops when he shouts
-   float jaw=smoothstep(uLip+.008,uLip-.006,position.y)*smoothstep(.012,.060,position.z);transformed.y-=.016*jaw*uMouth;transformed.z-=.005*jaw*uMouth;`);
+   float jaw=smoothstep(uLip+.008,uLip-.006,position.y)*smoothstep(.012,.060,position.z);transformed.y-=.016*jaw*uMouth;transformed.z-=.005*jaw*uMouth;
+   // A smile pulls the corners of the mouth up and out, sorrow pulls them down. The brows go with it.
+   float ax=abs(position.x),lipY=position.y-uLip,front=smoothstep(.02,.055,position.z),corner=smoothstep(.006,.021,ax)*(1.-smoothstep(.024,.042,ax))*exp(-lipY*lipY/.00022)*front;
+   transformed.y+=.0062*uMood*corner;transformed.x+=sign(position.x)*.0028*max(0.,uMood)*corner;
+   float brow=exp(-pow((lipY-.082)/.010,2.))*(1.-smoothstep(.010,.034,ax))*front;transformed.y+=.0050*max(0.,-uMood)*brow;`);
   s.fragmentShader='varying vec3 vRest;uniform float uMouth,uLip,uBlink;uniform vec2 uEye;uniform vec3 uTint;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    vec3 col=texture2D(map,vMapUv).rgb;
    vec2 e=vec2(abs(vMapUv.x-.5)-uEye.x,vMapUv.y-uEye.y);float eye=1.-smoothstep(.75,1.15,length(e/vec2(.040,.024)));
@@ -68,6 +72,7 @@ Figure=class FacePlayer extends NoFace{
   super.pose(P);
   // Every few seconds he blinks, never in step with the others.
   const t=performance.now()*.001;if(t>this.blinkAt+.16||t<this.blinkAt-9)this.blinkAt=t+1.6+Math.random()*3.8;
-  const q=(t-this.blinkAt)/.16;this.face.userData.u.uBlink.value=q>0&&q<1?sin(PI*q)**.6:0;
+  const q=(t-this.blinkAt)/.16;this.face.userData.u.uBlink.value=max(this.lids||0,q>0&&q<1?sin(PI*q)**.6:0);// lids: half closed when he looks down
+
  }
 };

@@ -10,7 +10,7 @@ function groupP(p,i,t,kind,c,men){
  o.LF=[.17,.085,.07];o.RF=[-.17,.085,-.05];o.LK=[.14,0,1];o.RK=[-.14,0,1];
  // Hands meet high in the middle: twice, with a swing back in between.
  const slap=kind==='five'?[.30,.86].map(q=>clamp(1-abs(t-q)/.21)).map(ease).reduce((a,b)=>max(a,b)):0,five=kind==='five'?1-ease(clamp((t-1.10)/.30)):0;
- const hug=1-five,hop=hug*max(0,sin(beat*PI*2-i*.10))*.075*(1-ease(clamp((t-3)/.6)));
+ const hug=1-five,hop=hug*max(0,sin(beat*PI*2-i*.10))*.075*(1-ease(clamp((t-(party?.big?4.4:3))/.6)));
  o.hip=[0,.905+.03*slap+hop-.03*hug,lerp(.02*slap,.05,hug)];o.LF[1]+=hop;o.RF[1]+=hop;o.LA=[hop*5,.2];o.RA=[hop*5,-.2];
  o.hipR=[lerp(.04,.14,hug),0,0];o.spine=[lerp(-.10*slap,.20,hug),lerp(.22*slap,0,hug),0];o.head=[lerp(-.42*slap-.05,.16,hug),0,0];
  const a=ringAt[i],hx=c.x+sin(a)*.075,hz=c.z-cos(a)*.075;
