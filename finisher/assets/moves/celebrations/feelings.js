@@ -67,7 +67,7 @@ function poseGrief(T,dt){
  const g=grief,t=T-g.from,at=griefSpot[g.kind];
  if(!g.on){g.on=true;for(const p of g.men){p.snap=p.fresh=true;p.hidden=false;p.moving=false;p.fig.palms(false)}}
  if(g.kind==='out'){// he cannot believe it: a shake of the head, and off he goes
-  walkOff(hitter,at,.62,.4+.95*t,dt,.30*sin(t*7.4)*ease(clamp((t-.15)/.25))*(1-ease(clamp((t-.95)/.3))));batInHand(hitter,[-.16,-.93,.30]);
+  walkOff(hitter,at,.62,.4+.95*t,dt,.30*sin(t*7.4)*ease(clamp((t-.15)/.25))*(1-ease(clamp((t-.95)/.3))));{const q=ease(clamp((t-.7)/.5));if(q>0){const P={...hitter.P};P.RH=mixA(P.RH,[-.05,-.33,.16],q);place(hitter,P)}batInHand(hitter,mixA([-.16,-.93,.30],[.10,-.18,-.97],q))}// the bat goes under his arm
  }else if(g.kind==='lost'){
   const h=hitter,r=runner,P=stand(),c=ease(clamp((t-.75)/.4));P.rel=false;P.fly=true;h.position.copy(at);
   // Down on one knee, both hands on the handle, forehead on his gloves.

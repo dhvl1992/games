@@ -61,6 +61,7 @@ function nerveAfter(s,man){
  if(s.wide)return shake(man,.02)
  if(s.wicket)return shake(partner,-.08)
  if(s.run>=4)return shake(man,s.run===6?.12:.08)
+ if(s.leave)return
  if(s.duck)return shake(man,-.08)
  if(s.miss)return shake(man,nearStumps(s)?-.15:-.12)
  if(s.edge||abs(s.offset)>.16)return shake(man,-.07)

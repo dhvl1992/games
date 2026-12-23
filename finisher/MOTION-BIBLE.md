@@ -5,7 +5,7 @@ Source: the doc "Cricket motion bible for Finisher". One character per step, the
 | Step | What | State |
 |---|---|---|
 | 1 | Bowler: fast, medium, spin | done |
-| 2 | Batter: finish what is missing (leave, charge down the pitch, low cut finish, dive for the crease, bat over the line first) | shots done from video, the rest is open |
+| 2 | Batter: shots from video, leave, trigger, finishes, running, dive, how he takes being out | done (stepping down the pitch comes with the stumping in step 3) |
 | 3 | Keeper: where he stands, rise when the ball pitches, side-steps, gloves that give, stumping | open |
 | 4 | Fielders: walk in, hop at the hit, long barrier, slide at the rope, sidearm and underarm throws | partly there |
 | 5 | Positions: chaser, both ends covered, backer-up 10-20 m behind on the line of the throw, others drift in | partly there |
@@ -30,7 +30,25 @@ Source: the doc "Cricket motion bible for Finisher". One character per step, the
 
 Just outside the doc: the back knee bends 47 degrees as he lands (doc 20-40), the slinger lets go at 1.94 m, two actions have 19 degrees between hips and shoulders.
 
+## Step 2 (`batting/`)
+
+| Rule | Now |
+|---|---|
+| Trigger as the bowler comes in | small step back and across, bat starts to rise, the same for every ball so it gives nothing away |
+| Leave | bat up out of the way, eyes follow the ball to the keeper, "Left alone" |
+| Finish | a big hit goes the whole way round. A placed cut ends low by the off hip, a placed sweep near the ground on the leg side, a punch stops chest high, a flick is short |
+| Holding the pose | dead still, then a nod after a six |
+| Start of the run | about 0.3 s after the hit (was 0.5), blended out of the shot |
+| Speed | 6.6 m/s on average |
+| Turn for the second | low, bat changes hands |
+| Close run-out | full-length dive, bat first along the ground |
+| Man at the other end | bat in the crease until the release, then walks 1.2 m, back if there is no run |
+| Caught, hit on the pad, bowled | watches it, head drops; looks up at the umpire; looks back at the stumps. Walks off with the bat under his arm |
+
+Not there: the spoken calls "Yes", "No", "Wait".
+
 ## Where we do not follow the doc, on purpose
 
 - Bounce: the doc says 0.5-0.6 of the falling speed. Our pitches give 0.53-0.75, from tracked balls (`BALL-PHYSICS.md`). Lower than that felt dead.
 - Bouncer let go earlier, yorker later: it is the other way round. A ball let go later goes down more steeply and lands shorter. The game works out the angle for every ball.
+- Cut: in the video a hard cut finishes over the shoulder, the doc says by the hip. We do both: over the shoulder for a boundary, by the hip when it is only placed.
