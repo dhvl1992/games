@@ -50,8 +50,7 @@ function filmAction(s,t){
   broken=max(0,t-hit)*.24+max(0,t-1.96)*.66
   pose+=t<.64?pre*s.scale:s.duration*k+broken
   if(broken){
-   const b=min(broken,.9)
-   v.x+=m*b;v.z+=b*1.8;v.y=max(radius,v.y+b*1.6-4.9*b*b)
+   if(s.beyond)beyondAt(s,broken,v)
    if(!s.beats.wood)puff(new V(s.breakPost*.114,.16,10.06),16,'#d6bd8e',1,1)
    beat(s,'wood',true,'replayWicket')
   }

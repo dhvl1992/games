@@ -46,6 +46,7 @@ function tapError(){
  return (s.tap-(s.release-tapLead))/slowTap*1000
 }
 function incomingPosition(s,u,out){
+ ballTurn=null
  const f=clamp(u/s.incoming),h=max(0,u-s.first)
  const y=h>0?radius+h*(s.rebound-.5*gravity*h):s.origin.y+u*(s.fall-.5*gravity*u)
  const z=s.origin.z+s.speed*(min(u,s.first)+s.skid*h)
@@ -62,7 +63,6 @@ function decide(){
  const m=batSide(),blow=m*wind.x
  const release=releases[active],origin=shot.handAtRelease?.clone()||new V(handX(),spin?2.07:2.18,-9.34)
  origin.x*=m
- const skid=ground.skid+(wet?.04:0)
  const bounce=ground.bounce-(wet?.035:0)
  const speed=(plan.speed+bell()*3.4)/3.6
  const accuracy=(.037+max(0,plan.speed-current().stock)*.003+(wet?.017:0))*(perfect?.7:1)+.17*abs(slip0)
@@ -78,12 +78,14 @@ function decide(){
  const spinTurn=swing*(.234+(84-plan.speed)*.003)*grip*rpm/1550
  const seamTurn=ground.seam*(seam?1:.7)*(.5*sin(seamTilt*rad*3)+bell()*.75)
  const turn=toss?0:((spin?spinTurn:seamTurn)+bell()*.014)*clamp(length/4,0,1.32)
- const first=(8.6-origin.z-length)/speed,last=toss?0:length/(speed*skid),incoming=toss?(8.6-origin.z)/speed:first+last
+ const first=(8.6-origin.z-length)/speed,fall=(radius-origin.y+.5*gravity*first*first)/first
+ // The pitch: how steeply it comes down decides how much speed the friction takes. A short or a slow ball loses more, a full one skids on.
+ const down=max(0,gravity*first-fall),lively=bounce+bell()*(.066+ground.uneven),skid=clamp(1-ground.rub*(wet?.78:1)*(1+lively)*down/speed,.70,.97)
+ const last=toss?0:length/(speed*skid),incoming=toss?(8.6-origin.z)/speed:first+last
  // Work back from the spot: where must the ball be heading so that it lands there?
  const reachK=clamp(first/incoming),land=plan.x+bell()*accuracy+blow*(spin?.020:.013)// the wind is yours to allow for
  const base=toss?land:clamp(origin.x+(land-origin.x-curve*reachK**2.65)/reachK,-1.9,2.0)
- const fall=(radius-origin.y+.5*gravity*first*first)/first
- const rebound=(gravity*first-fall)*(bounce+bell()*(.066+ground.uneven))
+ const rebound=down*lively
  const incomingData={rpm,seamTilt,speed,origin,first,last,incoming,fall,rebound,base,curve,turn,skid}
  const pitch=incomingPosition(incomingData,first,new V())
  const impact=incomingPosition(incomingData,incoming,new V())
@@ -171,6 +173,7 @@ function decide(){
  let exitSpeed=velocity.length()
  let a=wrap(Math.atan2(velocity.x,-velocity.z)/rad)
  let path=[impact.clone()],v=impact.clone(),rolling=false,bounces=0
+ let turn3={x:0,z:0},rolled=0,turns=[0],headings=[0]
  let events=[],run=0,wicket='',why='',time=0,fielder=null
  let runners=[...field,bowler,keeper].map(p=>({p,start:p===bowler?new V(lane(),0,-7.4):p.position.clone()}))
  let closest=Infinity,pursuit=null,catchY=0,drop=null
@@ -187,7 +190,7 @@ function decide(){
    const n=v.clone().addScaledVector(velocity,dt);n.y-=.5*gravity*dt*dt
    if(air&&n.y<.13&&velocity.y<0||n.z>S.z-.22||off()>was)break
    was=off();velocity.y-=rolling?0:gravity*dt;v.copy(n)
-   if(v.y<radius){v.y=radius;velocity.y=abs(velocity.y)*.4}
+   if(v.y<radius){v.y=radius;if(!rolling&&velocity.y<-.3)bounceBall(velocity,turn3,grass());else velocity.y=0}
    path.push(v.clone());time+=dt
   }
  }
@@ -198,20 +201,18 @@ function decide(){
    let drag=1-.0081*velocity.length()*dt
    velocity.multiplyScalar(drag);velocity.y-=gravity*dt;velocity.x+=blow*.16*dt;velocity.z+=wind.z*.16*dt
   }else{
-   let u=velocity.length()
-   velocity.multiplyScalar(max(0,1-((dewy()?1.42:air1.roll)+.005*u*u)*dt/max(.01,u)))
+   rollBall(velocity,turn3,grass(),dt)
   }
   const prev=path.at(-1),oldZ=v.z
   v.addScaledVector(velocity,dt)
   if(v.y<=radius&&!rolling){
-   v.y=radius+(radius-v.y)*.44
-   let pitch=abs(v.x)<1.55&&abs(v.z)<10
-   velocity.x*=pitch?.89:.84;velocity.z*=pitch?.89:.84
-   velocity.y*=(pitch?-.54:-.40)
-   if(velocity.y<.78){rolling=true;velocity.y=0;v.y=radius}
+   // A lively piece of grass, a soft one: no two bounces are quite the same.
+   const on=abs(v.x)<1.55&&abs(v.z)<10?clay():grass();on.up*=1+bell()*.07
+   bounceBall(velocity,turn3,on);v.y=radius
+   if(velocity.y<.32){rolling=true;velocity.y=0}
    bounces++;events.push(time)
   }
-  path.push(v.clone())
+  path.push(v.clone());rolled+=hypot(turn3.x,turn3.z)*dt/radius;turns.push(rolled);headings.push(Math.atan2(turn3.x,turn3.z))
   // Interpolate both misses and played-on shots at the actual wicket plane.
   if(oldZ<10.06&&v.z>=10.06){
    const frac=(10.06-oldZ)/(v.z-oldZ),cross=prev.clone().lerp(v,frac)
@@ -256,16 +257,22 @@ function decide(){
  if(run===2&&score===target-1){run=1;why='The winning single'}
  const wide=miss&&!padHit&&!wicket&&(impact.x>.80||impact.x<-.47)
  if(wide){run=1;why=impact.x>0?'Too far outside off':'Down the leg side'}
- const duration=clamp(time*(time<1?1.8:1),.46,2.7)
+ // Near the bat it is shown a little slower. A long hit runs only a touch faster than life, so that it hangs in the air and falls like a real ball.
+ const duration=time<1?clamp(time*1.8,.46,1.5):max(1.5,min(time,2.7+(time-2.7)*.62))
+ // What the ball does after the result: past the rope, or off the stumps.
+ const side3=Math.sign(stump.x)||(Math.random()<.5?-1:1),beyond=wicket==='Bowled'?goOn(path.at(-1),new V(side3*between(.6,1.9),between(1.5,2.4),clamp(vin.z*.24,4,8)),{x:0,z:0},false,1.6):!fielder&&!padHit&&hypot(v.x,v.z)>=rope-1?goOn(path.at(-1),velocity,turn3,rolling,3.4):null
  // Now put it on the real ground.
- if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
+ if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path,...(beyond||[])]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
  const done={scale,breakPost:clamp(round(stump.x/.114),-1,1),...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
-  across,offset,meant:angle,normal,batSpeed,edge,miss,exitSpeed,path,time,duration,events,
+  across,offset,meant:angle,normal,batSpeed,edge,miss,exitSpeed,path,beyond,turns,headings,time,duration,events,
   fielder,pursuit,catchY,drop,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
  done.act=planCatch(done);nameShot(done)
  return done
 }
+let ballTurn=null// how the ball has turned over since it was hit
 function sample(s,time,out){
  let at=clamp(time/s.time)*(s.path.length-1),i=min(floor(at),s.path.length-2)
+ const n=s.turns?.length-1
+ if(n>0){const k=min(i,n),l=min(i+1,n);ballTurn={angle:lerp(s.turns[k],s.turns[l],at-i),way:s.headings[l]*s.side}}
  return out.lerpVectors(s.path[i],s.path[i+1],at-i)
 }
