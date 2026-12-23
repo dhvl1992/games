@@ -67,7 +67,7 @@ function filmAction(s,t){
   beat(s,'catch',delta>=0,'glove')
   beat(s,'rise',rest>.65,'cheer',.74)
  }else{
-  const dt=t-.77,q=dt<0?dt*.11:.105*dt+.22*dt*dt
+  const dt=t-.77,q=dt<0?dt*.12-.19*dt*dt:.12*dt+.22*dt*dt
   if(q<0)incomingPosition(s,max(0,s.incoming+q),v)
   else sample(s,min(s.time,q),v)
   pose+=q<0?q*s.scale:q

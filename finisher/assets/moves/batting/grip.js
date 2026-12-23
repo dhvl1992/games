@@ -47,5 +47,10 @@ function holdArm(f,s,at,d,want,snap,low){
 // Close the glove round the handle.
 function closeHand(f,s,at,d){
  const sg=s==='L'?1:-1,hb=f.b['ha'+s],a=g4.copy(hb.position).sub(f.b['fa'+s].position).normalize().clone(),o=handOn(a,d,at,sg,{});
+ // Closing the glove changes the wrist target. Re-project the elbow
+ // onto the two-link solution, retaining its pole and the grip orientation.
+ const upper=f.b['ua'+s],elbow=f.b['fa'+s],shoulder=upper.position.clone()
+ const pole=elbow.position.clone().sub(shoulder)
+ f.limb(upper,elbow,hb,shoulder,o.W,.29,.26,pole,new V(sg,0,0),1,.185)
  hb.quaternion.setFromRotationMatrix(tm.makeBasis(o.X.multiplyScalar(sg),o.Y,o.Z));hb.position.copy(o.W);return o.kink;
 }

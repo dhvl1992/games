@@ -60,10 +60,11 @@ function shake(man,by){if(man&&man.skill!=null)man.nerve=clamp(nerveOf(man)+by,.
 function nerveAfter(s,man){
  if(s.wide)return shake(man,.02)
  if(s.wicket)return shake(partner,-.08)
- if(s.run>=4)return shake(man,s.run===6?.12:.08)
+ if(s.edge)return shake(man,-.065)
+ if(s.run>=4)return shake(man,s.run===6?.10:.07)
  if(s.leave)return
  if(s.duck)return shake(man,-.08)
  if(s.miss)return shake(man,nearStumps(s)?-.15:-.12)
- if(s.edge||abs(s.offset)>.16)return shake(man,-.07)
- shake(man,s.run?.02:-.04)
+ if(abs(s.offset)>.16)return shake(man,-.07)
+ shake(man,s.run?.02:s.intent.power===0&&balls>6?.005:-.035)
 }

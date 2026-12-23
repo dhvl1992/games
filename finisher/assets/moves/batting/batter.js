@@ -60,13 +60,17 @@ function solveBatter(t,dt){
   hand=mixA(hand,[-.04,1.56,.20],q);dir=new V(...mixA(dir,[-.42,.88,.12],q)).normalize().toArray();face=mixA(face,[.2,-.2,.95],q)
  }else if(live){
   // Legs and feet come from real batting (motion.js), the swing from physics (swing.js), worked out once for this ball.
-  const B=shotBook[s.shot],I=new V(s.intent.meetZ-s.impact.z,s.impact.y,m*(s.impact.x-s.intent.rootX));
+  const B=shotBook[s.shot],I=s.strike.ball;
   const key=s.shot,S3=swings[key],aim=s.strike.ball;
   const rows=shotMotion[S3.feet||key],big=s.intent.power===2,short=B.hold?.05:big?0:B.short||0,at=rel>0&&short?short*(1-Math.exp(-rel/short)):rel,k=ease(clamp((rel+.58)/.24)),mv=(a,b)=>mixA(a,b,k);
   // First his feet go to the ball, and the body with them.
+  // Move across early enough to reach a wide cut with both gloves. A low
+  // loft needs the rear knee behind the blade, even when the toe is digging it out.
+  const stretch=B.back?clamp((I.z-1.06)/.38):0
+  const clear=key==='loft'||key==='inside'?1-smooth(.19,.57,I.y):0
   const fx=I.x-S3.ball[0],fz=I.z-S3.ball[1],sx=clamp(fx*.8,B.back?-.34:-.14,.30),sz=clamp(fz*.8,-.46,.50);
   const bodyAt=(rel,at,sw)=>{
-   const r=track(rows,at),go=ease(clamp((rel+.50)/.34)),front=[sx*go,sz*go],rear=B.back?front:[sx*go*.35,sz*go*.45],body=[lerp(rear[0],front[0],.62),lerp(rear[1],front[1],.62)],P={};
+   const r=track(rows,at),go=ease(clamp((rel+.50)/.34)),front=[(sx+.24*stretch)*go,(sz+.24*stretch)*go],rear=B.back?front:[sx*go*.35,sz*go*.45],body=[lerp(rear[0],front[0],.62),lerp(rear[1],front[1],.62)],P={};
    P.hip=[r[0]+body[0],r[1],r[2]+body[1]];P.hipR=r.slice(3,6);P.spine=r.slice(6,9);
    P.LF=[r[9]+front[0],r[10],r[11]+front[1]];P.RF=[r[12]+rear[0],r[13],r[14]+rear[1]];P.LA=r.slice(15,17);P.RA=r.slice(17,19);P.LK=r.slice(19,22);P.RK=r.slice(22,25);
    const turn=sw?turnAt(sw,at,S3.hips):S3.hips[1],chest=sw?turnAt(sw,at,S3.chest):S3.chest[1];P.hipR[1]=turn;P.spine[1]=clamp(chest-turn,-.78,.78);
@@ -100,6 +104,12 @@ function solveBatter(t,dt){
      P.LA=mixA(P.LA,planted.slice(15,17),lock);P.RA=mixA(P.RA,planted.slice(17,19),lock)
     }
    }
+   if(clear){
+    const safe=clear*smooth(-.42,-.15,rel)
+    P.RK=mixA(P.RK,[-.94,-.35,.65],safe)
+    P.RF[0]-=.13*safe
+    P.RF[2]-=.18*safe
+   }
    // Project the pelvis into the intersection of the two leg reach spheres.
    // Neither ankle is pulled along the pitch by the hand solver.
    const hipQ=turnBy(new Q4(),P.hipR),hip=new V(...P.hip)
@@ -117,13 +127,14 @@ function solveBatter(t,dt){
    const n=s.strike.n,go=V3(...S3.v).normalize().lerp(n,.45).normalize(),C=new V();
    const mids=mv3=>{const q=bodyAt(0,0,{S:S3,T:.2,move:mv3}),M=m<0?mirrorP(Object.assign(stand(),q)):Object.assign(stand(),q);f.pose({...M,rel:true,fly:true,LH:[.1,-.4,.2],RH:[-.1,-.4,.2]});C.copy(f.shoulder.L).add(f.shoulder.R).multiplyScalar(.5);C.x*=m;return C};
    // Too far or too near for his arms: the hips take him there.
-   const move=[0,0,0];for(let i=0;i<(B.knee?0:4);i++){const u=aim.clone().sub(mids(move)),l=u.length(),e=l-clamp(l,.62,1.04);if(abs(e)<.004)break;u.multiplyScalar(e/l);move[0]=clamp(move[0]+u.x,-.22,.26);move[1]=clamp(move[1]+u.y,-.16,.05);move[2]=clamp(move[2]+u.z,-.26,.30)}
+   const move=[0,0,0];for(let i=0;i<(B.knee||stretch?0:4);i++){const u=aim.clone().sub(mids(move)),l=u.length(),e=l-clamp(l,.62,1.04);if(abs(e)<.004)break;u.multiplyScalar(e/l);move[0]=clamp(move[0]+u.x,-.22,.26);move[1]=clamp(move[1]+u.y,-.16,.05);move[2]=clamp(move[2]+u.z,-.26,.30)}
    const speed=clamp(s.batSpeed||18,6,31);let plan;
    for(let i=0;i<6;i++){// both hands must reach the handle at the ball: what is missing comes from the hips
-    plan=planSwing(S3,mids(move).clone(),s.strike,go,speed);const need=new V();
-    for(const [k,at] of [[m>0?'L':'R',0],[m>0?'R':'L',.125]]){const S=f.shoulder[k].clone();S.x*=m;const g=plan.H0.clone().addScaledVector(plan.D0,at).sub(S),e=g.length()-.554;if(e>need.length())need.copy(g).setLength(e)}
+    mids(move);const need=new V();
+    for(const [k,at] of [[m>0?'L':'R',0],[m>0?'R':'L',.125]]){const S=f.shoulder[k].clone();S.x*=m;const g=s.strike.grip.clone().addScaledVector(s.strike.d,at).sub(S),r=g.length(),e=r-clamp(r,.245,.554);if(abs(e)>need.length())need.copy(g).multiplyScalar(e/max(.001,r))}
     if(need.length()<.004||i===5)break;move[0]=clamp(move[0]+need.x*1.1,-.45,.48);move[1]=clamp(move[1]+need.y*1.1,-.35,.16);move[2]=clamp(move[2]+need.z*1.1,-.56,.59)
    }
+   plan=planSwing(S3,mids(move).clone(),s.strike,go,speed);
    sw=s.swing=Object.assign(plan,{key,m,move});
   }
   const o=bodyAt(rel,at,sw);for(const j of ['hip','hipR','spine','LF','RF','LA','RA','LK','RK'])P[j]=mv(P[j]||o[j],o[j]);
@@ -187,7 +198,7 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   const constrained=bat?smooth(.006,.042,abs(rel)):1
   // The strike arc already solved for both grips. Project only free poses.
 
-  for(let i=0;i<4;i++)for(const s of ['L','R']){const S=f.shoulder[s],g=hand.clone().addScaledVector(d,s===top?0:.125),e=g.distanceTo(S);if(e>.575)hand.addScaledVector(S.clone().sub(g).normalize(),(e-.575)*constrained);else if(e<.20)hand.addScaledVector(g.sub(S).normalize(),(.20-e)*constrained)}
+  for(let i=0;i<4;i++)for(const s of ['L','R']){const S=f.shoulder[s],g=hand.clone().addScaledVector(d,s===top?0:.125),e=g.distanceTo(S);if(e>.575)hand.addScaledVector(S.clone().sub(g).normalize(),(e-.575)*constrained);else if(e<.25)hand.addScaledVector(g.sub(S).normalize(),(.25-e)*constrained)}
   const normal=fc.clone().addScaledVector(d,-fc.dot(d)).normalize()
   const clearance=bladeFloor(hand,d,normal)
   if(clearance<.002)hand.y+=.002-clearance
@@ -207,6 +218,15 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
    for(let r=.12;r<=.84;r+=.12){pt.copy(hand).addScaledVector(d,r);
     const h=pt.distanceTo(head);if(h<.25)d.addScaledVector(pt.clone().sub(head).normalize(),(.25-h)/max(.3,r)*free);
     const A=f.b.hips.position,C=f.b.chest.position,ax=C.clone().sub(A),t=clamp(pt.clone().sub(A).dot(ax)/ax.lengthSq(),-.1,1.5);spine.copy(A).addScaledVector(ax,t);
+    if(r>=.24&&free>0){
+     // Clearance from the padded shin and thigh, including the blade edges.
+     for(const leg of ['L','R'])for(const bone of ['th','sh']){
+      const a=f.b[bone+leg].position,b=f.b[(bone==='th'?'sh':'ft')+leg].position
+      const line=b.clone().sub(a),k=clamp(pt.clone().sub(a).dot(line)/line.lengthSq())
+      const delta=pt.clone().sub(a).addScaledVector(line,-k),gap=delta.length()
+      if(gap<.154)d.addScaledVector(delta.normalize(),(.154-gap)*free/max(.35,r))
+     }
+    }
     const e=pt.distanceTo(spine);if(e<.22)d.addScaledVector(pt.clone().sub(spine).normalize(),(.22-e)/max(.3,r)*free);d.normalize()}
    if(old.angleTo(d)<.01)break;place2();
   }

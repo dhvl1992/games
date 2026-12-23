@@ -16,7 +16,7 @@ let target,surfaceType,weather,remaining,active,overStart,opening
 const oversLeft=3,pick=n=>floor(Math.random()*n)
 const current=()=>attack[active]
 const conditions=()=>pitches[surfaceType].name+' pitch · '+skies[weather].name+' · '+times[dayTime].name+(venue?' · stadium':'')
-let score,outs,balls,striker,partner,history,stance,mode,phase,shot,paused=false,elapsed=0,muted=false,lastFrame=0
+let score,outs,balls,striker,partner,history,stance,phase,shot,paused=false,elapsed=0,muted=false,lastFrame=0
 let cover=0,facing=1// which hand the last batter used
 let selection={x:.16,L:5.95,swing:1,speed:138},card={bat:{},bowl:{}}
 const recordsKey='finisher.three.v1'
@@ -60,7 +60,7 @@ function reset(again=false){
  closeFields();deliveries=[];card={bat:{},bowl:{}}
  if(again&&startState)restoreStart();else{drawMatch();rememberStart()}
  balls=oversLeft*6;remaining=[2,2,2];active=-1;fieldPick=1;excite=0;tally=[];momentAt=-1
- history=[];faced='';mode=1;paused=false;shot=null;around=false;arrange()
+ history=[];faced='';paused=false;shot=null;around=false;arrange()
  dressPitch();dressBatters();dressFielders();choose()
 }
 function drawMatch(){
@@ -255,7 +255,7 @@ function settle(){
  if(shot.wide)feed.push('wd')
  else{
   balls--;striker.r+=run;striker.b++
-  history.push({...plan,result:wicket?'W':run,dismissal:wicket});feed.push(wicket?'W':run)
+  history.push({...plan,height:shot.impact.y,result:wicket?'W':run,dismissal:wicket});feed.push(wicket?'W':run)
  }
  if(wicket){
   outs++
@@ -384,7 +384,7 @@ function render(){
 // The delivery: wide on the run-up, closing in on the batter as the ball gets there. One slow, straight zoom.
 function ballCam(t,s){
  const u=ease(clamp((t-s.release)/(s.contact-s.release))),start=bowlerZ(min(t,s.release))-(portrait?2.6:2.0)
- return pitchCam(lerp(start,portrait?1.6:2.2,u),portrait?.24:.20,portrait?.84:.92,lerp(portrait?5.2:9,portrait?4.3:6.4,u))
+ return pitchCam(lerp(start,portrait?1.6:2.2,1-(1-u)**2),portrait?.24:.20,portrait?.84:.92,lerp(portrait?5.2:9,portrait?4.3:6.4,u))
 }
 // Down the pitch to a spinner: he is there just before the ball. Out of his ground.
 // Use the recorded root every time, including cinematic cuts and arbitrary seeks.
@@ -422,7 +422,7 @@ function flight(t){
  if(t>s.release&&after<0){runner.position.z=-9.3+backing;runner.moving=backing>.02;runner.heading=0}
  stepOut(s,t)
  if(after>=0){
-  if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit',clamp((s.exitSpeed-8)/28));if(!s.edge&&s.exitSpeed>20){const brute=s.exitSpeed>34;freeze=0;jolt=brute?1.1:s.exitSpeed>30?1:.6;buzz(brute?[60,20,40]:s.exitSpeed>30?35:18);if(brute){sound('boom');excite=1}}}else if(s.padHit)sound('bounce')}
+  if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit',clamp((s.exitSpeed-8)/28));if(!s.edge&&s.exitSpeed>20){const brute=s.exitSpeed>34;freeze=0;jolt=brute?1.1:s.exitSpeed>30?1:.6;buzz(brute?[60,20,40]:s.exitSpeed>30?35:18);if(brute){sound('boom');excite=1}}}else if(s.padHit)sound('bounce');else if(!s.leave&&!s.duck&&s.intent.power===2)sound('whoosh',.38)}
   if(s.events.length&&at>=s.events[0]&&!s.landed){s.landed=true;sound('turf')}
   moveField(s,at,rest);coverWickets(s,at,rest)
   // The man at your end keeps his bat in the crease until you let go. Then he walks a step or two, ready to run, and goes back if there is nothing.

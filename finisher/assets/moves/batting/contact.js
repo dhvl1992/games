@@ -42,6 +42,7 @@ function bladeFloor(hand,d,n){
  const sideY=n.z*d.x-n.x*d.z
  return hand.y+min(.262*d.y,.85*d.y)-.054*abs(sideY)+min(-.046*n.y,.026*n.y)
 }
+const strikeLength=(height,offset)=>clamp(max(.64+offset,.894-height),.355,.832)
 function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const S=swings[intent.shot],sweep=shotBook[intent.shot].knee
  const ball=new V(intent.meetZ-impact.z,impact.y,impact.x-intent.side*intent.rootX)
@@ -50,7 +51,7 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const base=preferred.clone().addScaledVector(n,-preferred.dot(n)).normalize()
  const width=(miss?.16:edge?clamp(abs(across),.057,.083):min(.052,abs(across)))*Math.sign(across||1)
  // A yorker must meet the toe. The width, bow and back also need clearance.
- const length=clamp(max(.64+offset,.894-ball.y),.355,.832)
+ const length=strikeLength(ball.y,offset)
  const hit=miss?null:bladeDepth(width,length)
  const depth=hit?.depth??.055
  const shoulder=new V(.10,sweep?.96:1.23,ball.z*.63+.08)
@@ -68,7 +69,7 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const valid=!!hit&&floorY>=0
  const point=hit?x.clone().multiplyScalar(hit.point.x).addScaledVector(d,-hit.point.y).addScaledVector(n,hit.point.z):d.clone().multiplyScalar(length)
  const axis=d.clone().cross(n).normalize(),rate=clamp(batSpeed,-3,32)
- const omega=axis.clone().multiplyScalar(rate*.72/.64),translation=n.clone().multiplyScalar(rate*.28)
+ const omega=axis.clone().multiplyScalar(rate*.72/max(.50,length)),translation=n.clone().multiplyScalar(rate*.28)
  const velocity=omega.clone().cross(point).add(translation)
  return {ball,grip,d,n,x,point,length,width,axis,omega,translation,velocity,valid}
 }
@@ -78,4 +79,19 @@ function strikeAt(plan,t){
  const a=plan.omega.dot(plan.axis)*t
  return {hand:plan.grip.clone().addScaledVector(plan.translation,t),
   d:spin(plan.d,plan.axis,a),n:spin(plan.n,plan.axis,a)}
+}
+
+// The contact pose is solved at a known time. Reject an approach that was
+// already inside the face before then. Subdivide the last 1/240 s, where
+// one displayed frame can span several ball diameters.
+function clearApproach(plan,vin){
+ const incoming=new V(-vin.z,vin.y,vin.x)
+ const nearest=new V()
+ for(let j=4;j>=1;j--){
+  const t=-j/960,q=strikeAt(plan,t)
+  const v=plan.ball.clone().addScaledVector(incoming,t).sub(q.hand)
+  const local=new V(v.dot(plan.x),-v.dot(q.d),v.dot(q.n))
+  if(local.z<0||bladeGap(local,nearest)<-.001)return false
+ }
+ return true
 }
