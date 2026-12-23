@@ -1,6 +1,6 @@
 "use strict";
 const radius=.036,gravity=9.81,dt=1/120,rope=68.75
-const lines=['wide','off','middle','leg'],lengths=['Yorker','Full','Good','Short']
+const lines=['outside off','off','middle','leg'],lengths=['Yorker','Full','Good','Short']
 const lengthZ=[.72,3.25,5.95,8.85]
 // Left and right. All of this file is worked out as if the batter were right-handed: plus x is his off side.
 // batSide() turns that into real places on the ground, so for a left-hander everything is the other way round.
@@ -49,7 +49,7 @@ function incomingPosition(s,u,out){
  const f=clamp(u/s.incoming),h=max(0,u-s.first)
  const y=h>0?radius+h*(s.rebound-.5*gravity*h):s.origin.y+u*(s.fall-.5*gravity*u)
  const z=s.origin.z+s.speed*(min(u,s.first)+s.skid*h)
- return out.set(lerp(s.origin.x,s.base,f)+s.curve*f**2.65+s.turn*h/s.last,max(radius,y),z)
+ return out.set(lerp(s.origin.x,s.base,f)+s.curve*f**2.65+(h>0&&s.last?s.turn*h/s.last:0),max(radius,y),z)
 }
 function decide(){
  const plan={...selection,line:lineOf(selection.x),len:lenOf(selection.L),bowler:active,around,name:striker.name}
@@ -60,7 +60,8 @@ function decide(){
  const familiar=(same?min(1,(belief.repeated-.65)*.40):0)*(level<0?max(.15,1+level/16):1)
  const spin=active===0,seam=active===1,ground=pitches[surfaceType],air1=skies[weather],wet=slippery()
  const m=batSide(),blow=m*wind.x
- const release=releases[active],origin=new V(m*handX(),spin?2.07:2.18,-9.34)
+ const release=releases[active],origin=shot.handAtRelease?.clone()||new V(handX(),spin?2.07:2.18,-9.34)
+ origin.x*=m
  const skid=ground.skid+(wet?.04:0)
  const bounce=ground.bounce-(wet?.035:0)
  const speed=(plan.speed+bell()*3.4)/3.6
@@ -69,23 +70,25 @@ function decide(){
  const toss=length<.12
  if(toss)length=min(length,-.35)
  // Drift acts in flight. Seam and spin change lateral velocity at the bounce.
+ const rpm=spin?(swing?1550:925)+bell()*120:630+bell()*60
+ const seamTilt=(spin?42:16)*swing+bell()*(wet?9:5)
  const air=(seam?.164:.12)*air1.swing*(1+(current().stock-plan.speed)*.011)
- const curve=swing*(spin?-.036:air+bell()*.024)
+ const curve=(spin?-.036*swing*rpm/1550:air*clamp(seamTilt/16,-1.25,1.25))+blow*.009
  const grip=ground.grip*air1.grip*(dewy()?.74:1)
- const spinTurn=(.234+(84-plan.speed)*.003)*grip*clamp(length/5,0,1.32)
- const seamTurn=ground.seam*(seam?1:.7)*clamp(length/4)
- const turn=swing*(spin?spinTurn:seamTurn)+bell()*.014
- const first=(8.6-origin.z-length)/speed,last=toss?1e-4:length/(speed*skid),incoming=toss?(8.6-origin.z)/speed:first+last
+ const spinTurn=swing*(.234+(84-plan.speed)*.003)*grip*rpm/1550
+ const seamTurn=ground.seam*(seam?1:.7)*(.5*sin(seamTilt*rad*3)+bell()*.75)
+ const turn=toss?0:((spin?spinTurn:seamTurn)+bell()*.014)*clamp(length/4,0,1.32)
+ const first=(8.6-origin.z-length)/speed,last=toss?0:length/(speed*skid),incoming=toss?(8.6-origin.z)/speed:first+last
  // Work back from the spot: where must the ball be heading so that it lands there?
  const reachK=clamp(first/incoming),land=plan.x+bell()*accuracy+blow*(spin?.020:.013)// the wind is yours to allow for
  const base=toss?land:clamp(origin.x+(land-origin.x-curve*reachK**2.65)/reachK,-1.9,2.0)
  const fall=(radius-origin.y+.5*gravity*first*first)/first
  const rebound=(gravity*first-fall)*(bounce+bell()*(.066+ground.uneven))
- const incomingData={speed,origin,first,last,incoming,fall,rebound,base,curve,turn,skid}
+ const incomingData={rpm,seamTilt,speed,origin,first,last,incoming,fall,rebound,base,curve,turn,skid}
  const pitch=incomingPosition(incomingData,first,new V())
  const impact=incomingPosition(incomingData,incoming,new V())
- const vin=new V((base-origin.x+2.65*curve)/incoming+turn/last,toss?fall-gravity*incoming:rebound-gravity*last,toss?speed*.98:speed*skid)
- const contact=release+incoming*1.64
+ const vin=new V((base-origin.x+2.65*curve)/incoming+(toss?0:turn/last),toss?fall-gravity*incoming:rebound-gravity*last,toss?speed:speed*skid)
+ const scale=typeof realSpeed!=='undefined'&&realSpeed?1:1.64,contact=release+incoming*scale
  // The foot plant commits before the late swing. Repeating the same ball rewards anticipation.
  const expectation=belief.lean*.16
  const confidence=abs(belief.lean)**2
@@ -131,7 +134,7 @@ function decide(){
  let centre=clamp(1-.72*(across/.092)**2-.48*(offset/.22)**2)
  let solid=clamp(centre*(1-.28*difficulty)+.07*familiar)
  let batMass=.40+.54*solid
- let restitution=.16+.34*solid
+ let restitution=(.16+.34*solid)*(1-.14*clamp(abs(offset)/.22)**2)
  let transfer=(1+restitution)/(1+.156/batMass)
  const desiredSpeed=([15.5,30.4,37.6][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)
  let elevation=[-6,1,31][mode]+between(-2.4,2.4)+offset*52
@@ -151,8 +154,11 @@ function decide(){
   let impulse=transfer*relative
   velocity.multiplyScalar(slip).addScaledVector(normal,impulse+(1-slip)*vin.dot(normal))
   if(edge){
-   const glance=Math.sign(across)*(.115+(abs(across)-.054)*8.4)+bell()*.079
-   velocity.set(vin.z*glance*.72,vin.y*.45+between(-2.05,2.5),vin.z*between(.59,.83))
+   // Thin edges preserve more forward momentum. Thicker ones deflect across the cordon.
+   const thickness=clamp(1-(abs(across)-.054)/radius)
+   const tangent=clamp(.94-.36*thickness-.09*abs(offset)/.24,.44,.94)
+   const glance=Math.sign(across)*(.07+.42*thickness)+normal.x*.10
+   velocity.set(vin.x*.5+vin.z*glance,vin.y*.46+normal.y*5+offset*8,vin.z*tangent)
   }
  }
  // Check pad impact before the stumps. He always plays a shot.
@@ -160,7 +166,7 @@ function decide(){
  const predict=t=>impact.clone().addScaledVector(vin,t).add(new V(0,-gravity*t*t/2,0))
  const pad=predict(padTime),stump=predict(stumpTime)
  const footX=-.118+belief.lean*.188+clamp(base*.28,-.04,.08)
- const padHit=miss&&pad.y<.69&&(abs(pad.x-footX)<.087||abs(pad.x-(footX-.23))<.085)
+ const padHit=miss&&pad.y>=0&&pad.y<.69&&(abs(pad.x-footX)<.087||abs(pad.x-(footX-.23))<.085)
  const pitched=toss||pitch.x>=-.114,inLine=abs(pad.x)<=.114,hitting=abs(stump.x)<=.15&&stump.y<=.747&&stump.y>=0
  let exitSpeed=velocity.length()
  let a=wrap(Math.atan2(velocity.x,-velocity.z)/rad)
@@ -195,7 +201,7 @@ function decide(){
    let u=velocity.length()
    velocity.multiplyScalar(max(0,1-((dewy()?1.42:air1.roll)+.005*u*u)*dt/max(.01,u)))
   }
-  let oldZ=v.z
+  const prev=path.at(-1),oldZ=v.z
   v.addScaledVector(velocity,dt)
   if(v.y<=radius&&!rolling){
    v.y=radius+(radius-v.y)*.44
@@ -206,8 +212,16 @@ function decide(){
    bounces++;events.push(time)
   }
   path.push(v.clone())
-  if(oldZ<10.06&&v.z>=10.06&&(miss?hitting:abs(v.x)<.148&&v.y<.758)){
-   wicket='Bowled';why=miss?'Through the gate':'Played on';break
+  // Interpolate both misses and played-on shots at the actual wicket plane.
+  if(oldZ<10.06&&v.z>=10.06){
+   const frac=(10.06-oldZ)/(v.z-oldZ),cross=prev.clone().lerp(v,frac)
+   const post=clamp(round(cross.x/.114),-1,1)
+   const hitsPost=abs(cross.x-post*.114)<=.0185+radius&&cross.y<=.70+radius
+   const hitsBail=abs(cross.x)<=.126&&abs(cross.y-.722)<=radius+.0085
+   if(hitsPost||hitsBail){
+    stump.copy(cross);path[path.length-1]=cross;time-=(1-frac)*dt
+    wicket='Bowled';why=miss?'Beaten by the ball':'Played on';break
+   }
   }
   if(hypot(v.x,v.z)>=rope){
    if(!miss){
@@ -245,7 +259,7 @@ function decide(){
  const duration=clamp(time*(time<1?1.8:1),.46,2.7)
  // Now put it on the real ground.
  if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
- const done={...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
+ const done={scale,breakPost:clamp(round(stump.x/.114),-1,1),...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
   across,offset,meant:angle,normal,batSpeed,edge,miss,exitSpeed,path,time,duration,events,
   fielder,pursuit,catchY,drop,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
  done.act=planCatch(done);nameShot(done)

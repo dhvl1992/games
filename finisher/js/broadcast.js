@@ -1,0 +1,182 @@
+"use strict"
+// Fit the lens to the subjects after evaluating the ball and the hands.
+// Re-centre in camera space. Both axes respect the portrait score strip.
+function framePlay(cam, points, minHeight=0){
+ const [x,y,z,angle,,lens]=cam
+ let lo=Infinity,hi=-Infinity
+ for(const v of points){
+  const delta=wrapA(Math.atan2(v.x-x,z-v.z)-angle)
+  lo=min(lo,delta);hi=max(hi,delta)
+ }
+ const yaw1=angle+(lo+hi)/2
+ let top=Infinity,bottom=-Infinity,wide=.0001,depth=Infinity
+ for(const v of points){
+  const dx=v.x-x,dz=z-v.z,d=max(.2,dx*sin(yaw1)+dz*cos(yaw1))
+  depth=min(depth,d)
+  wide=max(wide,abs(dx*cos(yaw1)-dz*sin(yaw1))/d)
+  const slope=(y-v.y)/d
+  top=min(top,slope);bottom=max(bottom,slope)
+ }
+ const f=min(lens,.38*W/H/wide,.59/max(.001,bottom-top),depth/max(.01,minHeight))
+ return [x,y,z,yaw1,.496-f*(top+bottom)/2,f]
+}
+function directPlay(s,after,at,rest,v){
+ const r=s.relay,a=s.act
+ if(r&&rest>=r.launch){
+  // A cut to the wicket, never a spin around the ball.
+  const q=r.receiver.position,post=new V(0,.38,10.06*r.end)
+  const k=clamp((rest-r.launch)/r.flight),near=ease(clamp((k-.45)/.55))
+  const eye=lookCam(-r.end,0,1,post.z,lerp(14,7,near),.5)
+  const subjects=[v,post,q.clone().setY(1.9),r.runner.position.clone().setY(1.65)]
+  if(k>.65)subjects.push(r.runner.position)
+  if(r.close&&k>.82){
+   const side=r.runner.position.x>0?-1:1
+   return framePlay([side*12,1.36,r.end*8.84,-side*PI/2,.5,1.42],subjects,portrait?7:4)
+  }
+  const view=framePlay(eye,subjects,portrait?8:5),was=s.lastView
+  // Same tower: swing across to the wicket. Another tower: a clean cut.
+  const swing=(rest-r.launch)/.42
+  if(!was||swing>=1||Math.hypot(was[0]-view[0],was[2]-view[2])>=6)return view
+  const cam=[...blendCam(was,view,ease(clamp(swing)))],x=v.x-cam[0],z=cam[2]-v.z
+  // The ball always stays in the picture while it swings.
+  const room=Math.atan(.42*W/H/cam[5]),aside=wrapA(Math.atan2(x,z)-cam[3])
+  cam[3]+=aside-clamp(aside,-room,room)
+  const up=cam[5]*(cam[1]-v.y)/Math.hypot(x,z)+cam[4]
+  cam[4]+=clamp(up,.16,.9)-up
+  return cam
+ }
+ const end=s.path.at(-1)
+ const close=(s.edge||s.miss||s.fielder?.p.slot||s.fielder?.p===keeper)&&abs(end.x)<7&&end.z<24
+ const ahead=sample(s,min(s.time,at+.11),new V())
+ if(close){
+  const cam=blendCam(ballCam(s.contact,s),lookCam(-1,end.x,.9,end.z,portrait?9:6,.5),ease(clamp(after/.38)))
+  const subjects=[v,ahead,new V(0,1.9,9),new V(0,0,10)]
+  if(s.fielder)subjects.push(s.fielder.p.position.clone().setY(1.85))
+  return s.lastView=framePlay(cam,subjects,portrait?8:5)
+ }
+ const approach=a?ease(clamp((at-s.time+.85)/.8)):.45*ease(clamp((at-s.time+.8)/.8))
+ const follow=followCam(s,v,approach,rest)
+ const cam=farEnd(s)<0?blendCam(ballCam(s.contact,s),follow,ease(clamp((after-.04)/.32))):after<.22?ballCam(s.contact,s):follow
+ const subjects=[v,ahead]
+ if(approach>.2&&s.fielder){
+  const p=s.fielder.p.position
+  subjects.push(p,p.clone().setY(2))
+ }
+ return s.lastView=framePlay(cam,subjects,portrait?8:5)
+}
+
+function runTravel(progress,limit){
+ const k=1-abs(clamp(progress,0,limit)-1)
+ return lerp(k,.5-.5*cos(PI*k),.45)
+}
+// Cover the two wickets and back up the selected throw.
+function planReturn(s){
+ const a=s.act
+ if(!a||a.lost||s.wicket||s.miss||s.run>=4)return
+ if(!s.run){
+  if(a.kind==='pick'||a.kind==='barrier')a.hold=true
+  return
+ }
+ if(a.kind!=='pick'&&a.kind!=='barrier'&&a.kind!=='dive')return
+ const used=new Set([a.p])
+ const launch=a.kind==='dive'?max(1.05,a.after||1.1)+throwAt:throwAt
+ const strideTime=2.66+(slippery()?.08:0)
+ s.attempts=s.run
+ // Now and then they hesitate over the call. Then a good throw has a real chance.
+ const setOff=.5+(Math.random()<.3?.15+.5*Math.random():0)
+ const reserve=(preferred,to)=>{
+  const p=preferred&&!used.has(preferred)?preferred:field.filter(f=>!used.has(f)).sort((l,r)=>l.position.distanceToSquared(to)-r.position.distanceToSquared(to))[0]
+  used.add(p)
+  return {p,to,from:p===bowler?new V(lane(),0,-7.4):p.position.clone()}
+ }
+ const options=[1,-1].map(end=>{
+  const to=new V(a.end.x>0?.49:-.49,0,end*10.28)
+  const cover=reserve(end>0?keeper:bowler,to)
+  const distance=a.end.distanceTo(to),flight=clamp(distance/31,.24,2.55)
+  const runnerAtEnd=(s.run===1)===(end>0)?runner:hitter
+  const ready=cover.from.distanceTo(to)/5.9+.65
+  const arrival=max(ready,s.time+launch+flight)
+  const margin=setOff+strideTime*s.run-arrival-.18+(runnerAtEnd===hitter?.06:0)
+  return {end,cover,flight,margin,runner:runnerAtEnd}
+ })
+ const chosen=options.sort((b,c)=>c.margin-b.margin)[0]
+ const {end,cover,flight}=chosen
+ const behind=cover.to.clone().sub(a.end).setY(0).normalize().multiplyScalar(5).add(cover.to)
+ const backup=reserve(null,behind)
+ const targetPoint=cover.to.clone().setY(1.02)
+ const dir=a.end.clone().sub(cover.to).setY(0).normalize()
+ targetPoint.addScaledVector(dir,.44)
+ a.target=targetPoint
+ a.launch=launch
+ const finish=max(launch+flight+.52,setOff+s.run*strideTime-s.time+.12)
+ s.relay={strideTime,setOff,close:abs(chosen.margin)<.52,end,receiver:cover.p,runner:chosen.runner,roles:[...options.map(o=>o.cover),backup],flight,launch,finish}
+}
+function coverWickets(s,at,rest){
+ const r=s.relay
+ if(!r)return
+ const t=at+rest
+ for(const role of r.roles){
+  const {p,to}=role
+  if(!role.started){
+   if(t<(p===bowler?.28:.17))continue
+   role.started=true;role.from.copy(p.position);role.t=t
+  }
+  const d=role.from.distanceTo(to)
+  const travel=runReach(t-role.t+.21)
+  const k=clamp(travel/max(.05,d))
+  p.position.lerpVectors(role.from,to,k)
+  p.covering=true;p.moving=k<1;p.destination=to;p.watch=true;p.alert=true
+  if(!p.moving){
+   p.receiving=p===r.receiver
+   p.lookAtThrow=s.act.end
+   p.gatherTime=rest-r.launch-r.flight
+  }
+ }
+}
+function receivePose(p,dt){
+ const q=p.lookAtThrow,face=Math.atan2(q.x-p.position.x,q.z-p.position.z)
+ const tuck=ease(clamp(p.gatherTime/.26)),P=stand()
+ P.hip=[0,.82-.10*tuck,-.06];P.hipR=[.18,0,0];P.spine=[.2+.1*tuck,0,0]
+ P.LF=[.24,.085,.08];P.RF=[-.22,.085,-.06]
+ P.LH=[-.11,-.24-.18*tuck,.46-.22*tuck];P.RH=[.11,-.24-.18*tuck,.46-.22*tuck]
+ P.LE=[.8,-.4,-.3];P.RE=[-.8,-.4,-.3]
+ if(shot.relay.close&&p.gatherTime>0){
+  const d=toLocal(p,new V(0,.72,10.06*shot.relay.end)),k=ease(clamp(p.gatherTime/.15))
+  for(const arm of ['RH','LH'])P[arm]=mixA(P[arm],[d.x+(arm==='RH'?.16:-.16),-.42,d.z],k)
+ }
+ settleP(p,P,face,dt,21);palmOf(p,{kind:'take'})
+}
+// Evaluate after poses. The throwing palm and the receiving palm are in world space.
+function returnBall(s,rest){
+ const r=s.relay,a=s.act,p=s.holder
+ if(!p?.palm)return
+ if(!r||rest<r.launch){
+  ball.position.lerpVectors(a.end,p.palm,clamp(rest/.07))
+  if(r)r.from=p.palm.clone()
+  showBall(ball.position.clone(),null,0);return
+ }
+ const k=clamp((rest-r.launch)/r.flight),from=r.from||p.palm
+ const dest=r.receiver.receiving&&r.receiver.palm?r.receiver.palm:a.target
+ const pos=from.clone().lerp(dest,k)
+ pos.y+=4.905*r.flight*r.flight*k*(1-k)
+ if(!r.sent){sound('release');r.sent=true}
+ if(k>=1&&!r.taken&&r.receiver.receiving){sound('glove');r.taken=true;r.gather=rest}
+ if(r.close&&r.taken){
+  const sweep=clamp((rest-r.gather)/.18)
+  pos.lerp(new V(0,.72,r.end*10.06),ease(sweep))
+  if(sweep>=1&&!r.checked){
+   r.checked=true
+   // Evaluate the runner on the same clock as the throw, independent of render speed.
+   const ground=runTravel((s.time+r.launch+r.flight+.18-r.setOff)/r.strideTime,s.attempts)
+   const z=r.runner===hitter?9.16-18.46*ground:-9.3+18.46*ground
+   if(r.end*z<8.84){
+    s.wicket='Run out';s.run=s.attempts-1
+    s.dismissed=r.runner===hitter?s.batter:partner
+    s.why=s.dismissed.name+' short of the crease'
+    r.broken=rest;s.replayed=true
+    sound('wicket')
+   }
+  }
+ }
+ showBall(pos,null,rest)
+}

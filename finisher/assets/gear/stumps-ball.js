@@ -8,9 +8,18 @@ const sets=[-10.06,10.06].map(z=>{const lamp=lampMat(),g=new THREE.Group();g.pos
 const bailLight=new THREE.PointLight('#ff3a1c',0,5,1.6);bailLight.position.set(0,.8,10);scene.add(bailLight);
 // b = seconds since the ball hit. The struck stump cartwheels away, the others lean, the bails fly.
 function breakStumps(b){
- const q=sets[1],hit=b>0?clamp(round((shot?.stump?.x??0)/.1),-1,1):9,lit=b>0&&b<1.6&&(b<.55||floor(b*9)%2===0);
+ const runBreak=phase==='live'&&shot?.relay?.broken!=null
+ const q=sets[runBreak&&shot.relay.end<0?0:1]
+ for(const other of sets)if(other!==q){
+  other.lamp.emissiveIntensity=0
+  other.bails.forEach((obj,i)=>{obj.position.set((2*i-1)*.057,.722,0);obj.rotation.set(0,0,0)})
+  other.posts.forEach((obj,i)=>{obj.position.set((i-1)*.114,0,0);obj.rotation.set(0,0,0)})
+ }
+ if(runBreak)b=max(.001,shot.direct.rest-shot.relay.broken)
+ bailLight.position.z=q.g.position.z
+ const hit=b>0?(shot?.breakPost??0):9,lit=b>0&&b<1.6&&(b<.55||floor(b*9)%2===0);
  q.lamp.emissiveIntensity=lit?2.4:0;bailLight.intensity=lit?.9*max(0,1-b*.6):0;
- q.posts.forEach((s,j)=>{const i=j-1;s.position.set(i*.114,0,0);s.rotation.set(0,0,0);if(!(b>0))return;
+ q.posts.forEach((s,j)=>{const i=j-1;s.position.set(i*.114,0,0);s.rotation.set(0,0,0);if(!(b>0)||runBreak)return;
   if(i===hit){const L=.78,f=min(b,L),y=2.35*f-.5*9.81*f*f*.62,a=-(min(b,L+.05))*8.4;
    // Turn about the middle of the stump, not its foot.
    s.rotation.set(-a,0,.35*min(b*2,1));put.position.set(i*.114+.55*f,max(.03,.355+y),.95*f);va.set(0,.355,0).applyEuler(s.rotation);s.position.copy(put.position).sub(va);
@@ -23,7 +32,7 @@ const trail=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.Me
 function showBall(v,back,spin){// back(i) gives earlier places for a short blur
  ball.visible=!!v;trail.visible=!!(v&&back);if(!v)return;
  ball.position.copy(v);const far=camera.position.distanceTo(v)*H/F,big=clamp(far*.0036/.036*(portrait?1.25:1.1),1,8);ball.scale.setScalar(big);
- ball.rotation.set(-spin*17,.3,.2);leather.castShadow=big<3;ballDetail(big);
+ ball.rotation.set(-spin*(shot?.rpm||600)*tau/60,(shot?.seamTilt||0)*rad,.2);leather.castShadow=big<3;ballDetail(big);
  if(back)for(let i=0;i<14;i++){const q=back(i+1);put.position.copy(q);put.rotation.set(0,0,0);put.scale.setScalar(.034*big*(1-i/15));put.updateMatrix();trail.setMatrixAt(i,put.matrix)}
  trail.instanceMatrix.needsUpdate=true;
 }

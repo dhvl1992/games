@@ -14,6 +14,7 @@ function watchBall(p,P){
 }
 const tv=new V();
 function poseFielder(p,t,dt){
+ if(p.receiving&&shot?.relay){receivePose(p,dt);return}
  const now=performance.now()*.001,f=p.phase||(p.phase=rnd()*6),look=p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-p.position.x,9-p.position.z);
  let P,face=look;
  if(p.act){poseAct(p,p.act,p.clock,dt,look,t);return
@@ -29,7 +30,7 @@ function poseFielder(p,t,dt){
  settleP(p,P,face,dt);
 }
 // A fielder dealing with the ball. The dive has its own path, so it is hardly smoothed.
-const throwEnd=a=>new V(0,.95,(a.end.z>0?1:-1)*10.2);
+const throwEnd=a=>a.target||new V(0,.95,(a.end.z>0?1:-1)*10.2);
 function poseAct(p,a,r,dt,look,t0=0){
  const along=Math.atan2(a.dir[0],a.dir[1]),k=a.kind;let P,face=k==='dive'||k==='pick'?along:look;
  if(k==='take'){
@@ -43,8 +44,12 @@ function poseAct(p,a,r,dt,look,t0=0){
   }
  }
  else{
-  if(k==='pick'||k==='barrier'){const to=throwEnd(a);if(r>.10)face=Math.atan2(to.x-p.position.x,to.z-p.position.z)}
-  P=k==='dive'?diveP(a,r):k==='leap'?leapP(a,r,a.run2?hypot(a.run2.evx,a.run2.evz):0):stopP(a,r);
+  if(k==='pick'||k==='barrier'){const to=throwEnd(a);if(!a.hold&&r>.10)face=Math.atan2(to.x-p.position.x,to.z-p.position.z)}
+  P=k==='dive'?diveP(a,r):k==='leap'?leapP(a,r,a.run2?hypot(a.run2.evx,a.run2.evz):0):stopP(a,a.hold?min(.22,r):r);
+  if(k==='dive'&&a.launch&&r>a.launch-throwAt+.15){
+   const q=throwEnd(a);face=Math.atan2(q.x-p.position.x,q.z-p.position.z)
+   P=stopP(a,r-a.launch+throwAt)
+  }
   if(k==='leap')face=look;// he turns to the ball and goes straight up
   p.fig.root.position.set(p.position.x,0,p.position.z);P=fromShoulders(p,P);P.fly=true;
  }
