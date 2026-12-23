@@ -10,6 +10,10 @@ function show(t,broken=0,focus,size=9,rest=0){
   const d=shot.direct
   setCamera(...directPlay(shot,d.after,d.at,rest,ball.position))
  }
+ if(phase==='replay'&&shot?.cut){
+  directCut(shot)
+  if(ball.visible)showBall(ball.position,null,t)
+ }
  breakStumps(broken);crowd();cheerStands();moveAir(dt);
  const q=focus||hitter.position;shine(q.x,q.z,size);dustMat.uniforms.uS.value=F*D;
  for(const p of players){// nobody stands right in front of the lens
