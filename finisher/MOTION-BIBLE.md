@@ -53,6 +53,18 @@ Not there: the spoken calls "Yes", "No", "Wait".
 - Bouncer let go earlier, yorker later: it is the other way round. A ball let go later goes down more steeply and lands shorter. The game works out the angle for every ball.
 - Cut: in the video a hard cut finishes over the shoulder, the doc says by the hip. We do both: over the shoulder for a boundary, by the hip when it is only placed.
 
+## Step 2 again: the swing is physics now (`batting/swing.js`)
+
+Reading depth from flat video gave wrong hand paths. The feet and legs still come from video. Hips, chest, arms and bat are now worked out for every ball: the hips turn first, the chest pulls the arms, the wrists stay cocked and then let the bat go (two rods with a hinge). The pull is solved from the speed the bat needs.
+
+| Median over 8 balls of each shot | Before | Now |
+|---|---|---|
+| Pull: bat goes up and down before the ball | up to 3 times | once in most balls |
+| Hips turned further than the chest at the top (power stored) | pull 1 deg, sweep 4 deg | pull 30 deg, sweep 27 deg |
+| Fastest moment before the ball | no fixed order | hips 0.16 s, chest 0.08, hands 0.07, bat 0.05 (drives) |
+| Fastest hands | 3-9 m/s | 6-11 m/s |
+| Left-hander's blade | looked to the wrong side | mirrored correctly |
+
 ## Step 3, measured (`keepers/`, `catching/`)
 
 | Rule | Doc | Before | Now |
