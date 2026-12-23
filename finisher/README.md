@@ -35,6 +35,8 @@
 | `js/physics.js` | Ball flight, bat contact, result of a ball | change the cricket |
 | `js/bounce.js` | How the ball bounces, slides, rolls and goes on past the rope (numbers in `BALL-PHYSICS.md`) | make the outfield faster or the bounce livelier |
 | `js/tricks.js` | The five balls of each bowler, the set-up (`trapFor`), the kinds of batters and their nerve | change a ball, or how much a set-up is worth |
+| `MOTION-BIBLE.md` | The rules for how everybody moves, and what is done | after every step |
+| `assets/moves/batting/motion.js` | Ten real batting strokes, read frame by frame from video: body, feet, hands and bat | do not edit by hand; each row is one moment |
 | `js/lab.js` | Test mode, only with `?test` in the address: real numbers, side view, no luck | check a ball |
 | `js/broadcast.js` | Camera framing after the hit, throws back to the stumps, run-outs | change run-out chances (`setOff`) or the throw |
 | `js/cinema.js` | Slow-motion scenes: bowled, diving and leaping catches, the biggest sixes | change which balls get one (`feature`) or a camera (`directCut`) |

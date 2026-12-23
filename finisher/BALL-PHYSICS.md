@@ -34,6 +34,8 @@ One flight, 240 steps a second (`flyIn` in `js/bounce.js`): gravity, air drag, t
 
 A normal pitch gives back about 0.63 of the falling speed. That number comes from a fit to tracked balls from Tests [4]. New Zealand Cricket asks its pitches for 0.75-0.84 m at the stumps [5].
 
+After the bat the ball is also in real time: past the edge to the keeper, off the stumps, off the pads and over the rope.
+
 Open the game with `?test` at the end of the address to see these numbers for every ball, with a side view and no luck.
 
 [1] Twomey, Otago, Saunders: Challenges in the development of standards for synthetic turf for Australian football and cricket. https://core.ac.uk/download/213012619.pdf
