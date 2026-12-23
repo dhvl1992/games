@@ -30,7 +30,7 @@ async function load(n){
 function clip(n,vol=1,rate=1,wait=0,cut=0){
  if(muted||!buffers[n])return false
  const s=audioCtx.createBufferSource(),g=audioCtx.createGain();s.buffer=buffers[n];s.playbackRate.value=rate;g.gain.value=vol
- let out=s;if(cut){out=audioCtx.createBiquadFilter();out.type='highpass';out.frequency.value=cut;s.connect(out)}
+ let out=s;if(cut){out=audioCtx.createBiquadFilter();out.type=cut<0?'lowpass':'highpass';out.frequency.value=Math.abs(cut);s.connect(out)}
  out.connect(g).connect(master);s.start(audioCtx.currentTime+wait);return true
 }
 // Where you are decides what is around you.  menu: music.  think: birds by day, crickets at night.  ball: they step back.
@@ -64,6 +64,12 @@ function tone(type,from,to,vol,len,wait=0){
  o.connect(g).connect(master);o.start(t);o.stop(t+len+.02)
 }
 const buzz=p=>{if(!muted)try{navigator.vibrate?.(p)}catch{}}
+function sweep(power){
+ const t=audioCtx.currentTime,len=.42-.16*power,src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain()
+ src.buffer=noiseBuffer;src.loop=true;f.type='bandpass';f.Q.value=1.6;f.frequency.setValueAtTime(420,t);f.frequency.exponentialRampToValueAtTime(900+2300*power,t+len*.8);f.frequency.exponentialRampToValueAtTime(500,t+len)
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05+.30*power,t+len*.78);g.gain.exponentialRampToValueAtTime(.0001,t+len)
+ src.connect(f).connect(g).connect(master);src.start(t);src.stop(t+len+.02)
+}
 function thud(freq,vol,length){
  const t=audioCtx.currentTime,source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),env=audioCtx.createGain()
  source.buffer=noiseBuffer;filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=.65
@@ -72,14 +78,17 @@ function thud(freq,vol,length){
  source.start(t);source.stop(t+length)
 }
 // power 0-1: how hard the ball was hit
-function sound(event,power=.6){
+function sound(event,power=.6,who=2){
  if(!wake())return
  const vary=between(.97,1.04)
  switch(event){
   case 'hit':clip('bat',.95+1.65*power,vary*(1.05-.07*power))||(thud(1150,.68,.16),tone('sine',190,70,.4,.12));break
   case 'edge':clip('bat',.95,1.55*vary,0,1100)||thud(2040,.36,.095);break
-  case 'bounce':clip('pitch',.55,vary)||thud(295,.38,.13);break
-  case 'glove':clip('glove',.55,vary);break
+  case 'bounce':// pace cracks, a cutter grips, a spinner scuffs
+   clip('pitch',.30+.75*power,vary*[1.32,.94,1.12-.20*power][who],0,[900,-1500,0][who])||thud(295,.38,.13);if(power>.75)tone('sine',120,46,.30*power,.10);break
+  case 'glove':clip('glove',.35+.75*power,vary*(1.10-.18*power));break
+  case 'whoosh':sweep(power);break// a quick ball cuts the air
+  case 'boom':tone('sine',105,34,.75,.30);tone('triangle',58,30,.5,.42);break// a hit you feel in your stomach
   case 'replayWicket':clip('stumps',.34,.78);break
   case 'wicket':clip('stumps',1,vary)||thud(2700,.45,.19);buzz([45,30,110]);break
   case 'roar':clip('cheer',.95,1,.10);clip('claps',.4,1,.8);break

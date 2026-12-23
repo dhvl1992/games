@@ -1,16 +1,16 @@
 "use strict";
 // ---------- pitch, weather, time of day: one place for how each looks and how each plays ----------
-// skid: speed kept after the bounce   bounce: how high   uneven: how unpredictable the bounce is
+// bounce: how much of its falling speed comes back. Tracking of 214 Test matches says .63 on a normal pitch, from .54 to .76 (BALL-PHYSICS.md)   rub: friction, it takes the pace off   uneven: how unpredictable the bounce is
 // grip: how much spin turns   seam: sideways movement off the pitch for quicks   help: edge given to [spinner, medium, fast]
 // runs: how many runs it is worth to the batters (keeps matches even)
 const pitches=[
- {name:'Green',note:'seams',    skid:.83,bounce:.55,uneven:0,  grip:.80,seam:.072,help:[-.06,.15,.15],runs:0.96,clay:'#a9b98a',worn:'#b7b58c',dust:'#a3ab74'},
- {name:'Flat', note:'easy to bat',skid:.82,bounce:.54,uneven:0,grip:.72,seam:.010,help:[-.08,-.06,-.04],runs:1.14,clay:'#d9cfb0',worn:'#c9bb95',dust:'#cbb991'},
- {name:'Dry',  note:'spins',    skid:.77,bounce:.48,uneven:.02,grip:1.24,seam:.016,help:[.12,-.05,-.05],runs:0.92,clay:'#d8c08f',worn:'#b99a68',dust:'#cdb183'},
- {name:'Wet',  note:'slow, seams',skid:.75,bounce:.49,uneven:.04,grip:.92,seam:.058,help:[.0,.13,.04],runs:0.96,clay:'#a68f68',worn:'#8a744f',dust:'#8f7a55'},
- {name:'Dusty',note:'spins, uneven',skid:.74,bounce:.45,uneven:.07,grip:1.32,seam:.018,help:[.14,.0,-.06],runs:0.9,clay:'#d39a6a',worn:'#bd7f4e',dust:'#d09460'},
- {name:'Dead', note:'slow, low', skid:.71,bounce:.39,uneven:.01,grip:.78,seam:.010,help:[.0,.0,-.07],runs:1.04,clay:'#c2b48e',worn:'#97835c',dust:'#b7a67d'},
- {name:'Hard', note:'fast, bouncy',skid:.87,bounce:.61,uneven:0,grip:.74,seam:.020,help:[-.06,-.01,.33],runs:1.1,clay:'#e2d8c0',worn:'#cbbd9c',dust:'#d8cdb2'}
+ {name:'Green',note:'seams',    rub:.36,bounce:.68,uneven:0,  grip:.80,seam:.072,help:[-.06,.15,.15],runs:0.96,clay:'#a9b98a',worn:'#b7b58c',dust:'#a3ab74'},
+ {name:'Flat', note:'easy to bat',rub:.35,bounce:.64,uneven:0,grip:.72,seam:.010,help:[-.08,-.06,-.04],runs:1.14,clay:'#d9cfb0',worn:'#c9bb95',dust:'#cbb991'},
+ {name:'Dry',  note:'spins',    rub:.42,bounce:.6,uneven:.02,grip:1.24,seam:.016,help:[.12,-.05,-.05],runs:0.92,clay:'#d8c08f',worn:'#b99a68',dust:'#cdb183'},
+ {name:'Wet',  note:'slow, seams',rub:.4,bounce:.58,uneven:.04,grip:.92,seam:.058,help:[.0,.13,.04],runs:0.96,clay:'#a68f68',worn:'#8a744f',dust:'#8f7a55'},
+ {name:'Dusty',note:'spins, uneven',rub:.46,bounce:.57,uneven:.07,grip:1.32,seam:.018,help:[.14,.0,-.06],runs:0.9,clay:'#d39a6a',worn:'#bd7f4e',dust:'#d09460'},
+ {name:'Dead', note:'slow, low', rub:.46,bounce:.53,uneven:.01,grip:.78,seam:.010,help:[.0,.0,-.07],runs:1.04,clay:'#c2b48e',worn:'#97835c',dust:'#b7a67d'},
+ {name:'Hard', note:'fast, bouncy',rub:.29,bounce:.75,uneven:0,grip:.74,seam:.020,help:[-.06,-.01,.33],runs:1.1,clay:'#e2d8c0',worn:'#cbbd9c',dust:'#d8cdb2'}
 ];
 // swing: movement in the air   slick: wet ball, hard to hold and to spin   soft: how well it comes off the bat   roll: speed the grass takes from a rolling ball every second, m/s
 const skies=[

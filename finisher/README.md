@@ -34,6 +34,8 @@
 | `assets/fonts/` | Barlow (SIL Open Font License) | |
 | `js/physics.js` | Ball flight, bat contact, result of a ball | change the cricket |
 | `js/bounce.js` | How the ball bounces, slides, rolls and goes on past the rope (numbers in `BALL-PHYSICS.md`) | make the outfield faster or the bounce livelier |
+| `js/tricks.js` | The five balls of each bowler, the set-up (`trapFor`), the kinds of batters and their nerve | change a ball, or how much a set-up is worth |
+| `js/lab.js` | Test mode, only with `?test` in the address: real numbers, side view, no luck | check a ball |
 | `js/broadcast.js` | Camera framing after the hit, throws back to the stumps, run-outs | change run-out chances (`setOff`) or the throw |
 | `js/cinema.js` | Slow-motion scenes: bowled, diving and leaping catches, the biggest sixes | change which balls get one (`feature`) or a camera (`directCut`) |
 | `js/drama.js` | Win chance, crowd claps, gasp, dhol, the big word, the pause before a big ball | change when a ball counts as big (`bigBall`) or how loud it is |

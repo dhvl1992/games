@@ -10,6 +10,12 @@ function tactic(s){
  const last=deliveries.filter(d=>d.id===striker.id&&d.who===current().who.id).slice(-2),mine=s.plan.swing,good=s.wicket||!s.run&&!s.wide,g=stance.guess
  const same=last.length===2&&last.every(d=>d.swing===mine&&d.len===s.plan.len)
  if(s.wicket==='Bowled'&&!s.miss)return ['Deflected off the bat',1]
+ const id=s.trick?.id
+ if(good&&s.trap?.name&&s.trap.shock>=.7&&(s.wicket||s.miss||s.edge||s.mistimed))return [s.trap.name,3]
+ if(good&&id&&(s.wicket||s.miss||s.edge)&&id!=='bouncer')return [{top:'It dropped, and then it climbed',flight:'He came for it',cross:'Off the seam. Who knows where',slower:'He was through the shot too soon'}[id],2]
+ if(s.run>=4&&id&&s.trick.seen>1)return ['Too many of those. He knew it',-1]
+ if(s.wicket&&stance.panic)return ['His nerve was gone',3]
+ if(s.run>=4&&s.bad>.35)return [s.toss?'A full toss. Thank you very much':Math.abs(s.late)>60?'You missed your release':s.length<4.2?'Right in his hitting arc':'Short and wide. Gone',-1]
  if(good){
   if(stance.setup&&stance.real.lean*mine<-.3)return ['You set him up',3]
   if(last.length===2&&last.every(d=>d.len===last[0].len)&&s.plan.len!==last[0].len&&stance.real.depth*feetFor[s.plan.len]<-.2)return ['The change of length beat him',3]
@@ -25,7 +31,7 @@ function tactic(s){
 function recordBall(s,note){
  const end=s.path.at(-1),r=v=>+v.toFixed(2),n=40
  deliveries.push({over:21-oversLeft+floor(history.length/6),ball:history.length%6+1,id:striker.id,man:striker.name,bat:striker.bat,who:current().who.id,bowler:current().who.name,
-  kind:swingName(batSide()*s.plan.swing),swing:s.plan.swing,len:s.plan.len,length:s.toss?'Full toss':lengths[lenOf(s.length)],speed:round(s.speed*3.6),around:!!s.plan.around,late:!s.didTap?'No tap':s.perfect?'Perfect release':Math.abs(round(s.late))+' ms '+(s.late<0?'early':'late'),
+  kind:s.trick?.id?extraOf(s.trick.id).full:swingName(batSide()*s.plan.swing),swing:s.plan.swing,len:s.plan.len,length:s.toss?'Full toss':lengths[lenOf(s.length)],speed:round(s.speed*3.6),around:!!s.plan.around,late:!s.didTap?'No tap':s.perfect?'Perfect release':Math.abs(round(s.late))+' ms '+(s.late<0?'early':'late'),
   rpm:round(s.rpm),movement:r(s.curve*s.side),seam:r(s.turn*s.side),contact:s.padHit?'Pad':s.miss?'No bat':s.edge?'Edge':abs(s.offset)>.16?'Off centre':'Blade',
   aim:[r(selection.x),r(8.6-selection.L)],pitch:s.toss?null:[r(batSide()*s.pitch.x),r(s.pitch.z)],path:Array.from({length:n},(_,i)=>{const v=incomingPosition(s,s.incoming*i/(n-1),new V());return [r(batSide()*v.x),r(v.z)]}).concat(s.wicket==='Bowled'?s.path.slice(1).map(v=>[r(batSide()*v.x),r(v.z)]):[]),
   end:[r(batSide()*end.x),r(end.z)],hit:!s.miss,runs:s.run,wicket:s.wicket,wide:s.wide,why:s.why,note:note?.[0]||'',worth:(s.wicket?10:s.run||s.wide?0:1)+(note?.[1]>0?note[1]*2:0)+(s.wicket==='Bowled'?3:0)+(!s.run&&s.miss&&!s.wide?1:0)+(s.perfect?1:0),field:copy(fields[fieldPick])})

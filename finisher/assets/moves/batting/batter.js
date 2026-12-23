@@ -30,19 +30,26 @@ function poseBatter(t,dt){
  }
  state.last=rel
 }
+// A quick ball gives him less time than his swing likes. He has to do the first part faster.
+const hurry=(s,rel)=>{const T=s.contact-s.release;return T<.62&&rel<-.28?lerp(-.62,-.28,clamp((rel+T)/max(.02,T-.28))):rel}
 function solveBatter(t,dt){
  const m=batSide(),p=hitter,f=p.fig,now=poseClock(t),live=shot&&t>0&&shot.decided,s=shot;
  if(p.moving){runWithBat(p,t,dt);return}
  p.face=m*PI/2;
- const k=s?(s.from==null?1:min(1,s.from+t/.6)):ease(clamp(elapsed/.95)),rel=live?t-s.contact:-9,idle=ease(clamp((-.62-rel)/.2));
- const L=stance.lean*k,Dp=stance.depth*k,A=stance.aggro*k;
+ const k=s?(s.from==null?1:min(1,s.from+t/.6)):ease(clamp(elapsed/.95)),rel=live?hurry(s,t-s.contact):-9,idle=ease(clamp((-.62-rel)/.2));
+ const out=showing(),L=stance.lean*k*out,Dp=stance.depth*k*out,A=(.32+(stance.aggro-.32)*out)*k;
  const tap=idle*max(0,sin(now*(2.6+5.4*A)))*(sin(now*(.6+1.2*A))>-.4?1:0),sway=idle*(stance.fake?sin(now*3.3)*.022:sin(now*1.3)*.012),breath=idle*sin(now*2.4)*.006;
  const W=standingOf(s?.batter||striker),P={rel:false,hip:[.02+.075*Dp+sway,.872+W.low*.7-.03*A+breath-.02*abs(Dp),-.06],hipR:[.25+W.bend*.4,.12-.18*L,0],spine:[.27+W.bend,.12,0],head:[.16,1.36,0],neck:[.022,-.012,.024],// he pushes his head out over the line of the ball
   LF:[.23+W.wide+.05*Dp,.085,.03+.15*L],RF:[-.21-W.wide+.03*Dp,.085,-.02],LA:[0,.38-.35*L],RA:[0,.02],LK:[.25,0,1],RK:[-.12,0,1]};
  // He waits with his hands at the belt and the bat behind him. The keener he is to hit, the higher it is.
  let hand=[-.02+.03*Dp,.785+W.low*.9-W.bend*.35+.14*A-.02*abs(Dp)+.012*tap,.235-W.bend*.1],dir=new V(-.86+.10*A,-.46+1.05*A+.16*tap*(.5+A),.20).normalize().toArray(),face=[.25-.45*A,-.80+.55*A,.50+.35*A];// lifted straight back from the ground, the hitting face looks down and a little to the off side
  let bat=null;
- if(live){
+ if(live&&s.duck){// under it: knees and head go down, the bat drops out of the way, and then he looks up at you
+  const d=ease(clamp((rel+.30)/.22)),up=ease(clamp((rel-.42)/.55)),q=d*(1-up*.85)
+  P.hip=mixA(P.hip,[-.06,.47,-.10],q);P.hipR=mixA(P.hipR,[.62,.25,0],q);P.spine=mixA(P.spine,[.86,.10,0],q);P.head=mixA(P.head,[.72,.55,.12],q);P.neck=mixA(P.neck,[.03,-.05,.02],q)
+  P.LF=mixA(P.LF,[.27,.085,.04],q);P.RF=mixA(P.RF,[-.25,.085,-.04],q);P.head=mixA(P.head,[.05,1.42,0],up)
+  hand=mixA(hand,[.13,.42,.36],q);dir=new V(...mixA(dir,[-.90,-.20,.34],q)).normalize().toArray()
+ }else if(live){
   const B=shotBook[s.shot],I=new V(p.position.z-s.impact.z,s.impact.y,m*(s.impact.x-p.position.x)),high=clamp((I.y-.55)/.55),off=clamp((I.z-.28)/.35);
   // u: from the ball up the blade to his hands. A level bat reaches out to the ball, an upright one hangs over it.
   const flat=B.flat>.5?max(B.flat*.92,ease(high)*B.flat):max(B.flat,ease(high)*.42),lead=B.back?-clamp((I.x-.40)*1.1,.02,.45):B.hold?.10:-.06;

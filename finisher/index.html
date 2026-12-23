@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#14161c">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=1223-15">
+<link rel="stylesheet" href="style.css?v=1223-18">
 </head>
 <body class="loading">
 <div id="opening" aria-label="Loading">Finisher</div>
@@ -32,6 +32,8 @@
 <button data-swing="1" aria-label="Outswing"><svg viewBox="0 0 42 28"><path d="M31 25 Q30 6 9 4 M15 1 8 4 13 11"/></svg>Outswing</button>
 <button data-swing="0" aria-label="Straight"><svg viewBox="0 0 42 28"><path d="M21 25V3 M15 9 21 3 27 9"/></svg>Straight</button>
 <button data-swing="-1" aria-label="Inswing"><svg viewBox="0 0 42 28"><path d="M11 25 Q12 6 33 4 M27 1 34 4 29 11"/></svg>Inswing</button>
+<button id="extra0" aria-pressed="false"><svg viewBox="0 0 42 28"><path d="M4 8Q22-2 24 24M18 18l6 6 5-7"/></svg>Top spin</button>
+<button id="extra1" aria-pressed="false"><svg viewBox="0 0 42 28"><path d="M4 6 20 23 38 4M30 4h8v8"/></svg>Bouncer</button>
 </div>
 <button id="play" class="primary">Bowl</button>
 </div>
@@ -85,66 +87,68 @@
 <button id="setupDone" class="primary">Done</button>
 </dialog>
 <!-- Order matters: each file uses the ones above it. See README.md for what lives where. -->
-<script src="vendor/three.min.js?v=1223-15"></script>
-<script src="js/stage.js?v=1223-15"></script>
-<script src="assets/ground/conditions.js?v=1223-15"></script>
-<script src="assets/ground/ground.js?v=1223-15"></script>
-<script src="assets/ground/trees-sky.js?v=1223-15"></script>
-<script src="assets/ground/crowd.js?v=1223-15"></script>
-<script src="assets/gear/loft.js?v=1223-15"></script>
-<script src="assets/ground/village.js?v=1223-15"></script>
-<script src="assets/gear/bat.js?v=1223-15"></script>
-<script src="assets/players/sculpt.js?v=1223-15"></script>
-<script src="assets/players/shapes.js?v=1223-15"></script>
-<script src="assets/players/kitbag.js?v=1223-15"></script>
-<script src="assets/players/names.js?v=1223-15"></script>
-<script src="assets/players/kits.js?v=1223-15"></script>
-<script src="assets/players/clothes.js?v=1223-15"></script>
-<script src="assets/players/figure.js?v=1223-15"></script>
-<script src="assets/moves/base.js?v=1223-15"></script>
-<script src="assets/moves/body.js?v=1223-15"></script>
-<script src="assets/moves/running/run.js?v=1223-15"></script>
-<script src="assets/players/detail.js?v=1223-15"></script>
-<script src="assets/players/faces-data.js?v=1223-15"></script>
-<script src="assets/players/faces.js?v=1223-15"></script>
-<script src="assets/players/team.js?v=1223-15"></script>
-<script src="assets/moves/keepers/keeper.js?v=1223-15"></script>
-<script src="assets/moves/fielding/ready.js?v=1223-15"></script>
-<script src="assets/moves/catching/plan.js?v=1223-15"></script>
-<script src="assets/moves/catching/dive.js?v=1223-15"></script>
-<script src="assets/moves/catching/hands.js?v=1223-15"></script>
-<script src="assets/moves/fielding/throwing.js?v=1223-15"></script>
-<script src="assets/moves/fielding/fielder.js?v=1223-15"></script>
-<script src="assets/moves/celebrations/solo.js?v=1223-15"></script>
-<script src="assets/moves/celebrations/group.js?v=1223-15"></script>
-<script src="assets/moves/celebrations/feelings.js?v=1223-15"></script>
-<script src="assets/moves/celebrations/party.js?v=1223-15"></script>
-<script src="assets/moves/celebrations/batters.js?v=1223-15"></script>
-<script src="assets/moves/bowling/styles/legs.js?v=1223-15"></script>
-<script src="assets/moves/bowling/styles/pace.js?v=1223-15"></script>
-<script src="assets/moves/bowling/styles/spin.js?v=1223-15"></script>
-<script src="assets/moves/bowling/action.js?v=1223-15"></script>
-<script src="assets/moves/batting/shots/front-foot.js?v=1223-15"></script>
-<script src="assets/moves/batting/shots/back-foot.js?v=1223-15"></script>
-<script src="assets/moves/batting/shots/pick.js?v=1223-15"></script>
-<script src="assets/moves/batting/grip.js?v=1223-15"></script>
-<script src="assets/moves/batting/batter.js?v=1223-15"></script>
-<script src="assets/gear/ball.js?v=1223-15"></script>
-<script src="assets/gear/stumps-ball.js?v=1223-15"></script>
-<script src="assets/gear/aim.js?v=1223-15"></script>
-<script src="assets/ground/weather.js?v=1223-15"></script>
-<script src="assets/ground/stadium.js?v=1223-15"></script>
-<script src="js/show.js?v=1223-15"></script>
-<script src="js/bounce.js?v=1223-15"></script>
-<script src="js/physics.js?v=1223-15"></script>
-<script src="js/mind.js?v=1223-15"></script>
-<script src="js/sync.js?v=1223-15"></script>
-<script src="js/sound.js?v=1223-15"></script>
-<script src="js/field.js?v=1223-15"></script>
-<script src="js/review.js?v=1223-15"></script>
-<script src="js/broadcast.js?v=1223-15"></script>
-<script src="js/cinema.js?v=1223-15"></script>
-<script src="js/drama.js?v=1223-15"></script>
-<script src="js/game.js?v=1223-15"></script>
+<script src="vendor/three.min.js?v=1223-18"></script>
+<script src="js/stage.js?v=1223-18"></script>
+<script src="assets/ground/conditions.js?v=1223-18"></script>
+<script src="assets/ground/ground.js?v=1223-18"></script>
+<script src="assets/ground/trees-sky.js?v=1223-18"></script>
+<script src="assets/ground/crowd.js?v=1223-18"></script>
+<script src="assets/gear/loft.js?v=1223-18"></script>
+<script src="assets/ground/village.js?v=1223-18"></script>
+<script src="assets/gear/bat.js?v=1223-18"></script>
+<script src="assets/players/sculpt.js?v=1223-18"></script>
+<script src="assets/players/shapes.js?v=1223-18"></script>
+<script src="assets/players/kitbag.js?v=1223-18"></script>
+<script src="assets/players/names.js?v=1223-18"></script>
+<script src="assets/players/kits.js?v=1223-18"></script>
+<script src="assets/players/clothes.js?v=1223-18"></script>
+<script src="assets/players/figure.js?v=1223-18"></script>
+<script src="assets/moves/base.js?v=1223-18"></script>
+<script src="assets/moves/body.js?v=1223-18"></script>
+<script src="assets/moves/running/run.js?v=1223-18"></script>
+<script src="assets/players/detail.js?v=1223-18"></script>
+<script src="assets/players/faces-data.js?v=1223-18"></script>
+<script src="assets/players/faces.js?v=1223-18"></script>
+<script src="assets/players/team.js?v=1223-18"></script>
+<script src="assets/moves/keepers/keeper.js?v=1223-18"></script>
+<script src="assets/moves/fielding/ready.js?v=1223-18"></script>
+<script src="assets/moves/catching/plan.js?v=1223-18"></script>
+<script src="assets/moves/catching/dive.js?v=1223-18"></script>
+<script src="assets/moves/catching/hands.js?v=1223-18"></script>
+<script src="assets/moves/fielding/throwing.js?v=1223-18"></script>
+<script src="assets/moves/fielding/fielder.js?v=1223-18"></script>
+<script src="assets/moves/celebrations/solo.js?v=1223-18"></script>
+<script src="assets/moves/celebrations/group.js?v=1223-18"></script>
+<script src="assets/moves/celebrations/feelings.js?v=1223-18"></script>
+<script src="assets/moves/celebrations/party.js?v=1223-18"></script>
+<script src="assets/moves/celebrations/batters.js?v=1223-18"></script>
+<script src="assets/moves/bowling/styles/legs.js?v=1223-18"></script>
+<script src="assets/moves/bowling/styles/pace.js?v=1223-18"></script>
+<script src="assets/moves/bowling/styles/spin.js?v=1223-18"></script>
+<script src="assets/moves/bowling/action.js?v=1223-18"></script>
+<script src="assets/moves/batting/shots/front-foot.js?v=1223-18"></script>
+<script src="assets/moves/batting/shots/back-foot.js?v=1223-18"></script>
+<script src="assets/moves/batting/shots/pick.js?v=1223-18"></script>
+<script src="assets/moves/batting/grip.js?v=1223-18"></script>
+<script src="assets/moves/batting/batter.js?v=1223-18"></script>
+<script src="assets/gear/ball.js?v=1223-18"></script>
+<script src="assets/gear/stumps-ball.js?v=1223-18"></script>
+<script src="assets/gear/aim.js?v=1223-18"></script>
+<script src="assets/ground/weather.js?v=1223-18"></script>
+<script src="assets/ground/stadium.js?v=1223-18"></script>
+<script src="js/show.js?v=1223-18"></script>
+<script src="js/bounce.js?v=1223-18"></script>
+<script src="js/tricks.js?v=1223-18"></script>
+<script src="js/physics.js?v=1223-18"></script>
+<script src="js/mind.js?v=1223-18"></script>
+<script src="js/sync.js?v=1223-18"></script>
+<script src="js/sound.js?v=1223-18"></script>
+<script src="js/field.js?v=1223-18"></script>
+<script src="js/review.js?v=1223-18"></script>
+<script src="js/broadcast.js?v=1223-18"></script>
+<script src="js/cinema.js?v=1223-18"></script>
+<script src="js/drama.js?v=1223-18"></script>
+<script src="js/game.js?v=1223-18"></script>
+<script src="js/lab.js?v=1223-18"></script>
 </body>
 </html>
