@@ -24,6 +24,17 @@ const swings={
  late:{ball:[.38,.90],d:[-.52,-.46,.72],v:[.6,-.12,.75],lean:[.36,.46,.38],side:[.04,.06,.04],hips:[.10,.20,.25],chest:[-.40,-.18,.05],top:[[-.26,-.02,.22],[-.30,.93,-.10]],end:[[.18,.06,.32],[.40,.86,.18]]},
  punch:{ball:[.38,.70],d:[-.08,-.93,.34],v:[.95,.05,.2],lean:[.36,.30,.14],side:[0,.02,.02],hips:[.04,.24,.42],chest:[-.42,.08,.46],top:[[-.27,-.06,.24],[-.30,.93,-.08]],end:[[.30,-.02,.26],[.62,.74,.10]]}
 };
+// Borrow only the footwork of the nearest recorded stroke.
+Object.assign(swings,{
+ slog:{...swings.sweep,feet:'sweep',d:[.68,-.33,.65],v:[.48,.36,-.86],hips:[.06,1.01,1.57],chest:[-.43,.98,2.18],end:[[.12,.17,-.34],[-.87,.34,-.28]]},
+ paddle:{...swings.sweep,feet:'sweep',v:[.15,-.05,-.96],hips:[.18,.63,.82],chest:[-.09,.54,.94],end:[[.3,-.18,-.1],[.58,-.37,-.68]]},
+ inside:{...swings.loft,feet:'loft',ball:[.4,.76],d:[-.14,-.85,.5],v:[.75,.48,.6],chest:[-.65,.28,1.1],end:[[.34,.24,.16],[.2,.87,-.44]]},
+ pickup:{...swings.flick,feet:'flick',v:[.44,.52,-.8],hips:[.14,.85,1.48],end:[[.19,.2,-.22],[-.61,.48,-.62]]},
+ ramp:{...swings.late,feet:'late',d:[.2,-.3,.9],v:[.12,.78,.2],end:[[.21,.18,.26],[.45,.76,.46]]},
+ hook:{...swings.pull,feet:'pull',d:[.65,.1,.75],lean:[.22,-.08,.14],side:[0,.24,.13],end:[[.13,.22,-.32],[-.88,.25,-.34]]},
+ defend:{...swings.straight,feet:'straight',lean:[.52,.81,.67],hips:[0,.26,.38],chest:[-.21,.18,.38],end:[[.26,-.3,.19],[.08,-.95,.21]]},
+ block:{...swings.punch,feet:'punch',hips:[.03,.14,.21],chest:[-.17,.10,.25],end:[[.24,-.22,.18],[.04,-.96,.22]]}
+})
 const swingKey=k=>swings[k]?k:'straight';
 // How far the hips and the chest have turned. The hips go first, the chest follows, the arms and the bat come after that.
 function turnAt(sw,t,row){

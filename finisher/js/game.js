@@ -115,7 +115,7 @@ function figures(log){
  const runs=log.reduce((r,b)=>r+(b.runs||0),0),wk=log.filter(b=>b.wicket&&b.wicket!=='Run out').length
  return runs+' run'+(runs===1?'':'s')+', '+wk+' wkt'+(wk===1?'':'s')
 }
-const showing=()=>lerp(.28,1,stance.open||0)// how much of his plan his body gives away
+const showing=()=>lerp(.095,1,stance.open||0)// how much of his plan his body gives away
 function poseHitter(k){k*=showing();hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,8.98-stance.depth*.30*k)}
 function resetPlayers(){
  for(const p of players){p.runningHome=0;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.diving=p.goT=0;p.batLeft=false;p.snap=true}
@@ -387,7 +387,13 @@ function ballCam(t,s){
  return pitchCam(lerp(start,portrait?1.6:2.2,u),portrait?.24:.20,portrait?.84:.92,lerp(portrait?5.2:9,portrait?4.3:6.4,u))
 }
 // Down the pitch to a spinner: he is there just before the ball. Out of his ground.
-function stepOut(s,t){if(s.charge&&s.decided)hitter.position.z=lerp(8.98-stance.depth*.30,s.impact.z+.38,s.steps=ease(clamp((t-s.release-.05)/max(.2,s.contact-s.release-.33))))}
+// Use the recorded root every time, including cinematic cuts and arbitrary seeks.
+function stepOut(s,t){
+ if(!s?.intent||t<s.release||hitter.moving)return
+ const a=s.intent
+ s.steps=a.charge?ease(clamp((t-s.release-.05)/max(.2,s.contact-s.release-.33))):0
+ hitter.position.set(a.rootX,0,lerp(a.rootZ,a.meetZ,s.steps))
+}
 function flight(t){
  const s=shot,m=batSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:s.wicket==='Stumped'?after-s.duration-stumpTime3:-1
  const u=clamp((t-s.release)/(s.scale||1.64),0,s.incoming||1),at=s.time*ratio,v=ball.position
@@ -416,7 +422,7 @@ function flight(t){
  if(t>s.release&&after<0){runner.position.z=-9.3+backing;runner.moving=backing>.02;runner.heading=0}
  stepOut(s,t)
  if(after>=0){
-  if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit',clamp((s.exitSpeed-8)/28));if(!s.edge&&s.exitSpeed>20){const brute=s.run>=4&&s.exitSpeed>27;freeze=brute?.03:0;jolt=brute?1.75:s.exitSpeed>30?1:.6;buzz(brute?[60,20,40]:s.exitSpeed>30?35:18);if(brute){sound('boom');excite=1}}}else if(s.padHit)sound('bounce')}
+  if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit',clamp((s.exitSpeed-8)/28));if(!s.edge&&s.exitSpeed>20){const brute=s.exitSpeed>34;freeze=0;jolt=brute?1.1:s.exitSpeed>30?1:.6;buzz(brute?[60,20,40]:s.exitSpeed>30?35:18);if(brute){sound('boom');excite=1}}}else if(s.padHit)sound('bounce')}
   if(s.events.length&&at>=s.events[0]&&!s.landed){s.landed=true;sound('turf')}
   moveField(s,at,rest);coverWickets(s,at,rest)
   // The man at your end keeps his bat in the crease until you let go. Then he walks a step or two, ready to run, and goes back if there is nothing.
@@ -429,7 +435,7 @@ function flight(t){
    const w=laneSide(),again=progress>1,hx=q=>again?-1.55*w:lerp(-.33*m,-1.55*w,clamp(q*4)),rx=q=>again?1.55*w:w*(-1.47+ease(clamp(q*2.4))*3.02)
    // The striker finishes his shot first. He leaves a moment later, runs a touch faster and is home at the same time.
    const wait=clamp((.32*s.time/s.duration-(s.relay?.setOff??.36))/(s.relay?.strideTime||2.94),0,.5),mine=runTravel(progress<1?max(0,progress-wait)/(1-wait):progress,limit),off=progress<1?ease(clamp((after-.32)/.4)):1
-   hitter.position.set(lerp(m*(-.33+stance.lean*.245),hx(mine),off),0,lerp(s.charge?s.impact.z+.38:8.98-stance.depth*.30,8.98,off)-18.28*mine);runner.position.set(rx(travel),0,-9.3+18.46*travel+stroll*(1-clamp(progress*1.4)))
+   hitter.position.set(lerp(s.intent.rootX,hx(mine),off),0,lerp(s.intent.meetZ,8.98,off)-18.28*mine);runner.position.set(rx(travel),0,-9.3+18.46*travel+stroll*(1-clamp(progress*1.4)))
    const veer=f=>Math.atan2((f(min(1,travel+.01))-f(max(0,travel-.01))),.3692)
    runner.moving=true;hitter.moving=after>.32
    runner.batLeft=hitter.batLeft=progress>1.04

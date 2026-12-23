@@ -36,7 +36,7 @@ const under=new THREE.Mesh(new THREE.CircleGeometry(1,20).rotateX(-PI/2),new THR
 const rollAxis=new V();
 function showBall(v,back,spin){// back(i) gives earlier places for a short blur
  ball.visible=!!v;trail.visible=!!(v&&back);under.visible=false;if(!v)return;
- ball.position.copy(v);const far=camera.position.distanceTo(v)*H/F,big=clamp(far*.0036/.036*(portrait?1.25:1.1),1,8);ball.scale.setScalar(big);ball.position.y=onGrass(v.y,big);
+ ball.position.copy(v);const far=camera.position.distanceTo(v)*H/F,big=shot?.cut&&phase==='replay'&&far<9?1:clamp(far*.0036/.036*(portrait?1.25:1.1),1,8);ball.scale.setScalar(big);ball.position.y=onGrass(v.y,big);
  if(big>1.02){const h=max(0,v.y-radius);under.visible=true;under.position.set(v.x,.022,v.z);under.scale.setScalar(radius*big*(1.05+min(1.2,h*.10)));under.material.opacity=.55/(1+h*.18)}
  ball.rotation.set(-spin*(shot?.rpm||600)*tau/60,(shot?.seamTilt||0)*rad,.2);
  if(ballTurn)ball.quaternion.premultiply(tq2.setFromAxisAngle(rollAxis.set(cos(ballTurn.way),0,-sin(ballTurn.way)),ballTurn.angle));

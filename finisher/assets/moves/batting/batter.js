@@ -1,6 +1,6 @@
 "use strict";
 // ---------- the batter ----------
-const dt3=1/120;// one step of the ball's way after the hit
+
 const dirs={up:[-.52,.84,.10],half:[-.97,-.22,.10]};
 // Everything below is worked out for a right-hander. For a left-hander the finished pose is mirrored.
 // The elbow solver has memory. Integrate its pole angles on contact-relative
@@ -13,10 +13,10 @@ function poseBatter(t,dt){
  }
  const hz=60,index=floor(rel*hz+1e-6)
  let state=f.armClock
- // Limit catch-up after seeking or resuming from a long pause.
- if(!state||state.shot!==s||state.phase!==phase||index<state.tick||index-state.tick>7){
-  state=f.armClock={shot:s,phase,tick:max(-37,index-4)}
-  f.lastArm=null;f.hold=null
+ // Rebuild from the same trigger on a seek. A short warm-up selected different elbows.
+ if(!state||state.shot!==s||state.phase!==phase||index<state.tick){
+  state=f.armClock={shot:s,phase,tick:-37}
+  f.lastArm=null;f.hold=null;f.batFix=null
  }
  while(state.tick<index){
   state.tick++
@@ -60,10 +60,10 @@ function solveBatter(t,dt){
   hand=mixA(hand,[-.04,1.56,.20],q);dir=new V(...mixA(dir,[-.42,.88,.12],q)).normalize().toArray();face=mixA(face,[.2,-.2,.95],q)
  }else if(live){
   // Legs and feet come from real batting (motion.js), the swing from physics (swing.js), worked out once for this ball.
-  const B=shotBook[s.shot],I=new V(p.position.z-s.impact.z,s.impact.y,m*(s.impact.x-p.position.x));if(s.charge)I.x=.38;
+  const B=shotBook[s.shot],I=new V(s.intent.meetZ-s.impact.z,s.impact.y,m*(s.impact.x-s.intent.rootX));
   const miss=s.miss?(s.wicket==='Bowled'?.13:.10)*(s.across>=0?-1:1):s.edge?-.054*Math.sign(s.across||1):-s.across*.65;
   const key=swingKey(B.like?B.like(I):s.shot),S3=swings[key],aim=I.clone();aim.z+=miss;if(s.miss)aim.y+=.05;
-  const rows=shotMotion[key],big=s.run>=4||s.wicket==='Caught'||s.miss,short=B.hold?.05:big?0:B.short||0,at=rel>0&&short?short*(1-Math.exp(-rel/short)):rel,k=ease(clamp((rel+.58)/.24)),mv=(a,b)=>mixA(a,b,k);
+  const rows=shotMotion[S3.feet||key],big=s.intent.power===2,short=B.hold?.05:big?0:B.short||0,at=rel>0&&short?short*(1-Math.exp(-rel/short)):rel,k=ease(clamp((rel+.58)/.24)),mv=(a,b)=>mixA(a,b,k);
   // First his feet go to the ball, and the body with them.
   const fx=I.x-S3.ball[0],fz=I.z-S3.ball[1],sx=clamp(fx*.8,B.back?-.34:-.14,.30),sz=clamp(fz*.8,-.46,.50);
   const bodyAt=(rel,at,sw)=>{
@@ -81,8 +81,8 @@ function solveBatter(t,dt){
   };
   let sw=s.swing;
   if(!sw||sw.key!==key||sw.m!==m){
-   // The blade looks the way it pushed the ball: from how it came to how it went.
-   const q=s.path,out=q.length>2?q[2].clone().sub(q[1]).divideScalar(dt3):new V(0,0,-10),n=(s.miss?V3(...S3.v).setY(0):V3(s.vin.z-out.z,0,m*(out.x-s.vin.x)).normalize().setY(clamp((out.y-s.vin.y)/45,-.15,.55))).normalize(),go=V3(...S3.v).normalize().lerp(n,.45).normalize(),C=new V();
+   // The incoming physics uses canonical world axes. In the local rig +x is forward.
+   const n=new V(-s.normal.z,s.normal.y,s.normal.x),go=V3(...S3.v).normalize().lerp(n,.45).normalize(),C=new V();
    const mids=mv3=>{const q=bodyAt(0,0,{S:S3,T:.2,move:mv3}),M=m<0?mirrorP(Object.assign(stand(),q)):Object.assign(stand(),q);f.pose({...M,rel:true,fly:true,LH:[.1,-.4,.2],RH:[-.1,-.4,.2]});C.copy(f.shoulder.L).add(f.shoulder.R).multiplyScalar(.5);C.x*=m;return C};
    // Too far or too near for his arms: the hips take him there.
    const move=[0,0,0];for(let i=0;i<4;i++){const u=aim.clone().sub(mids(move)),l=u.length(),e=l-clamp(l,.62,1.04);if(abs(e)<.004)break;u.multiplyScalar(e/l);move[0]=clamp(move[0]+u.x,-.22,.26);move[1]=clamp(move[1]+u.y,-.16,.05);move[2]=clamp(move[2]+u.z,-.26,.30)}
@@ -115,7 +115,7 @@ function solveBatter(t,dt){
    bat.down=g}
  }
  if(s?.charge&&s.steps>0&&s.steps<1){// down the pitch: long front foot, the back foot closes behind it, front foot again
-  const w=s.steps,D=8.98-stance.depth*.30-s.impact.z-.38,step=(foot,plan)=>{let at=0,up=0;for(const [a,b,from,to] of plan){const q=clamp((w-a)/(b-a));if(w>=a){at=lerp(from,to,ease(q));up=.10*sin(PI*q)}}foot[0]+=(at-w)*D;foot[1]+=up;return foot}
+  const w=s.steps,D=s.intent.rootZ-s.intent.meetZ,step=(foot,plan)=>{let at=0,up=0;for(const [a,b,from,to] of plan){const q=clamp((w-a)/(b-a));if(w>=a){at=lerp(from,to,ease(q));up=.10*sin(PI*q)}}foot[0]+=(at-w)*D;foot[1]+=up;return foot}
   P.LF=step([...P.LF],[[.02,.36,0,.52],[.66,1,.52,1]]);P.RF=step([...P.RF],[[.32,.68,0,.62],[.88,1,.62,1]]);P.hip=[P.hip[0],P.hip[1]-.05*sin(PI*w),P.hip[2]];P.spine=[P.spine[0]+.10*sin(PI*w),P.spine[1],P.spine[2]]
  }
  // Legs, trunk and head first. Then the arms, which hang on the chest.

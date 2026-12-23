@@ -17,7 +17,7 @@ function clearCut(){
 function beginCut(s){
  s.cut=feature(s)
  if(!s.cut||compact||calm){s.cut='';return}
- s.replayLength=cutLength[s.cut];s.beats={};s.lens=s.look=s.side=s.side2=null
+ s.replayLength=cutLength[s.cut];s.beats={};s.lens=s.look=s.cameraSide=s.cameraSide2=null
  if(s.cut==='hands')s.act.thump=false
  document.body.classList.add('cinema');clearStamp();muffle(true)
  c.clearRect(0,0,W,H);view.style.transform='';freeze=jolt=0
@@ -73,7 +73,9 @@ function filmAction(s,t){
   pose+=q<0?q*s.scale:q
   beat(s,'bat',dt>=0,'hit',1);beat(s,'stands',t>1.8,'cheer',1)
  }
- showBall(s.cut==='drive'&&t>1.8?null:v,null,pose)
+ // Camera placement reads the unscaled physical position. Enlarge only once, after the cut.
+ s.filmBall=s.cut==='drive'&&t>1.8?null:v
+ ball.visible=!!s.filmBall;ball.position.copy(v)
  drawDust(.008);s.lens=t;show(pose,broken,focus,5,rest)
 }
 // Called after IK so the camera follows the actual glove, helmet and chest.
@@ -95,8 +97,8 @@ function directCut(s){
   const face=dive?Math.atan2(a.dir[0],a.dir[1]):t<2.05?s.look:p.face
   // Remove foreground obstructions from the tight telephoto shot.
   for(const extra of players)if(extra!==p&&extra.position.distanceTo(p.position)<5.5)extra.fig.root.visible=false
-  if(s.side==null)s.side=infield(p.position,1.32,5.8)(face)
-  if(t>=2.05&&s.side2==null)s.side2=infield(p.position,1.36,4.6)(face)
+  if(s.cameraSide==null)s.cameraSide=infield(p.position,1.32,5.8)(face)
+  if(t>=2.05&&s.cameraSide2==null)s.cameraSide2=infield(p.position,1.36,4.6)(face)
   const h=joint(p,'head',.11),hand=p.palm||a.end
   // Close on the final catch pose, compensating for the reach of the skinned arms.
   if(p.palm&&p.act){
@@ -107,26 +109,25 @@ function directCut(s){
   if(t<1.17){
    const center=joint(p,'chest'),lead=a.end.clone().sub(center).multiplyScalar(.38)
    center.add(lead.clampLength(0,.85))// a little ahead of him, but he stays in the picture while he runs
-   lensAt(center,face+s.side*1.32,5.8,1.08,3.5,3.24)
+   lensAt(center,face+s.cameraSide*1.32,5.8,1.08,3.5,3.24)
   }else if(t<2.05){
    const center=h.clone().lerp(ball.position,.59)
    const gap=h.distanceTo(ball.position)
-   lensAt(center,face+s.side*.53,3.25,dive?max(.29,center.y+.92):max(.5,center.y-.55),max(1.03,gap+.52),max(.96,gap+.43))
+   lensAt(center,face+s.cameraSide*.53,3.25,dive?max(.29,center.y+.92):max(.5,center.y-.55),max(1.03,gap+.52),max(.96,gap+.43))
   }else{
    const center=h.clone().lerp(hand,.38);center.y=max(.64,center.y-.14)
-   lensAt(center,face+s.side2*(1.36-w*1.07),4.6,1.04,2.54-w*.84,2.7-w*1.35)
+   lensAt(center,face+s.cameraSide2*(1.36-w*1.07),4.6,1.04,2.54-w*.84,2.7-w*1.35)
    p.fig.face.userData.u.uMouth.value=w*(.58+.18*sin(t*14))
   }
  }else{
-  if(t<.51)lensAt(new V(-m*.14,.94,9.06),m*2.57,4.3,.53,2.48,1.95)
-  else if(t<1.1){
-   const center=s.impact.clone().lerp(ball.position,.23)
-   center.y=max(.41,center.y)
-   const side=s.impact.x*m<-.12?-m:m
-   lensAt(center,side*2.32,3.24,.72,1.51,1.6)
-  }else if(t<2.47){
-   const k=ease(clamp((t-1.1)/1.37))
-   lensAt(new V(-.21*m,1.1,9.08),m*(2.72-.93*k),4.25,.39,2.93,2.3)
+  const centre=hitter.position.clone().lerp(s.impact,.42)
+  centre.y=.91
+  // Keep both pads, the toe and the entire contact window in one shot.
+  if(t<1.43)lensAt(centre,m*2.27,4.15,.82,2.54,2.18)
+  else if(t<2.47){
+   const k=ease(clamp((t-1.43)/1.04))
+   centre.y+=.2*k
+   lensAt(centre,m*(2.27-.58*k),4.15,.82-.33*k,2.54+.39*k,2.18+.12*k)
   }else{
    // A second angle on the same player, acknowledging the stands.
    const k=ease(clamp((t-2.47)/.69)),p=stand(),punch=sin(PI*clamp((t-2.81)/.59))
