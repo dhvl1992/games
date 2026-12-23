@@ -5,8 +5,8 @@ Source: the doc "Cricket motion bible for Finisher". One character per step, the
 | Step | What | State |
 |---|---|---|
 | 1 | Bowler: fast, medium, spin | done |
-| 2 | Batter: shots from video, leave, trigger, finishes, running, dive, how he takes being out | done (stepping down the pitch comes with the stumping in step 3) |
-| 3 | Keeper: where he stands, rise when the ball pitches, side-steps, gloves that give, stumping | open |
+| 2 | Batter: shots from video, leave, trigger, finishes, running, dive, how he takes being out | done |
+| 3 | Keeper: where he stands, rise when the ball pitches, side-steps, gloves that give, stumping | done (tossing the ball to a close fielder, and running after a ball behind him, come with the throws in step 4) |
 | 4 | Fielders: walk in, hop at the hit, long barrier, slide at the rope, sidearm and underarm throws | partly there |
 | 5 | Positions: chaser, both ends covered, backer-up 10-20 m behind on the line of the throw, others drift in | partly there |
 | 6 | Appeals, umpire signals, walk-offs, handshakes, end of the over | partly there |
@@ -52,3 +52,21 @@ Not there: the spoken calls "Yes", "No", "Wait".
 - Bounce: the doc says 0.5-0.6 of the falling speed. Our pitches give 0.53-0.75, from tracked balls (`BALL-PHYSICS.md`). Lower than that felt dead.
 - Bouncer let go earlier, yorker later: it is the other way round. A ball let go later goes down more steeply and lands shorter. The game works out the angle for every ball.
 - Cut: in the video a hard cut finishes over the shoulder, the doc says by the hip. We do both: over the shoulder for a boundary, by the hip when it is only placed.
+
+## Step 3, measured (`keepers/`, `catching/`)
+
+| Rule | Doc | Before | Now |
+|---|---|---|---|
+| Behind the stumps, fast | 15-20 m | 6.8 m | 14.9 m |
+| Behind the stumps, medium | between | 5.5 m | 10.3 m |
+| Behind the stumps, spin | about 0.5 m | 2.1 m | 0.7 m |
+| Starts to rise | when the ball pitches | at release | when it pitches |
+| How high he rises | to the ball, not higher | always the same | from the height of this ball |
+| A beaten fast ball that went past him | none | 235 of 376 | 1 of 339 |
+| Wide of him | shuffle first, dive if he must | dive for half of them | shuffle; about 1 in 5 is a dive (fast) |
+| Between balls | stands, knocks his gloves, goes down as the bowler starts | always down | done |
+| Stumping | take and break in one move, appeal at once | never | bails 0.24 s after the take, then the arm goes up |
+
+He moves over for the angle of the bowler (over or around the wicket), and the slips stand in line with him.
+Against spin a batter who wants to attack comes down the pitch: two steps, and he meets the ball 1.3 m earlier. A flighted ball tempts him most. If he misses, he is stumped.
+Win odds after this step: 47-51 % for seven kinds of player, 200 matches each.

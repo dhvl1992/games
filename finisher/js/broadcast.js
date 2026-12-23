@@ -40,7 +40,7 @@ function directPlay(s,after,at,rest,v){
   return keepBall([...blendCam(was,view,ease(clamp(swing)))],v)// the ball always stays in the picture while it swings
  }
  const end=s.path.at(-1)
- const close=(s.edge||s.miss||s.fielder?.p.slot||s.fielder?.p===keeper)&&abs(end.x)<7&&end.z<24
+ const close=(s.edge||s.miss||s.fielder?.p.slot||s.fielder?.p===keeper)&&abs(end.x)<7&&end.z<27
  const ahead=sample(s,min(s.time,at+.11),new V())
  if(close){
   const cam=blendCam(ballCam(s.contact,s),lookCam(-1,end.x,.9,end.z,portrait?9:6,.5),ease(clamp(after/.38)))

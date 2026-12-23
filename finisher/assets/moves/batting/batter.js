@@ -93,9 +93,13 @@ function solveBatter(t,dt){
   if(s.wicket==='Caught'){const g=ease(clamp((rel-s.duration-.12)/.4));P.head=mixA(P.head,[.62,P.head[1]*.6,0],g);P.spine[0]+=.14*g}
   if(s.padHit)eye([.02,1.42,0],ease(clamp((rel-s.duration-.10)/.25)));
   // Bowled: the bat drops, he looks back, then down.
-  const g=s.wicket==='Bowled'?ease(clamp((rel-s.duration-.10)/.55)):0;
+  const g=s.wicket==='Bowled'||s.wicket==='Stumped'?ease(clamp((rel-s.duration-.10)/.55)):0;
   if(g){const g2=ease(clamp((rel-s.duration-.75)/.6));P.hip=mixA(P.hip,[.12,.90,-.02],g);P.hipR=mixA(P.hipR,[.14,.45,0],g);P.spine=mixA(P.spine,[.34,-.2+.25*g2,0],g);P.head=mixA(P.head,[lerp(.35,.62,g2),lerp(-1.05,.30,g2),0],g);P.RA=mixA(P.RA,[0,.1],g);P.RF[1]=lerp(P.RF[1],.085,g);
    bat.down=g}
+ }
+ if(s?.charge&&s.steps>0&&s.steps<1){// down the pitch: long front foot, the back foot closes behind it, front foot again
+  const w=s.steps,D=8.98-stance.depth*.30-s.impact.z-.38,step=(foot,plan)=>{let at=0,up=0;for(const [a,b,from,to] of plan){const q=clamp((w-a)/(b-a));if(w>=a){at=lerp(from,to,ease(q));up=.10*sin(PI*q)}}foot[0]+=(at-w)*D;foot[1]+=up;return foot}
+  P.LF=step([...P.LF],[[.02,.36,0,.52],[.66,1,.52,1]]);P.RF=step([...P.RF],[[.32,.68,0,.62],[.88,1,.62,1]]);P.hip=[P.hip[0],P.hip[1]-.05*sin(PI*w),P.hip[2]];P.spine=[P.spine[0]+.10*sin(PI*w),P.spine[1],P.spine[2]]
  }
  // Legs, trunk and head first. Then the arms, which hang on the chest.
  const M=m<0?mirrorP(P):P;f.root.position.set(p.position.x,0,p.position.z);f.root.rotation.y=p.face;f.root.visible=!p.hidden;

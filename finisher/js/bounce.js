@@ -73,10 +73,10 @@ function angleFor(o,speed,landZ,dip){
  }
  return (lo+hi)/2
 }
-function flyIn(o,speed,landZ,{dip,top,up,rub}){
+function flyIn(o,speed,landZ,{dip,top,up,rub,meet=8.6}){
  const b=throwAt3(o,speed,angleFor(o,speed,landZ,dip)),way=[[b.y,b.z]],out={way,first:9,incoming:0,before:speed,after:speed,tall:0}
  const skin={x:0,z:top};let hit=false
- for(let n=1;n<900&&b.z<17;n++){
+ for(let n=1;n<900&&b.z<26;n++){
   const y0=b.y,z0=b.z;flyStep(b,dip)
   if(b.y<=radius&&b.vy<0){
    const f=clamp((y0-radius)/max(1e-6,y0-b.y)),v=new V(0,b.vy,b.vz);b.z=lerp(z0,b.z,f)
@@ -85,7 +85,7 @@ function flyIn(o,speed,landZ,{dip,top,up,rub}){
    if(!hit){out.after=v.length();out.climb=Math.atan2(v.y,v.z)/rad;hit=true}
    b.z+=b.vz*(1-f)*fine;b.y=radius+b.vy*(1-f)*fine
   }
-  if(!out.incoming&&b.z>=8.6){const f=(8.6-z0)/(b.z-z0);out.incoming=(n-1+f)*fine;out.vy=b.vy;out.vz=b.vz}
+  if(!out.incoming&&b.z>=meet){const f=(meet-z0)/(b.z-z0);out.incoming=(n-1+f)*fine;out.vy=b.vy;out.vz=b.vz}
   if(hit)out.tall=max(out.tall,b.y)
   way.push([b.y,b.z])
  }

@@ -65,6 +65,7 @@ function planCatch(s){
   if(p===bowler||short<.5||short>2.6)return null;
   act.kind='dive';act.lost=true;act.far=far-short+.5;act.end.set(f.start.x+act.dir[0]*act.far,.10,f.start.z+act.dir[1]*act.far);
  }else if(p===bowler)act.kind=air||far<.6?'take':'pick';
+ else if(p===keeper&&s.miss)act.kind=abs(end.x-s.keep.met)>1.3?'dive':'take';// side-steps, never crossing his feet
  else if(close)act.kind=far>.60?'dive':'take';
  else if(air&&s.drop){act.kind=s.drop.kind;act.one=!!s.drop.one;act.run=!!s.drop.run}
  else if(air)act.kind=far>1.4&&short>.30&&h<1.30?'dive':'take';
