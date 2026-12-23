@@ -15,16 +15,21 @@ function hipOver(L,R,w,leg,dz){
 // The free leg cannot stretch: first its heel comes up, then the toes drag along.
 function freeLeg(hip,sg,at,yaw0,yaw,heel){
  let q=onToes(at,yaw0,yaw,heel);const hx=hip[0]+sg*.09,hy=hip[1]-.05,far=()=>hypot(hx-q.F[0],hy-q.F[1],hip[2]-q.F[2]);
- for(let i=0;i<14&&far()>.822&&heel<1.15;i++){heel+=.09;q=onToes(at,yaw0,yaw,heel)}
+ if(far()>.822&&heel<1.15){
+  // Solve heel lift continuously instead of quantising it into five degree steps.
+  let lo=heel,hi=1.15
+  for(let i=0;i<11;i++){const mid=(lo+hi)/2;q=onToes(at,yaw0,yaw,mid);if(far()>.822)lo=mid;else hi=mid}
+  q=onToes(at,yaw0,yaw,hi)
+ }
  const over=far()-.822;if(over>0){const dx=hx-q.F[0],dz=hip[2]-q.F[2],h=hypot(dx,dz)||1,go=min(h*.6,over*1.35);q.F[0]+=dx/h*go;q.F[2]+=dz/h*go}
  return q;
 }
 // Feet of a fielder stay where they were put. When the body has moved on, he takes a step.
 function plant(p,P,dt){
  const s=sin(p.face),c=cos(p.face),run=P.run,low=run?.178:.115,st=p.feet||(p.feet={L:{},R:{}});
- if(dt<=0||p.fresh){st.L={};st.R={};p.fresh=false}
+ if(p.fresh){st.L={};st.R={};p.fresh=false}
  for(const k of ['L','R']){
-  const F=P[k+'F'],o=st[k],other=st[k==='L'?'R':'L'],x=p.position.x+F[0]*c+F[2]*s,z=p.position.z-F[0]*s+F[2]*c;let y=F[1],X=x,Z=z;
+  const F=P[k+'F']=P[k+'F'].slice(),o=st[k],other=st[k==='L'?'R':'L'],x=p.position.x+F[0]*c+F[2]*s,z=p.position.z-F[0]*s+F[2]*c;let y=F[1],X=x,Z=z;
   if(o.x==null){o.x=o.lx=x;o.z=o.lz=z;o.on=F[1]<low;o.step=0}
   else if(F[1]<(run&&!o.on?.108:low)){// a running foot holds only once it has landed
    if(!o.on){o.on=true;o.step=0;o.lx=run?o.x:x;o.lz=run?o.z:z;if(!run&&hypot(o.x-x,o.z-z)>.05){o.step=.01;o.fx=o.x;o.fz=o.z}}

@@ -3,7 +3,7 @@ const wrapA=a=>a-tau*round(a/tau);
 function settleP(p,P,face,dt,rate=13){// soften changes between poses
  // Once he is running the pose follows the stride at once. Smoothing it would take a third off his arm swing.
  p.runFor=P.run?min(1,(p.runFor||0)+dt):0;
- if(!p.P||p.snap||dt<=0){p.P=P;p.face=face;p.snap=false}
+ if(!p.P||p.snap){p.P=P;p.face=face;p.snap=false}
  else{const k=1-Math.exp(-dt*(rate+clamp((p.runFor-.05)/.3)*90));p.P=mixP(p.P,P,k);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*11))}
  if((P.run||p!==hitter&&p!==runner&&p!==bowler)&&!P.fly){p.P.run=P.run;const o=plant(p,{...p.P},dt);o.fly=false;place(p,o)}else place(p,p.P);
 }
@@ -17,7 +17,7 @@ function watchBall(p,P){
 const tv=new V();
 function poseFielder(p,t,dt){
  if(p.receiving&&shot?.relay){receivePose(p,dt);return}
- const now=performance.now()*.001,f=p.phase||(p.phase=rnd()*6),look=p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-p.position.x,9-p.position.z);
+ const now=poseClock(t),f=p.phase||(p.phase=rnd()*6),look=p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-p.position.x,9-p.position.z);
  let P,face=look;
  if(p.act){poseAct(p,p.act,p.clock,dt,look,t);return
  }else if(p.moving&&p.destination){
@@ -34,7 +34,9 @@ function poseFielder(p,t,dt){
 // A fielder dealing with the ball. The dive has its own path, so it is hardly smoothed.
 const throwEnd=a=>a.target||new V(0,.95,(a.end.z>0?1:-1)*10.2);
 function poseAct(p,a,r,dt,look,t0=0){
- const along=Math.atan2(a.dir[0],a.dir[1]),k=a.kind;let P,face=k==='dive'||k==='pick'?along:look;
+ const along=Math.atan2(a.dir[0],a.dir[1]),k=a.kind;
+ if(k==='leap'||k==='take'||k==='dive')p.fig.palms(r>-.32&&r<.022)
+ let P,face=k==='dive'||k==='pick'?along:look;
  if(k==='take'){
   P=takeP(p,a,r);
   if(a.run2){
@@ -57,7 +59,7 @@ function poseAct(p,a,r,dt,look,t0=0){
  }
  // Turn quickly into the dive while he is still on his feet.
  const go=1-Math.exp(-dt*(k==='dive'?r<-a.lead+.07?34:70:r>-.13&&r<.08?55:18));
- if(!p.P||p.snap||dt<=0){p.P=P;p.face=face;p.snap=false}
+ if(!p.P||p.snap){p.P=P;p.face=face;p.snap=false}
  else{p.P=mixP(p.P,P,go);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*(k==='dive'?22:12)))}
  const off=k==='dive'||k==='leap'&&r<a.up+.02;place(p,off?p.P:plant(p,{...p.P},dt));if(off)p.fresh=true;palmOf(p,a);
 }

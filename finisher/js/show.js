@@ -1,8 +1,17 @@
 "use strict";
 // ---------- one picture ----------
-let lastPose=0;
+let lastPose=0,posePhase='',poseTime=0,poseBase=0;
+// Breathing and bat taps follow the ball's own clock, so slow motion slows them too. It carries on from the clock before it.
+const timedPhase=()=>phase==='live'||phase==='replay'||phase==='result'
+const poseClock=t=>timedPhase()?t+poseBase:performance.now()*.001
 function show(t,broken=0,focus,size=9,rest=0){
- const now=performance.now()*.001,dt=clamp(now-lastPose,0,.1);lastPose=now;
+ const now=performance.now()*.001
+ const timed=timedPhase(),same=phase===posePhase
+ if(phase==='live'&&!same)poseBase=now-t
+ // Held picture: nobody moves. Time running backwards: a new scene, so everybody starts from his place in it.
+ if(timed&&same&&t<poseTime-1e-6)for(const p of players)p.snap=p.fresh=true
+ const dt=clamp(timed&&same?t-poseTime:now-lastPose,0,.1)
+ posePhase=phase;poseTime=t;lastPose=now
  if(phase!=='choose')poseBowlerWhen(t,dt);
  if(phase==='finale'&&!party)poseWinners(elapsed,dt);else{poseBatter(t,dt);poseRunner(t,dt)}poseUmp(dt);for(const p of [keeper,...field])if(p.party)poseParty(p,elapsed,dt);else poseFielder(p,t,dt);
  if(phase==='live'&&!shot.decided)showBall(bowler.hand,null,0);else if(rest>0&&shot) returnBall(shot,rest);

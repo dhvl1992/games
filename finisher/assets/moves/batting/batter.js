@@ -2,8 +2,36 @@
 // ---------- the batter ----------
 const dirs={up:[-.52,.84,.10],half:[-.97,-.22,.10]};
 // Everything below is worked out for a right-hander. For a left-hander the finished pose is mirrored.
+// The elbow solver has memory. Integrate its pole angles on contact-relative
+// ticks so frame rate and replay speed cannot pick different elbow branches.
 function poseBatter(t,dt){
- const m=batSide(),p=hitter,f=p.fig,now=performance.now()*.001,live=shot&&t>0&&shot.decided,s=shot;
+ const p=hitter,f=p.fig,s=shot,rel=s?t-s.contact:-9
+ if(!s?.decided||t<=0||p.moving||rel<-.6-1e-7||rel>1.08){
+  f.armClock=null
+  return solveBatter(t,dt)
+ }
+ const hz=60,index=floor(rel*hz+1e-6)
+ let state=f.armClock
+ // Limit catch-up after seeking or resuming from a long pause.
+ if(!state||state.shot!==s||state.phase!==phase||index<state.tick||index-state.tick>7){
+  state=f.armClock={shot:s,phase,tick:max(-37,index-4)}
+  f.lastArm=null;f.hold=null
+ }
+ while(state.tick<index){
+  state.tick++
+  solveBatter(s.contact+state.tick/hz,1/hz)
+ }
+ const remainder=rel-index/hz
+ if(remainder>1e-7||state.last>rel){
+  const saved=f.hold,previous=f.lastArm
+  f.hold={L:{...saved.L},R:{...saved.R}}
+  solveBatter(t,max(0,remainder))
+  f.hold=saved;f.lastArm=previous
+ }
+ state.last=rel
+}
+function solveBatter(t,dt){
+ const m=batSide(),p=hitter,f=p.fig,now=poseClock(t),live=shot&&t>0&&shot.decided,s=shot;
  if(p.moving){runWithBat(p,t,dt);return}
  p.face=m*PI/2;
  const k=s?(s.from==null?1:min(1,s.from+t/.6)):ease(clamp(elapsed/.95)),rel=live?t-s.contact:-9,idle=ease(clamp((-.62-rel)/.2));
@@ -24,6 +52,9 @@ function poseBatter(t,dt){
   const Hc=aim.clone().addScaledVector(u,.64);Hc.y=max(Hc.y,.50);
   const D0=aim.clone().sub(Hc).normalize(),n=s.miss?new V(1,0,.1):new V(-s.normal.z,max(-.2,s.normal.y*.6),s.normal.x*m);
   bat={B,Hc,D0,n,was:[hand,dir,face]};
+  // Measured follow-through medians (s). Group similar strokes where labels differ.
+  bat.finish=({cover:.458,straight:.458,on:.461,cut:.445,hook:.458,flick:.457})[s.shot]||.456;
+  bat.settle=B.hold||s.wicket?0:ease(clamp((rel-bat.finish)/.53))
   // From the ground up: foot down, then hips, then shoulders, then hands, then the bat.
   const step=ease(clamp((rel+.46)/.28)),air=sin(PI*clamp((rel+.46)/.28)),drive=ease(clamp((rel+.17)/.34)),chest=ease(clamp((rel+.13)/.40));
   const toBall=clamp(I.z-.20,-.12,.42),[a0,a1]=B.at,[e0,e1]=B.end,R0=[P.RF[0],P.RF[2]],L0=[P.LF[0],P.LF[2]],r0=P.hipR,q0=P.spine,h0=P.hip;
@@ -64,6 +95,10 @@ function poseBatter(t,dt){
   const over=ease(clamp((rel+.30)/.26))*(1-ease(clamp((rel-.14)/.26)));P.neck=mixA(P.neck,[.045,-.035,.045],over);
   const gone=(s.miss||s.edge)?-.5:PI/2-m*s.a*rad;
   eye([(s.shot==='loft'||s.shot==='hook')&&!s.miss?-.24:.05,clamp(gone,-.8,2.6),0],ease(clamp((rel-.13)/.34)));
+  // Unload the shoulders after the blade finishes, eyes still on the ball.
+  const relax=bat.settle
+  P.spine[1]*=1-.22*relax;P.spine[0]+=.065*relax;P.hipR[1]*=1-.12*relax
+  P.head[0]+=.08*relax
   // Bowled: the bat drops, he looks back, then down.
   const g=s.wicket==='Bowled'?ease(clamp((rel-s.duration-.10)/.55)):0;
   if(g){const g2=ease(clamp((rel-s.duration-.75)/.6));P.hip=mixA(P.hip,[.12,.90,-.02],g);P.hipR=mixA(P.hipR,[.14,.45,0],g);P.spine=mixA(P.spine,[.34,-.2+.25*g2,0],g);P.head=mixA(P.head,[lerp(.35,.62,g2),lerp(-1.05,.30,g2),0],g);P.RA=mixA(P.RA,[0,.1],g);P.RF[1]=lerp(P.RF[1],.085,g);
@@ -72,14 +107,14 @@ function poseBatter(t,dt){
  // Legs, trunk and head first. Then the arms, which hang on the chest.
  const M=m<0?mirrorP(P):P;f.root.position.set(p.position.x,0,p.position.z);f.root.rotation.y=p.face;f.root.visible=!p.hidden;
  f.pose({...M,rel:true,LH:[.1,-.4,.2],RH:[-.1,-.4,.2]});
- swingArms(f,M,m,bat,rel,[hand,dir,face]);
+ swingArms(f,M,m,bat,rel,[hand,dir,face],dt);
  p.P={...M,rel:true,LH:[0,-.4,.2],RH:[0,-.4,.2]};
 }
 const elbowFront=[[-.62,[.12,-.95,.30]],[-.34,[.30,-.60,.75]],[-.08,[.45,.10,.85]],[0,[.45,.45,.75]],[.08,[.40,.75,.50]],[.24,[.55,.35,.75]],[4,[.55,.30,.75]]];
 const elbowBack=[[-.62,[-.05,-.95,-.35]],[-.34,[-.05,-.75,-.65]],[-.06,[.05,-.95,-.25]],[.08,[.30,-.90,-.25]],[.26,[.45,-.70,-.55]],[4,[.45,-.70,-.55]]];
 const mid=new V(),chestF=new V(),chestL=new V();
 // The swing: hands travel with the chest, meet the ball, and finish round the body. Both hands stay on the handle.
-function swingArms(f,P,m,bat,rel,idle){
+function swingArms(f,P,m,bat,rel,idle,dt){
  const top=m>0?'L':'R',low=m>0?'R':'L',X=v=>[v[0]*m,v[1],v[2]];// the tables are for a right-hander
  const frame=()=>{mid.copy(f.shoulder.L).add(f.shoulder.R).multiplyScalar(.5);chestF.set(0,0,1).applyQuaternion(f.b.chest.quaternion);chestF.y=0;chestF.normalize();chestL.set(chestF.z,0,-chestF.x).multiplyScalar(m)};
  const byChest=v=>[chestF.x*v[0]+chestL.x*v[2],v[1],chestF.z*v[0]+chestL.z*v[2]],from=v=>[v[0]-mid.x,v[1]-mid.y,v[2]-mid.z];
@@ -94,10 +129,20 @@ function swingArms(f,P,m,bat,rel,idle){
    [-.07,mixA(byChest([.20,-.30,-.22]),from(X([Hc.x,Hc.y,Hc.z])),.42),X(level?[-.80,.05,.60]:[-.93,-.34,.12]),X(level?[.6,0,.75]:[.1,-.85,.5])],
    [0,from(X([Hc.x,Hc.y,Hc.z])),X(D0.toArray()),X(n.toArray())]];
   if(B.hold)for(const [t,o] of hold)rows.push([t,from(X([Hc.x+o[0],Hc.y+o[1],Hc.z])),X(D0.toArray()),X([1,-.1,.1])]);
-  else for(const k of B.swing){const c=k[1]==='c',v=k.slice(c?2:1);rows.push([k[0]*.52,...(c?v.map(byChest):[X(v[0]),X(v[1]),X(v[2])])])}
+  else for(const k of B.swing){
+   // Keep fast hand acceleration around contact. Stretch only the deceleration tail.
+   const c=k[1]==='c',v=k.slice(c?2:1),end=B.swing.at(-1)[0]
+   const peak=level?.14:.15,split=min(peak,end*.65)
+   const when=k[0]<=split?k[0]*.52:split*.52+(bat.finish-split*.52)*(k[0]-split)/(end-split)
+   rows.push([when,...(c?v.map(byChest):[X(v[0]),X(v[1]),X(v[2])])])}
   rows.push([5,...rows.at(-1).slice(1)]);
   const at=i=>track(rows.map(r=>[r[0],r[i]]),rel);
   hand=new V(...at(1)).add(mid);d=new V(...at(2)).normalize();fc=new V(...at(3));
+  if(bat.settle){
+   hand.y-=.19*bat.settle
+   hand.lerp(mid.clone().addScaledVector(chestF,.32),.20*bat.settle)
+   d.applyAxisAngle(chestL,.29*bat.settle);fc.applyAxisAngle(chestL,.29*bat.settle)
+  }
   if(bat.down){const g=bat.down;hand.lerp(new V(...X([.18,.80,.34])),g);d.lerp(new V(...X([.10,-.98,.16])),g).normalize();fc.lerp(new V(...X([.9,0,.3])),g)}
  };
  solve();
@@ -110,11 +155,14 @@ function swingArms(f,P,m,bat,rel,idle){
  // Elbows: the front one likes to lead, the back one to stay close. The wrists decide the rest (see grip.js).
  // front elbow: hangs while he waits, leads high through the ball, stays up at the finish.  back elbow: close to the ribs, then under the hands.
  const lead=rel>-9&&bat?rel:-9,wantT=new V(...byChest(track(elbowFront,lead))).normalize(),wantL=new V(...byChest(track(elbowBack,lead))).normalize();
- const jump=f.lastArm==null||abs(rel-f.lastArm)>.12;f.lastArm=rel;let first=true;
+ const interval=f.lastArm==null?0:rel-f.lastArm
+ f.armStep=rel===-9?clamp(dt,0,.08):clamp(interval,0,.08)
+ const jump=f.lastArm==null||interval<0||interval>.12;f.lastArm=rel;let first=true;
  P.rel=false;P.fly=true;
+ // Repeated IK passes refine a single frame. Spend the smoothing interval once.
  const place2=()=>{
   for(let i=0;i<4;i++)for(const s of ['L','R']){const S=f.shoulder[s],g=hand.clone().addScaledVector(d,s===top?0:.125),e=g.distanceTo(S);if(e>.575)hand.addScaledVector(S.clone().sub(g).normalize(),e-.575);else if(e<.20)hand.addScaledVector(g.sub(S).normalize(),.20-e)}
-  for(const s of [top,low]){const r=holdArm(f,s,hand.clone().addScaledVector(d,s===top?0:.125),d,s===top?wantT:wantL,jump&&first,lead<-.5);P[s+'H']=r.W.toArray();P[s+'E']=r.pole.toArray()}
+  for(const s of [top,low]){const r=holdArm(f,s,hand.clone().addScaledVector(d,s===top?0:.125),d,s===top?wantT:wantL,jump&&first,lead<-.5,first?f.armStep:0);P[s+'H']=r.W.toArray();P[s+'E']=r.pole.toArray()}
   first=false;f.pose(P)};
  place2();
  if(bat||m){// joints and body have the last word, except at the moment of contact
