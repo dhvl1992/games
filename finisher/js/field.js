@@ -14,9 +14,15 @@ const fields=[
 ]
 let mapOpen=false,draft=null,draftPick=1,held=-1,heldAt=null,mapS=1,mapX=0,mapY=0
 const mapCam=new THREE.PerspectiveCamera(20,1,1,900)
-const copy=o=>JSON.parse(JSON.stringify(o)),slipAt=[[1.96,16.35],[3.65,15.8]],mineKey='finisher.field'
+const copy=o=>JSON.parse(JSON.stringify(o)),mineKey='finisher.field'
 try{const f=JSON.parse(localStorage.getItem(mineKey));if(f&&[0,1,2].includes(f.slips)&&Array.isArray(f.at)&&f.at.length===9-f.slips&&f.at.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))fields.push({name:'My field',slips:f.slips,at:f.at})}catch{}
-const menOf=plan=>[...slipAt.slice(0,plan.slips),...plan.at.map(([a,d])=>{const p=pos(a,d);return [p.x,p.z]})]
+// Where the keeper stands: fifteen metres back to the fast man, ten to the medium pacer, right up behind the stumps to a spinner. The slips stand in line with him.
+const keeperAt=[[.17,10.74],[.34,20.4],[.42,25]],slipsAt=[[[1.30,12.3],[2.75,12.0]],[[1.95,20.0],[3.65,19.4]],[[2.05,24.5],[3.8,23.8]]]
+// He moves over for the angle: a ball slanted in from wide of the stumps goes on slanting past the bat.
+const keeperSpot=()=>{const [x,z]=keeperAt[active]||keeperAt[2],angle=laneSide()*batSide();return [x-angle*([.10,.55,.85][active]||0),z]}
+const slipSpots=()=>{const k=keeperSpot()[0];return (slipsAt[active]||slipsAt[2]).map(([x,z],i)=>[max(x,k+1.6+1.7*i),z])}
+const placeKeeper=()=>{const [x,z]=keeperSpot();keeper.position.set(x*batSide(),0,z)}
+const menOf=plan=>[...slipSpots().slice(0,plan.slips),...plan.at.map(([a,d])=>{const p=pos(a,d);return [p.x,p.z]})]
 const toScreen=(x,z)=>[mapX-batSide()*x*mapS,mapY-z*mapS]
 function spotName(a,d){
  const k=abs(a),far=d<13?0:d<42?1:2,row=(a>0?[[14,'Silly mid-off','Mid-off','Long-off'],[40,'Silly mid-off','Extra cover','Deep extra cover'],[70,'Short cover','Cover','Deep cover'],[100,'Silly point','Point','Deep point'],[132,'Gully','Backward point','Deep backward point'],[181,'Slip','Short third','Third man']]
@@ -30,7 +36,7 @@ function broken(plan,k=-1){
   const [x,z]=men[k]
   if(hypot(x,z)>67.8)return 'Keep him inside the rope'
   if(abs(x)<2.2&&abs(z)<12.5||hypot(x,z-9)<4)return 'Keep the pitch clear'
-  if(hypot(x-.39,z-16.9)<2.6)return 'The keeper is there'
+  if(hypot(x-keeperSpot()[0],z-keeperSpot()[1])<2.6)return 'The keeper is there'
   if(men.some(([X,Z],i)=>i!==k&&hypot(X-x,Z-z)<3))return 'Two men in one place'
  }
  if(men.filter(([x,z])=>hypot(x,max(0,abs(z)-10.06))>27.5).length>5)return 'Only 5 men outside the circle'
@@ -67,7 +73,7 @@ function showMen(){
  for(const d of deliveries)if(d.id===striker.id&&d.hit){const [x,y]=toScreen(d.end[0],d.end[1]),[a,b]=toScreen(0,9);out+='<path d="M'+a+' '+b+'L'+x+' '+y+'" stroke="'+shotColour(d)+'" class="shot"/>'}
  const word=(x,z,t)=>{const [a,b]=toScreen(x,z);return '<text x="'+a+'" y="'+b+'">'+t+'</text>'}
  out+=word(50,-34,'Off')+word(-50,-34,'Leg')
- const [kx,ky]=toScreen(.39,16.9);out+='<circle cx="'+kx+'" cy="'+ky+'" r="'+r*.5+'" class="fixed"/>'
+ const [kx,ky]=toScreen(...keeperSpot());out+='<circle cx="'+kx+'" cy="'+ky+'" r="'+r*.5+'" class="fixed"/>'
  const [bx,by]=toScreen(0,9);out+='<circle cx="'+bx+'" cy="'+by+'" r="'+r*.5+'" fill="'+kits.bat.shirt+'" class="bat"/>'
  men.forEach(([x,z],i)=>{
   const lock=i<draft.slips,[X,Y]=i===held&&heldAt?heldAt:toScreen(x,z)

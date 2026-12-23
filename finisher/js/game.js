@@ -32,7 +32,7 @@ function fieldName(a){
 function arrange(jump=true){
  const plan=fields[fieldPick],m=batSide()
  field.forEach((p,i)=>{
-  if(i<plan.slips){p.slot=['first slip','second slip'][i];p.base=new V(m*(i?3.65:1.96),0,i?15.8:16.35);p.a=175}
+  if(i<plan.slips){p.slot=['first slip','second slip'][i];p.base=new V(m*slipSpots()[i][0],0,slipSpots()[i][1]);p.a=175}
   else{const [a,d]=plan.at[i-plan.slips];p.slot=null;p.a=a;p.base=pos(m*a,d)}
   if(jump)p.position.copy(p.base)
  })
@@ -41,7 +41,7 @@ function arrange(jump=true){
 // A tiny map of a field: the batter is at the top, as you see him.
 function fieldMap(plan){
  const m=batSide(),dot=(x,z,r=2.6)=>'<circle cx="'+(-m*x/68.75*25+28).toFixed(1)+'" cy="'+(-z/68.75*25+28).toFixed(1)+'" r="'+r+'" fill="#ffd25e" stroke="none"/>'
- const men=[...[[1.96,16.35],[3.65,15.8]].slice(0,plan.slips),...plan.at.map(([a,d])=>{const p=pos(a,d);return [p.x,p.z]})]
+ const men=[...slipSpots().slice(0,plan.slips),...plan.at.map(([a,d])=>{const p=pos(a,d);return [p.x,p.z]})]
  return '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26.5" fill="#0f131880" stroke="#fffc"/><circle cx="28" cy="28" r="11" fill="none" stroke="#fff6"/><rect x="26.6" y="23.5" width="2.8" height="9" rx="1" fill="#fffc" stroke="none"/>'+men.map(m=>dot(...m)).join('')+'</svg>'
 }
 // Pitch, weather and time on the first screen: an icon, its name, and what it does.
@@ -121,7 +121,7 @@ function resetPlayers(){
  for(const p of players){p.runningHome=0;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.diving=p.goT=0;p.batLeft=false;p.snap=true}
  const s=laneSide();// the runner and the umpire keep out of his way
  bowler.position.set(s,0,bowlerZ(0));poseHitter(1)
- runner.position.set(-1.47*s,0,-9.3);ump.position.x=-.25*s;keeper.position.set(.39*batSide(),0,active===0?12.2:active===1?15.6:16.9)
+ runner.position.set(-1.47*s,0,-9.3);ump.position.x=-.25*s;placeKeeper()
  field.forEach(f=>f.position.copy(f.base))
 }
 let faced=''
@@ -359,7 +359,7 @@ function moveField(s,at,rest=0){
   if(c.v>.05)p.destination=(p.dest||(p.dest=new V())).set(c.x+c.vx,0,c.z+c.vz)
  }else{
   const go=runReach(at),done=a.way<.05?1:clamp(go*a.hurry/a.way)
-  if(p!==bowler||at>.21||rest){glideTo(p,a,a.way<.01?1:done,at+rest,r);p.destination=a.end;p.moving=done<1&&go>.02}
+  if(p!==bowler||at>.21||rest){glideTo(p,a,a.way<.01?1:done,at+rest,r);p.destination=a.end;p.moving=done<1&&go>.02&&!(p===keeper&&s.miss)}
  }
  if(r>-(a.run2?a.lead:a.kind==='dive'?a.lead:{take:.24,barrier:.26,pick:.12,leap:.30}[a.kind])){
   p.act=a;p.clock=r;if(a.kind!=='take')p.moving=false
@@ -386,8 +386,10 @@ function ballCam(t,s){
  const u=ease(clamp((t-s.release)/(s.contact-s.release))),start=bowlerZ(min(t,s.release))-(portrait?2.6:2.0)
  return pitchCam(lerp(start,portrait?1.6:2.2,u),portrait?.24:.20,portrait?.84:.92,lerp(portrait?5.2:9,portrait?4.3:6.4,u))
 }
+// Down the pitch to a spinner: he is there just before the ball. Out of his ground.
+function stepOut(s,t){if(s.charge&&s.decided)hitter.position.z=lerp(8.98-stance.depth*.30,s.impact.z+.38,s.steps=ease(clamp((t-s.release-.05)/max(.2,s.contact-s.release-.33))))}
 function flight(t){
- const s=shot,m=batSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:-1
+ const s=shot,m=batSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:s.wicket==='Stumped'?after-s.duration-stumpTime3:-1
  const u=clamp((t-s.release)/(s.scale||1.64),0,s.incoming||1),at=s.time*ratio,v=ball.position
  const placeAt=(a,b)=>{const o=new V();return a<0?incomingPosition(s,max(0,b),o):sample(s,max(0,a),o)}
  if(t<s.release){commit(ease(clamp((t-s.release+.62)/.5)));poseHitter(min(1,(s.from||0)+t/.6));const beat=floor(runRow('U',t)*2);if(t<s.release-.3&&beat!==s.beat){s.beat=beat;sound('step')}}
@@ -396,7 +398,7 @@ function flight(t){
  const rest=max(0,after-s.duration),a=s.act
  bowler.hidden=runner.hidden=ump.hidden=hitter.hidden=false
  if(t<s.release){setCamera(...ballCam(t,s));focus=new V(bowler.position.x,0,bowlerZ(t)+2);size=10}
- else if(s.padHit||s.wicket==='Bowled'||after<=0){
+ else if(s.padHit||s.wicket==='Bowled'||s.wicket==='Stumped'||after<=0){
   // Everything happens near the batter: stay there and go in a little closer.
   const cam=ballCam(t,s),k=ease(clamp(after/(s.duration+.25))),f=clamp((t-s.release)/.85)
   const closing=s.padHit?lookCam(-1,0,.9,9,portrait?7:5,.52):lookCam(-1,m*.1,.75,10,portrait?6.2:4.2,.52)
@@ -409,15 +411,17 @@ function flight(t){
  if(t>=s.release)aimSpot.visible=false
  if(after>.16)landMark.visible=false
  if(u>=s.first&&!s.bounced){s.bounced=true;const quick=clamp((s.speed*3.6-80)/70);sound('bounce',.25+.75*quick,s.plan.bowler);if(s.speed*3.6>136)jolt=max(jolt,.35+.5*clamp((s.speed*3.6-136)/22));landMark.visible=true;landMark.position.x=s.pitch.x;landMark.position.z=s.pitch.z;puff(s.pitch,surfaceType===4?22:surfaceType===2?15:slippery()?5:9,pitches[surfaceType].dust,.9,.8)}
+ if(s.keep&&t>s.release&&after<0)keeper.position.x=lerp(s.keep.from,s.keep.met,ease(clamp((u-s.keep.start)/max(.05,s.incoming-s.keep.start))))
  const backing=t<s.release?0:1.25*ease(clamp((t-s.release-.04)/.80))
  if(t>s.release&&after<0){runner.position.z=-9.3+backing;runner.moving=backing>.02;runner.heading=0}
+ stepOut(s,t)
  if(after>=0){
   if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit',clamp((s.exitSpeed-8)/28));if(!s.edge&&s.exitSpeed>20){const brute=s.run>=4&&s.exitSpeed>27;freeze=brute?.03:0;jolt=brute?1.75:s.exitSpeed>30?1:.6;buzz(brute?[60,20,40]:s.exitSpeed>30?35:18);if(brute){sound('boom');excite=1}}}else if(s.padHit)sound('bounce')}
   if(s.events.length&&at>=s.events[0]&&!s.landed){s.landed=true;sound('turf')}
   moveField(s,at,rest);coverWickets(s,at,rest)
   // The man at your end keeps his bat in the crease until you let go. Then he walks a step or two, ready to run, and goes back if there is nothing.
   const gone=!s.wide&&(s.attempts||s.run===1||s.run===2),turnBack=gone||s.run>=4?0:ease(clamp((after-.30)/.85)),stroll=backing*(1-turnBack)
-  if(!s.padHit&&s.wicket!=='Bowled'){runner.position.z=-9.3+stroll;runner.moving=turnBack>0?turnBack<1:backing<1.2;runner.heading=turnBack>0?PI:0}
+  if(!s.padHit&&s.wicket!=='Bowled'&&s.wicket!=='Stumped'){runner.position.z=-9.3+stroll;runner.moving=turnBack>0?turnBack<1:backing<1.2;runner.heading=turnBack>0?PI:0}
   if((s.attempts||s.run===1||s.run===2)&&!s.wide&&at+rest>.36){
    const limit=s.attempts||s.run,progress=clamp((at+rest-(s.relay?.setOff??.36))/(s.relay?.strideTime||2.94),0,limit)
    const travel=runTravel(progress,limit)
@@ -425,7 +429,7 @@ function flight(t){
    const w=laneSide(),again=progress>1,hx=q=>again?-1.55*w:lerp(-.33*m,-1.55*w,clamp(q*4)),rx=q=>again?1.55*w:w*(-1.47+ease(clamp(q*2.4))*3.02)
    // The striker finishes his shot first. He leaves a moment later, runs a touch faster and is home at the same time.
    const wait=clamp((.32*s.time/s.duration-(s.relay?.setOff??.36))/(s.relay?.strideTime||2.94),0,.5),mine=runTravel(progress<1?max(0,progress-wait)/(1-wait):progress,limit),off=progress<1?ease(clamp((after-.32)/.4)):1
-   hitter.position.set(lerp(m*(-.33+stance.lean*.245),hx(mine),off),0,8.98-stance.depth*.30*(1-off)-18.28*mine);runner.position.set(rx(travel),0,-9.3+18.46*travel+stroll*(1-clamp(progress*1.4)))
+   hitter.position.set(lerp(m*(-.33+stance.lean*.245),hx(mine),off),0,lerp(s.charge?s.impact.z+.38:8.98-stance.depth*.30,8.98,off)-18.28*mine);runner.position.set(rx(travel),0,-9.3+18.46*travel+stroll*(1-clamp(progress*1.4)))
    const veer=f=>Math.atan2((f(min(1,travel+.01))-f(max(0,travel-.01))),.3692)
    runner.moving=true;hitter.moving=after>.32
    runner.batLeft=hitter.batLeft=progress>1.04
@@ -513,9 +517,9 @@ function startReplay(){
  const s=shot
  $('paceBug').hidden=true
  phase='replay';elapsed=0;s.direct=null;resetPlayers();s.replayed=true
- s.replayLength=s.padHit?3.85:s.wicket==='Bowled'?3.1:s.act?.kind==='dive'?4.3:s.act&&s.act.kind!=='take'?3.35:2.7
+ s.replayLength=s.padHit?3.85:s.wicket==='Bowled'?3.1:s.wicket==='Stumped'?3.6:s.act?.kind==='dive'?4.3:s.act&&s.act.kind!=='take'?3.35:2.7
  document.body.classList.add('replaying')
- $('cameraLabel').textContent=s.padHit?'Ball tracking':s.wicket==='Bowled'?(s.miss?'Stump cam · Bowled':'Bat cam · Played on'):s.fielder?.p.slot?'Slip cam · Slow motion':'Catch cam · Slow motion'
+ $('cameraLabel').textContent=s.padHit?'Ball tracking':s.wicket==='Bowled'?(s.miss?'Stump cam · Bowled':'Bat cam · Played on'):s.wicket==='Stumped'?'Side on · Stumped':s.fielder?.p.slot?'Slip cam · Slow motion':'Catch cam · Slow motion'
  $('review').innerHTML=''
  $('striker').textContent=s.batter.name
  $('partner').textContent='v '+current().who.name
@@ -570,6 +574,15 @@ function replay(t){
   }
   const poseTime=s.contact+(t<contact?before*s.scale:s.duration*u+b)
   showBall(v,null,t*.4);drawDust(.008);show(poseTime,b,new V(0,0,10),5)
+ }else if(s.wicket==='Stumped'){
+  // Side on at the crease: the feet, the gloves, the bails.
+  const take=1.05,back=t<take?(t-take)*.42:(t-take)*.20,at=s.time+back,rest=max(0,back),b=rest-stumpTime3
+  if(at<0)incomingPosition(s,max(0,s.incoming+at/s.scale),v);else sample(s,at,v)
+  const push=ease(clamp(t/3.4));setCamera(-m*lerp(5.6,4.6,push),1.0,8.98,m*PI/2,.42,portrait?.62:1.2)
+  if(b>0&&!s.crack){sound('replayWicket');s.crack=true}
+  stepOut(s,s.contact+at);moveField(s,max(0,at),rest)
+  if(at<0)keeper.position.x=s.keep.met
+  showBall(v.clone(),null,t*.4);show(s.contact+at,max(0,b),new V(0,0,10),5,rest)
  }else{
   const f=s.fielder.p,a=s.act,deep=a?.kind==='dive'&&!f.slot&&f!==keeper,meet=deep?1.9:1.55,progress=clamp(t/meet),rest=max(0,t-meet)*.62,at=s.time*lerp(max(0,1-(deep?1.1:.62)/s.time),1,progress)
   sample(s,at,v)
@@ -612,7 +625,7 @@ function frame(now){
  lastFrame=clock;tuneQuality(raw)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
-  const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket?({dive:shot.act?.after,leap:.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
+  const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
   const end=shot.contact+shot.duration
   const rel=elapsed-shot.release,nearBat=elapsed>shot.contact-.39&&elapsed<shot.contact+.1
   const tight=shot.relay?.close&&abs(elapsed-end-shot.relay.launch-shot.relay.flight)<.35

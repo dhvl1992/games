@@ -1,0 +1,92 @@
+"use strict";
+// ---------- where the power comes from ----------
+// The feet and the legs come from video (motion.js). The swing itself is worked out for every ball with physics:
+//   ground -> hips -> chest -> arms -> bat.   The arms and the bat are two rods with a hinge, the wrists.
+//   The chest pulls the arms round. The wrists stay cocked at first, so the heavy bat trails behind. Then they let go, the bat
+//   is thrown past the hands, and it is fastest at the ball. How hard he has to pull is solved from the speed the bat needs.
+// One turn about one axis: the bat goes up once, comes down once, and never turns back.
+// All for a right-hander: x to the bowler, y up, z to the off side.  Turns: 0 side-on, + opens to the bowler.
+// ball: where the feet expect the ball   d: which way the bat points at the hit   v: which way it travels when he misses
+// top, end: [hands from between the shoulders, the way the bat points] at the top of the backswing and after the finish
+// lean, side: how far his trunk leans to where he looks, and away from the bowler, at the same three moments
+// hips, chest: turn at the top, at the hit, at the finish
+const V3=(...a)=>new V(...a);
+const upright={lean:[.48,.68,.34],side:[-.06,-.26,-.06],hips:[-.02,.50,.95],chest:[-.42,.32,1.02],top:[[-.27,-.10,.24],[-.28,.93,-.12]],end:[[.24,.17,.24],[.10,.94,-.34]]};
+const swings={
+ cover:{...upright,ball:[.38,.75],d:[-.06,-.95,.28],v:[.75,.1,.6]},
+ straight:{...upright,ball:[.38,.45],d:[-.04,-.98,.14],v:[1,.1,0]},
+ on:{...upright,ball:[.38,.25],d:[-.04,-.98,.12],v:[.85,.1,-.4],hips:[-.02,.62,1.12],chest:[-.40,.46,1.28],end:[[.26,.16,.10],[.02,.92,-.40]]},
+ loft:{...upright,ball:[.38,.50],d:[.02,-.96,.24],v:[.95,.35,0],lean:[.42,.32,-.02],side:[0,.04,.14],hips:[-.08,.68,1.40],chest:[-.55,.48,1.62],top:[[-.29,-.02,.22],[-.10,.97,-.22]],end:[[.22,.20,-.10],[-.62,.55,-.55]]},
+ flick:{...upright,ball:[.38,.20],d:[.10,-.95,.20],v:[.55,.15,-.8],lean:[.44,.42,.18],side:[-.02,-.04,0],hips:[.02,.62,1.05],chest:[-.32,.50,1.22],end:[[.24,.12,-.04],[-.05,.88,-.48]]},
+ sweep:{ball:[.38,.20],d:[.62,-.50,.60],v:[.45,.05,-.9],lean:[.46,.46,.26],side:[-.04,-.06,.04],hips:[.20,.92,1.35],chest:[-.18,.86,1.75],top:[[-.24,-.06,.26],[-.45,.84,.06]],end:[[.27,.06,-.30],[-.62,.55,-.56]]},
+ pull:{ball:[.38,.10],d:[.66,-.22,.72],v:[.45,.0,-.9],lean:[.38,.20,.08],side:[0,.10,.10],hips:[-.04,.95,1.40],chest:[-.45,.92,2.0],top:[[-.27,-.02,.24],[-.40,.90,-.02]],end:[[.24,.12,-.32],[-.70,.50,-.52]]},
+ cut:{ball:[.38,.95],d:[-.42,-.38,.82],v:[.75,-.02,.6],lean:[.38,.40,.22],side:[.04,.06,.04],hips:[.04,.22,.48],chest:[-.62,-.02,.62],top:[[-.28,.02,.20],[-.18,.95,-.22]],end:[[.22,.12,.28],[.30,.88,-.34]]},
+ late:{ball:[.38,.90],d:[-.52,-.46,.72],v:[.6,-.12,.75],lean:[.36,.46,.38],side:[.04,.06,.04],hips:[.10,.20,.25],chest:[-.40,-.18,.05],top:[[-.26,-.02,.22],[-.30,.93,-.10]],end:[[.18,.06,.32],[.40,.86,.18]]},
+ punch:{ball:[.38,.70],d:[-.08,-.93,.34],v:[.95,.05,.2],lean:[.36,.30,.14],side:[0,.02,.02],hips:[.04,.24,.42],chest:[-.42,.08,.46],top:[[-.27,-.06,.24],[-.30,.93,-.08]],end:[[.30,-.02,.26],[.62,.74,.10]]}
+};
+const swingKey=k=>swings[k]?k:'straight';
+// How far the hips and the chest have turned. The hips go first, the chest follows, the arms and the bat come after that.
+function turnAt(sw,t,row){
+ const [a,b,c]=row,T=sw.T,q=row===sw.S.hips?.34*T:.20*T;// q: this much earlier than the bat
+ const u=t+q,back=ease(clamp((t+.60)/max(.1,.60-T-q)));if(u<=-T)return lerp(.05,a,back);
+ const v0=(b-a)/T*1.35,v1=v0*.9;// speed as he goes through the ball
+ if(u<0){const k=clamp((u+T)/T),k2=k*k,k3=k2*k;return a+(b-a)*(3*k2-2*k3)+T*v0*(k3-k2)}
+ return b+(c-b)*(1-Math.exp(-u*v1/max(.05,c-b)));
+}
+const leanAt=(sw,t,row)=>t<0?lerp(row[0],row[1],ease(clamp((t+sw.T+.04)/(sw.T+.04)))):lerp(row[1],row[2],ease(clamp(t/.40)));
+// Two rods, in one plane, from rest at the top (-A, -B) to the ball (0, 0).
+// All the muscles work harder together when he needs more speed: the same movement in less time. So one solution gives every speed.
+function twoRods(A,B,lag,L,speed){
+ const m=1.18,lc=.40,J1=1.9+m*L*L,J2=.255,K=m*L*lc,h=1/400,sweet=.64,cock=A-B;
+ const go=(wrist,out)=>{
+  let a=-A,b=-B,va=0,vb=0,t=0,n=0;
+  while(a<0&&n<400){
+   const free=clamp(((A+a)/A-.22)/.30),held=b-a-cock,Tc=190*ease(clamp(t/.09)),Tw=lerp(-held*300-(vb-va)*12,wrist,free);
+   const s=sin(a-b+lag),c0=cos(a-b+lag),r1=Tc-Tw-K*s*vb*vb,r2=Tw+K*s*va*va,D=J1*J2-K*K*c0*c0;
+   va+=(r1*J2-K*c0*r2)/D*h;vb+=(J1*r2-K*c0*r1)/D*h;a+=va*h;b+=vb*h;t+=h;n++;
+   if(out)out.push([t,a,b,va,vb]);
+  }
+  return {b,va,vb,t};
+ };
+ let lo=-60,hi=110,wrist,r;for(let i=0;i<14;i++){wrist=(lo+hi)/2;r=go(wrist);if(r.b>0)hi=wrist;else lo=wrist}// how much the wrists help, so that the bat is square at the ball
+ const out=[[0,-A,-B,0,0]];r=go(wrist,out);const T0=out.at(-1)[0],over=out.at(-1)[1],off=out.at(-1)[2],v=r.va*L+r.vb*sweet,fast=clamp(speed/v,T0/.36,T0/.13);
+ return {T:T0/fast,pull:190*fast*fast,wrist:wrist*fast*fast,rows:out.map(q=>{const k=(q[0]/T0)**2;return [(q[0]-T0)/fast,q[1]-over*k,q[2]-off*k]}),va:r.va*fast,vb:r.vb*fast,miss:off};
+}
+const spin=(v,axis,a)=>v.clone().applyAxisAngle(axis,a);
+const between3=(a,b,k)=>{const w=a.angleTo(b);if(w<1e-3||k<=0)return a.clone();if(k>=1)return b.clone();const s=sin(w);return a.clone().multiplyScalar(sin((1-k)*w)/s).addScaledVector(b,sin(k*w)/s)};
+// Plan the whole swing for this ball.  C: between his shoulders at the hit.  aim: the middle of the blade then.  n: where the blade looks.
+function planSwing(S,C,aim,n,go,speed){
+ // The hands: at a comfortable place in front of him, with the bat square to where the ball goes.
+ const like=V3(...S.d).addScaledVector(n,-V3(...S.d).dot(n)).normalize(),to=aim.clone().sub(C),far=to.length();
+ const L=clamp(.47,abs(far-.64)+.01,.52),x=clamp((far*far+.64*.64-L*L)/(2*far),-.639,.639),r=sqrt(.4096-x*x),u=to.clone().normalize(),p=like.clone().addScaledVector(u,-like.dot(u)).normalize(),q=u.clone().cross(p);
+ let d0=null,best=9;for(let i=-30;i<=30;i++){const w=i*PI/30,d=u.clone().multiplyScalar(x).addScaledVector(p,r*cos(w)).addScaledVector(q,r*sin(w)).normalize(),c=d.distanceToSquared(like)+3*d.dot(n)**2;if(c<best){best=c;d0=d}}
+ const H0=aim.clone().addScaledVector(d0,-.64),arm=H0.clone().sub(C);
+ const way=go.clone().addScaledVector(d0,-go.dot(d0)).normalize(),axis=d0.clone().cross(way).normalize();
+ // Seen along the axis: how far the arms are ahead of the bat at the hit.
+ const flat=v=>v.clone().addScaledVector(axis,-v.dot(axis)),fa=flat(arm),fb=flat(d0),lag=Math.atan2(fb.clone().cross(fa).dot(axis),fa.dot(fb));
+ const top=[V3(...S.top[0]),V3(...S.top[1]).normalize()],end=[V3(...S.end[0]),V3(...S.end[1]).normalize()];
+ // How far round from one to the other, always the way he swings.
+ const round3=(from,to,least)=>{const p=flat(from),q=flat(to);let w=Math.atan2(p.clone().cross(q).dot(axis),p.dot(q));while(w<least)w+=tau;while(w>least+tau)w-=tau;return w};
+ let A=round3(top[0],arm,.35),B=round3(top[1],d0,.9);if(A>3.4)A=1.4;if(B>4.6)B=2.6;
+ // A push needs only half a backlift.
+ const amp=clamp(speed/17,.5,1);if(amp<1){A*=amp;B*=amp;top[0]=between3(spin(arm,axis,-A),top[0],.25+.75*amp).setLength(top[0].length());top[1]=between3(spin(d0,axis,-B),top[1],.25+.75*amp)}
+ const rods=twoRods(A,B,lag,max(.25,fa.length()),speed);
+ let A2=round3(arm,end[0],.2),B2=round3(d0,end[1],.6);if(A2>4)A2=1.5;if(B2>5.4)B2=2.6;
+ return {S,H0,D0:d0,n,axis,arm,rods,A,B,T:rods.T,after:{A:A2,B:B2,va:rods.va*.93,vb:rods.vb*.84},top,end};
+}
+// Where hands and bat are at time t, when the shoulders are at C.  from: how he stood before [hand, bat, face]
+function swingAt(sw,t,C,from){
+ const {T,axis}=sw;let A,B;
+ if(t<0){const R=sw.rods.rows,i=clamp(floor((t+T)/T*(R.length-1)),0,R.length-2),k=clamp((t-R[i][0])/(R[i+1][0]-R[i][0]));A=lerp(R[i][1],R[i+1][1],k);B=lerp(R[i][2],R[i+1][2],k)}
+ else{const f=sw.after;A=f.A*(1-Math.exp(-t*f.va/f.A));B=f.B*(1-Math.exp(-t*f.vb/f.B))}// his muscles stop it: the faster it is, the harder they brake
+ let arm=spin(sw.arm,axis,A),d=spin(sw.D0,axis,B),n=spin(sw.n,axis,B);const was=d.clone();
+ const high=t<0?ease(clamp((-B/sw.B-.42)/.56)):0,low=t>0?ease(clamp((t-.05)/.36)):0;
+ if(high){arm=between3(arm,sw.top[0],high).setLength(lerp(arm.length(),sw.top[0].length(),high));d=between3(d,sw.top[1],high)}
+ if(low){arm=between3(arm,sw.end[0],low).setLength(lerp(arm.length(),sw.end[0].length(),low));d=between3(d,sw.end[1],low)}
+ n.applyQuaternion(new Q4().setFromUnitVectors(was.normalize(),d.normalize()));
+ let hand=C.clone().add(arm);
+ // From his stance to the top: one lift, straight there.
+ const lift=ease(clamp((t+.60)/max(.12,.57-T)));
+ if(lift<1){hand=V3(...from[0]).lerp(hand,lift);d=between3(V3(...from[1]).normalize(),d,lift);n=between3(V3(...from[2]).normalize(),n.normalize(),lift)}
+ return {hand,d,n};
+}

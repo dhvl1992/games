@@ -19,7 +19,7 @@ function breakStumps(b){
  bailLight.position.z=q.g.position.z
  const hit=b>0?(shot?.breakPost??0):9,lit=b>0&&b<1.6&&(b<.55||floor(b*9)%2===0);
  q.lamp.emissiveIntensity=lit?2.4:0;bailLight.intensity=lit?.9*max(0,1-b*.6):0;
- q.posts.forEach((s,j)=>{const i=j-1;s.position.set(i*.114,0,0);s.rotation.set(0,0,0);if(!(b>0)||runBreak)return;
+ q.posts.forEach((s,j)=>{const i=j-1;s.position.set(i*.114,0,0);s.rotation.set(0,0,0);if(!(b>0)||runBreak||shot?.wicket==='Stumped')return;
   if(i===hit){const L=.78,f=min(b,L),y=2.35*f-.5*9.81*f*f*.62,a=-(min(b,L+.05))*8.4;
    // Turn about the middle of the stump, not its foot.
    s.rotation.set(-a,0,.35*min(b*2,1));put.position.set(i*.114+.55*f,max(.03,.355+y),.95*f);va.set(0,.355,0).applyEuler(s.rotation);s.position.copy(put.position).sub(va);
