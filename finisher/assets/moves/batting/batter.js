@@ -12,15 +12,24 @@ function poseBatter(t,dt){
   return solveBatter(t,dt)
  }
  const hz=60,index=floor(rel*hz+1e-6)
+ // A replay can seek to the frame just before impact. Save just the two
+ // elbow angles and correction vector, rather than re-solving all 36 poses.
+ const samples=s.armTicks??=new Map()
  let state=f.armClock
  // Rebuild from the same trigger on a seek. A short warm-up selected different elbows.
  if(!state||state.shot!==s||state.phase!==phase||index<state.tick){
   state=f.armClock={shot:s,phase,tick:-37}
   f.lastArm=null;f.hold=null;f.batFix=null
+  const saved=samples.get(index-1)
+  if(saved){
+   state.tick=index-1
+   f.lastArm=saved.last;f.hold={L:{th:saved.left},R:{th:saved.right}};f.batFix=saved.fix.clone()
+  }
  }
  while(state.tick<index){
   state.tick++
   solveBatter(s.contact+state.tick/hz*(state.tick<0?s.scale:1),1/hz)
+  samples.set(state.tick,{last:f.lastArm,left:f.hold.L.th,right:f.hold.R.th,fix:f.batFix.clone()})
  }
  const remainder=rel-index/hz
  if(remainder>1e-7||state.last>rel){
@@ -160,8 +169,9 @@ function solveBatter(t,dt){
   if(g){const g2=ease(clamp((rel-s.duration-.75)/.6));P.hip=mixA(P.hip,[.12,.90,-.02],g);P.hipR=mixA(P.hipR,[.14,.45,0],g);P.spine=mixA(P.spine,[.34,-.2+.25*g2,0],g);P.head=mixA(P.head,[lerp(.35,.62,g2),lerp(-1.05,.30,g2),0],g);P.RA=mixA(P.RA,[0,.1],g);P.RF[1]=lerp(P.RF[1],.085,g);
    bat.down=g}
  }
- if(s?.charge&&s.steps>0&&s.steps<1){// down the pitch: long front foot, the back foot closes behind it, front foot again
-  const w=s.steps,D=s.intent.rootZ-s.intent.meetZ,step=(foot,plan)=>{let at=0,up=0;for(const [a,b,from,to] of plan){const q=clamp((w-a)/(b-a));if(w>=a){at=lerp(from,to,ease(q));up=.10*sin(PI*q)}}foot[0]+=(at-w)*D;foot[1]+=up;return foot}
+ const progress=s?.charge?stepProgress(s,t):0
+ if(progress>0&&progress<1){// down the pitch: long front foot, the back foot closes behind it, front foot again
+  const w=progress,D=s.intent.rootZ-s.intent.meetZ,step=(foot,plan)=>{let at=0,up=0;for(const [a,b,from,to] of plan){const q=clamp((w-a)/(b-a));if(w>=a){at=lerp(from,to,ease(q));up=.10*sin(PI*q)}}foot[0]+=(at-w)*D;foot[1]+=up;return foot}
   P.LF=step([...P.LF],[[.02,.36,0,.52],[.66,1,.52,1]]);P.RF=step([...P.RF],[[.32,.68,0,.62],[.88,1,.62,1]]);P.hip=[P.hip[0],P.hip[1]-.05*sin(PI*w),P.hip[2]];P.spine=[P.spine[0]+.10*sin(PI*w),P.spine[1],P.spine[2]]
  }
  // Legs, trunk and head first. Then the arms, which hang on the chest.

@@ -24,7 +24,7 @@
 | `assets/moves/bowling/styles/` | Nine bowling actions: `pace.js`, `spin.js`, and the steps in `legs.js` | add or change an action |
 | `assets/moves/batting/batter.js` | Stance, grip, footwork: turns a shot into the batter you see | rarely |
 | `assets/moves/batting/grip.js` | How two hands hold the bat, and where the elbows go so the wrists stay natural | rarely |
-| `assets/moves/batting/shots/` | The shot book: `front-foot.js`, `back-foot.js`, and `pick.js`, which names the shot | add or change a shot |
+| `assets/moves/batting/shots/` | The shot book: `front-foot.js`, `back-foot.js`, and `pick.js`, which selects the intended stroke | add or change a shot |
 | `assets/players/kitbag.js` | Helmet, cap, pads, gloves, shoes, cuffs | improve what players wear |
 | `assets/ground/stadium.js` | Stands full of people, LED boards, roof, floodlights; which venue a match uses | change board words, crowd colours |
 | `assets/ground/village.js` | Palms and houses around the ground | add a temple, a tea stall |
@@ -37,6 +37,9 @@
 | `js/tricks.js` | The five balls of each bowler, the set-up (`trapFor`), the kinds of batters and their nerve | change a ball, or how much a set-up is worth |
 | `MOTION-BIBLE.md` | The rules for how everybody moves, and what is done | after every step |
 | `assets/moves/batting/motion.js` | Ten real batting strokes, read frame by frame from video: body, feet, hands and bat | do not edit by hand; each row is one moment |
+| `assets/moves/batting/contact.js` | Curved blade contact and strike velocity | check hand, blade and ball alignment |
+| `js/bat-lab.js` | Open `?batlab` to inspect 17 repeatable deliveries in slow motion | compare both hands and camera views |
+| `tests/check.py` | Browser checks for contact, posture, replay and optional match simulation | see the Motion Bible for the command |
 | `js/lab.js` | Test mode, only with `?test` in the address: real numbers, side view, no luck | check a ball |
 | `js/broadcast.js` | Camera framing after the hit, throws back to the stumps, run-outs | change run-out chances (`setOff`) or the throw |
 | `js/cinema.js` | Slow-motion scenes: bowled, diving and leaping catches, the biggest sixes | change which balls get one (`feature`) or a camera (`directCut`) |

@@ -5,7 +5,7 @@ Source: the doc "Cricket motion bible for Finisher". One character per step, the
 | Step | What | State |
 |---|---|---|
 | 1 | Bowler: fast, medium, spin | done |
-| 2 | Batter: shots from video, leave, trigger, finishes, running, dive, how he takes being out | done |
+| 2 | Batter: shots from video, leave, trigger, finishes, running, dive, how he takes being out | revised, phone review pending |
 | 3 | Keeper: where he stands, rise when the ball pitches, side-steps, gloves that give, stumping | done (tossing the ball to a close fielder, and running after a ball behind him, come with the throws in step 4) |
 | 4 | Fielders: walk in, hop at the hit, long barrier, slide at the rope, sidearm and underarm throws | partly there |
 | 5 | Positions: chaser, both ends covered, backer-up 10-20 m behind on the line of the throw, others drift in | partly there |
@@ -30,7 +30,46 @@ Source: the doc "Cricket motion bible for Finisher". One character per step, the
 
 Just outside the doc: the back knee bends 47 degrees as he lands (doc 20-40), the slinger lets go at 1.94 m, two actions have 19 degrees between hips and shoulders.
 
-## Step 2 (`batting/`)
+## Step 2 revision — the moment of contact
+
+![The 76 km/h slog sweep from square and from the bowler’s end](docs/slog-sweep.webp)
+
+These are frames from the batting lab, about 108 ms before contact, at contact and 175 ms afterwards. The same ball is shown from two sides. The fixture approximates the spin delivery in the phone recording. Its exact original random inputs were unavailable.
+
+### Rules for future changes
+
+1. Pick a stroke and its commitment from the batter’s reading, footwork, line, length, height and intended direction. Save these before computing the result. A boundary save cannot shorten an attacking stroke. A defensive edge for four is still a defensive stroke.
+2. Keep the strike in right-handed local coordinates until applying the rig transform. Use the same root and charge progress on a seek, live and in cinematic replay. Keep handedness separate from camera placement.
+3. Place the ball against the curved front face of the actual bat mesh. Solve for the grip with enough space for the toe. Derive impact velocity from grip translation and blade rotation. A low strike loses carry towards the toe.
+4. Plant before contact. Use the pelvis and elbow poles to reach, and let the rear heel lift. A conventional sweep stays low. A slog sweep rotates through contact and wraps across the shoulder. Coming down the pitch uses its own footwork.
+5. Keep the full strike in one camera angle. The ball is drawn at physical size in close replay. The audio and jolt follow impact speed. Give the batter time to look up before following the result.
+6. A repeated height or pace teaches the batter what to expect. Surprise depends on the actual delivery and remaining correction time. A change of pace can create an error, never a guaranteed wicket.
+
+### Reproducing the checks
+
+Open `?batlab` on this build. Start with Flighted 76, Leg break 85, Charge, Stumping, Low full toss and Wide. Use Hit to reset to contact and the step buttons for 1/240 s increments. Guides shows the skeleton, ball path, grip, sweet spot and closest blade point. Cycle cameras with the view button. Drag on the pitch in Orbit. Forced strokes and footwork can deliberately produce unrealistic combinations. Use the default selections to assess the usual action.
+
+With Python Playwright and Chromium available, run `python tests/check.py --matches 200` from this folder. Use `--chromium` for a specific executable. Omitting `--matches` runs only the batting and replay checks. The test browser uses an isolated profile and blocks external requests.
+
+| Check | Observed on the revision |
+|---|---|
+| 18 stroke profiles, 100 forced impact variations each, both hands | 1,800 hits. Median absolute surface gap 0.0084 mm, 95th percentile 0.0166 mm, worst 0.0189 mm |
+| 17 deliveries on both sides, 73 samples per sequence | Lowest sampled point on the bat 4.39 mm above the pitch. Maximum forearm length error 0.33 mm |
+| Planted feet from 50 ms before to 50 ms after contact | Less than 0.01 mm displacement in these cases |
+| Reverse seek and scoring change at 30, 60 and 120 Hz playback intervals | Grip drift below 0.01 mm at impact |
+| Charged cinematic replay on both sides | Same ball position and bat transform at contact as live play |
+| Adaptive bowling wins over seven policies, 200 chases each | Original 649/1,400 with 40 ties. Revision 650/1,400 with 39 ties |
+| Fixed level zero, learning reset between matches | Original 66/1,400. Revision 85/1,400. This setting strongly favours the batter |
+
+The comparison starts each match with the same seeded kit selection inputs. These are simplified simulations that bypass user taps and run-out reviews. The animation suite measures forced contacts separately from full sequences. Playback sampling frequencies are not device frame-rate measurements.
+
+### Remaining limits
+
+- The game plans a contact time and checks the approach in four substeps of the last 1/240 s. This is a constrained strike model. It still uses a target speed, a specialised edge deflection and the existing keeper and LBW logic.
+- Shin and arm checks use joint geometry. The lab measures exact blade distance to the ball, but cannot certify every clothing or pad mesh against every possible delivery. Front load is estimated from the pelvis and ankles.
+- Review the appearance, frame pacing and audio on a physical phone. The automated checks ran in Chromium at 400 × 760 CSS pixels. Original pitch coefficients and delivery presets are retained. Use `?test` to inspect the flight before retuning bounce.
+
+## Step 2 — earlier movement targets (`batting/`)
 
 | Rule | Now |
 |---|---|
@@ -51,9 +90,9 @@ Not there: the spoken calls "Yes", "No", "Wait".
 
 - Bounce: the doc says 0.5-0.6 of the falling speed. Our pitches give 0.53-0.75, from tracked balls (`BALL-PHYSICS.md`). Lower than that felt dead.
 - Bouncer let go earlier, yorker later: it is the other way round. A ball let go later goes down more steeply and lands shorter. The game works out the angle for every ball.
-- Cut: in the video a hard cut finishes over the shoulder, the doc says by the hip. We do both: over the shoulder for a boundary, by the hip when it is only placed.
+- Cut: in the video a hard cut finishes over the shoulder, the doc says by the hip. We do both: over the shoulder for an attacking cut, by the hip when it is only placed.
 
-## Step 2 again: the swing is physics now (`batting/swing.js`)
+## Earlier Step 2 measurements for the two-rod swing (`batting/swing.js`)
 
 Reading depth from flat video gave wrong hand paths. The feet and legs still come from video. Hips, chest, arms and bat are now worked out for every ball: the hips turn first, the chest pulls the arms, the wrists stay cocked and then let the bat go (two rods with a hinge). The pull is solved from the speed the bat needs.
 

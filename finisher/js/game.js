@@ -388,11 +388,11 @@ function ballCam(t,s){
 }
 // Down the pitch to a spinner: he is there just before the ball. Out of his ground.
 // Use the recorded root every time, including cinematic cuts and arbitrary seeks.
+const stepProgress=(s,t)=>s.intent.charge?ease(clamp((t-s.release-.05)/max(.2,s.contact-s.release-.33))):0
 function stepOut(s,t){
  if(!s?.intent||t<s.release||hitter.moving)return
  const a=s.intent
- s.steps=a.charge?ease(clamp((t-s.release-.05)/max(.2,s.contact-s.release-.33))):0
- hitter.position.set(a.rootX,0,lerp(a.rootZ,a.meetZ,s.steps))
+ hitter.position.set(a.rootX,0,lerp(a.rootZ,a.meetZ,stepProgress(s,t)))
 }
 function flight(t){
  const s=shot,m=batSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:s.wicket==='Stumped'?after-s.duration-stumpTime3:-1

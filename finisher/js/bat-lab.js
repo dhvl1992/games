@@ -27,7 +27,7 @@ if(new URLSearchParams(location.search).has('batlab')){
   Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
   try{return fn()}finally{Math.random=random}
  }
- seeded(212,()=>{drawMatch();surfaceType=1;weather=0;dayTime=0;wind={x:0,z:0};dressPitch();dressBatters()})
+ seeded(212,()=>{lastKits=[];drawMatch();surfaceType=1;weather=0;dayTime=0;wind={x:0,z:0};dressPitch();dressBatters()})
  const load=(i=0,side=1,options={})=>seeded(2026+(options.seed||0),()=>{
   const [,b,speed,L,x,swing,kind,angle,attack,charge=false,miss=false]=fixtures[i]
   active=b;phase='replay';score=158;target=200;balls=16;outs=2;history=[]

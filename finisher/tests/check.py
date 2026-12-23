@@ -1,0 +1,72 @@
+"""Run from any folder with Python, Playwright and Chromium. No access to accounts."""
+import argparse
+import functools
+import http.server
+import json
+import threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser()
+parser.add_argument('--chromium', help='Path to a local Chromium build')
+parser.add_argument('--matches', type=int, default=0, help='Extra chases per bowling policy')
+parser.add_argument('--count', type=int, default=100)
+args = parser.parse_args()
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def script(filename):
+    return (root / 'tests' / filename).read_text()
+
+
+handler = functools.partial(Handler, directory=str(root))
+with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright() as p:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = 'http://127.0.0.1:%d/' % server.server_port
+    browser = p.chromium.launch(executable_path=args.chromium, args=['--enable-unsafe-swiftshader'])
+    page = browser.new_page(viewport={'width': 400, 'height': 760})
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
+    page.goto(url + '?batlab', wait_until='domcontentloaded', timeout=90000)
+    page.locator('#bones').click()
+    page.locator('#hand').click()
+    page.locator('#zero').click()
+    result = page.evaluate(script('batting.js'), args.count)
+    print(json.dumps(result), flush=True)
+    assert not result['failures'] and not result['misses'], result
+    assert all(n == args.count for n in result['counts'].values())
+    # Run the cinematic path including player reset, for both batting sides.
+    for side in [1, -1]:
+        replay = page.evaluate("""side=>{
+          const s=batLab.load(2,side)
+          phase='live'
+          flight(s.contact)
+          const before=hitter.fig.bat.matrixWorld.clone()
+          // Force only the replay producer's choice, retaining the same delivery.
+          compact=false;s.run=6;s.edge=false;s.wicket='';s.exitSpeed=40
+          startReplay();replay(.77)
+          return [s.cut,s.side,ball.position.distanceTo(s.impact),
+             Math.max(...before.elements.map((x,i)=>Math.abs(x-hitter.fig.bat.matrixWorld.elements[i])))]
+        }""", side)
+        print('Charged replay', replay, flush=True)
+        assert replay[:2] == ['drive', side] and max(replay[2:]) < .001
+    page.goto(url, wait_until='domcontentloaded', timeout=90000)
+    page.evaluate("""()=>{
+      muted=true;pickBowler(2);phase='ready';elapsed=1;play()
+      shot.tap=shot.release-tapLead;paused=true;letGo()
+      flight(shot.release);flight(shot.contact);flight(shot.contact+.06)
+      if(!Number.isFinite(shot.exitSpeed)||!shot.decided)throw Error('Live delivery failed')
+    }""")
+    if args.matches:
+        for adaptive in [False, True]:
+            results = page.evaluate('([n,a])=>(' + script('matches.js') + ')(n,a)', [args.matches, adaptive])
+            print('Adaptive' if adaptive else 'Fixed', json.dumps(results), flush=True)
+    browser.close()
+    server.shutdown()
+    assert not errors, errors
