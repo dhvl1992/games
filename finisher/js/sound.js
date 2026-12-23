@@ -36,11 +36,11 @@ function clip(n,vol=1,rate=1,wait=0,cut=0){
 function ambience(where){
  nowAt=where;if(!audioCtx)return
  const air=venue?'':dayTime===2?'night':weather===4?'':'day',want={music:where==='menu'&&musicOn?.34:0,day:0,night:0}
- if(air&&where!=='menu')want[air]=where==='think'?.30:.12
+ if(air&&where!=='menu')want[air]=where==='think'?.30:where==='hush'?0:.12
  for(const n in want){
   if(want[n]&&!buffers[n]){load(n);continue}
   if(want[n]&&!beds[n]){const s=audioCtx.createBufferSource(),g=audioCtx.createGain();s.buffer=buffers[n];s.loop=true;s.loopStart=.2;s.loopEnd=.2+loops[n];g.gain.value=0;s.connect(g).connect(master);s.start(0,.2+(n==='music'?0:Math.random()*loops[n]));beds[n]=g}
-  if(beds[n])beds[n].gain.setTargetAtTime(want[n],audioCtx.currentTime,where==='ball'?.3:.7)
+  if(beds[n])beds[n].gain.setTargetAtTime(want[n],audioCtx.currentTime,where==='think'?.7:.3)
  }
 }
 function setMusic(on){
@@ -73,8 +73,8 @@ function sound(event,power=.6){
  if(!wake())return
  const vary=between(.97,1.04)
  switch(event){
-  case 'hit':clip('bat',.45+.65*power,vary*(1.05-.07*power))||(thud(1150,.68,.16),tone('sine',190,70,.4,.12));break
-  case 'edge':clip('bat',.40,1.55*vary,0,1100)||thud(2040,.36,.095);break
+  case 'hit':clip('bat',.95+1.65*power,vary*(1.05-.07*power))||(thud(1150,.68,.16),tone('sine',190,70,.4,.12));break
+  case 'edge':clip('bat',.95,1.55*vary,0,1100)||thud(2040,.36,.095);break
   case 'bounce':clip('pitch',.55,vary)||thud(295,.38,.13);break
   case 'glove':clip('glove',.55,vary);break
   case 'replayWicket':clip('stumps',.34,.78);break

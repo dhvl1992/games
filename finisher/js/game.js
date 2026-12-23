@@ -59,7 +59,7 @@ function showConditions(){
 function reset(again=false){
  closeFields();deliveries=[];card={bat:{},bowl:{}}
  if(again&&startState)restoreStart();else{drawMatch();rememberStart()}
- balls=oversLeft*6;remaining=[2,2,2];active=-1;fieldPick=1;excite=0;tally=[]
+ balls=oversLeft*6;remaining=[2,2,2];active=-1;fieldPick=1;excite=0;tally=[];momentAt=-1
  history=[];mode=1;paused=false;shot=null;around=false;arrange()
  dressPitch();dressBatters();dressFielders();choose()
 }
@@ -106,7 +106,7 @@ function pickBowler(i){
  slider.min=a.low;slider.max=a.high;slider.value=a.stock
  dressFielders();$('bowler').textContent=a.who.name
  $('brief').hidden=true;document.body.classList.remove('selecting')
- sound('tap');next()
+ sound('tap');next();startMoment()
 }
 Array.from($('options').children).forEach((b,i)=>b.onclick=()=>pickBowler(i))
 $('reroll').onclick=()=>{if(phase==='choose'&&!paused)reset()}
@@ -146,6 +146,7 @@ function hud(){
  const bowled=history.length-overStart
  $('over').innerHTML=feed.map(x=>'<i class="'+(x==='W'?'out':x==='wd'?'wd':x>=4?'big':'')+'">'+(x===0?'•':x)+'</i>').join('')
   +Array.from({length:max(0,6-bowled)},(_,i)=>'<i class="'+(i?'':'current')+'"></i>').join('')
+ drawOdds()
 }
 function updateChoice(){
  $('km').textContent=selection.speed
@@ -184,7 +185,7 @@ function play(){
  phase='live';elapsed=0;lastFrame=performance.now()
  document.body.classList.add('live');$('play').blur();$('spot').className='';placeAim()
  $('dock').inert=true
- ambience('ball')
+ ambience('ball');clearStamp();dramaStart(shot)
  if(taught<3)say('Tap when the hand is in the ring','',0)
 }
 let taught=0,sayTimer=0
@@ -199,6 +200,7 @@ function tapNow(stamp=performance.now()){
   if(shot.tap===null&&at>=shot.release-.62){shot.tap=at;sound('tap')}
   return true
  }
+ if(phase==='moment'){if(elapsed>.3)endMoment();return true}
  if((phase==='joy'||phase==='replay'||phase==='finale')&&elapsed>.45){phase==='joy'?afterJoy():phase==='finale'?endFinale():finishReplay();return true}
 }
 function letGo(){
@@ -206,7 +208,8 @@ function letGo(){
  commit()
  poseBowler(shot.release,0)
  shot.handAtRelease=bowler.hand.clone()
- shot=decide()
+ const mood=shot;shot=decide()
+ for(const k of ['heat','fuss','clapAt','held'])shot[k]=mood[k]
  shot.didTap=tapped
  $('paceBug').textContent=round(shot.speed*3.6)+' km/h'
  $('paceBug').hidden=false
@@ -251,11 +254,12 @@ function settle(){
  if(run%2&&!shot.wide&&wicket!=='Run out')[striker,partner]=[partner,striker]
  if(!shot.wide&&balls&&balls%6===0&&outs<10&&score<target)[striker,partner]=[partner,striker]
  hud()
+ const big=streakLine(wicket,run),said=big||note
  document.body.classList.remove('replaying')
  let banner=$('result')
  banner.firstChild.textContent=wicket?wicket.toUpperCase()+'!':shot.wide?'WIDE':['DOT BALL','SINGLE','TWO','','FOUR','','SIX'][run]
  banner.firstChild.style.color=wicket||!run?'var(--lime)':'#fff'
- banner.children[1].textContent=why;banner.lastChild.textContent=note?.[0]||'';banner.lastChild.className=note?.[1]>0?'good':'';banner.className='show'
+ banner.children[1].textContent=why;banner.lastChild.textContent=said?.[0]||'';banner.lastChild.className=said?.[1]>0?'good':'';banner.className='show'+(shot.told?' told':'')
  if(!wicket&&run<4)sound('clap')
  if(run>=4||wicket)excite=1
  if(!balls||outs===10||score>=target){
@@ -304,7 +308,7 @@ addEventListener('keydown',e=>{
   e.preventDefault();if(!tapNow())play()
  }
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&['live','replay','joy','finale'].includes(phase)&&!paused)modal(false)})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&['live','replay','joy','finale','moment'].includes(phase)&&!paused)modal(false)})
 
 let freeze=0,jolt=0,lastFlight=0
 function ring(s,t){
@@ -404,7 +408,7 @@ function flight(t){
    hitter.heading=out?PI:0;runner.heading=out?0:PI
   }
  }
- if(smash>=0&&!s.smashed){s.smashed=true;sound('wicket');sound('roar');freeze=.13;jolt=1.7;excite=1;puff(new V(0,.2,10.06),14,'#d6bd8e',1.3,1.3)}
+ if(smash>=0&&!s.smashed){s.smashed=true;sound('wicket');freeze=.17;jolt=1.7;excite=1;puff(new V(0,.2,10.06),14,'#d6bd8e',1.3,1.3)}
  if(s.run>=4&&!s.wicket&&ratio>.72&&!s.roared){s.roared=true;sound('cheer',s.run===6?1:.4);excite=1}
  if(s.miss&&!s.padHit&&!s.wicket&&ratio>=1&&!s.taken){s.taken=true;sound('glove')}
  drawDust(clamp(t-lastFlight,0,.05));lastFlight=t
@@ -423,7 +427,7 @@ function startJoy(){
  aimSpot.visible=landMark.visible=false
  settle();phase='joy';elapsed=0;resetPlayers()
  document.body.classList.remove('replaying');document.body.classList.add('joy')
- if(shot.wicket!=='Bowled'){sound('roar');buzz([30,40,90])}
+ if(!shot.told){stamp(shot.wicket==='LBW'?'LBW!':shot.wicket+'!',shot.batter.name);wicketNoise(0)}// after an LBW the finger goes up here
  gather(shot.relay?.receiver||shot.fielder?.p,false)
  party.length=compact?1.15:outs===10?1.65:3.6
 }
@@ -441,11 +445,11 @@ function celebrate(t){
 }
 // The last picture of the match belongs to the winners.
 function startFinale(){
- const win=score<target-1
- phase='finale';elapsed=0;resetPlayers();aimSpot.visible=landMark.visible=false;shot=null;excite=1
+ const win=score<target-1,tight=!balls&&(win?target-1-score<=3:true)
+ clearStamp();phase='finale';elapsed=0;resetPlayers();aimSpot.visible=landMark.visible=false;shot=null;excite=1
  document.body.classList.remove('replaying','live');document.body.classList.add('joy');view.style.transform=''
- $('result').innerHTML='<b>'+(win?'Won it!':battingSide()+' win')+'</b><span>'+(win?'Won by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):(10-outs)+' wicket'+(outs===9?'':'s')+' left')+'</span><em></em>';$('result').className='show'
- sound('roar')
+ $('result').innerHTML='<b>'+(win?tight?'You held your nerve!':outs===10?'All out!':'You won it!':balls<=1?'So close':battingSide()+' win')+'</b><span>'+(win?'Won by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):(10-outs)+' wicket'+(outs===9?'':'s')+' left')+'</span><em></em>';$('result').className='show'
+ if(win){sound('roar');dhol(4,.36,.4)}else sound('cheer',.7)
  if(win){gather(null,true);party.length=compact?1.5:4.8}else{c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false}
 }
 function finale(t){
@@ -468,7 +472,7 @@ function afterJoy(){
 function advance(){
  if(!balls||outs===10||score>=target){if(score===target-1){phase='end';document.body.classList.remove('replaying','joy','final');view.style.transform='';modal(true)}else startFinale()}
  else if(balls%6===0&&!shot.wide)choose()
- else next()
+ else{next();startMoment()}
 }
 function startReplay(){
  aimSpot.visible=landMark.visible=false
@@ -565,7 +569,7 @@ function frame(now){
   if(now-lastRender<28)return
   if(mapOpen){lastFrame=clock;return}
   lastRender=now;lastFrame=clock;elapsed+=raw;render();c.clearRect(0,0,W,H)
-  if(balls<=6){pulse-=raw;if(pulse<=0){const near=clamp(1-abs((target-score)/balls-1.6)/2);pulse=1.05-.38*near;tone('sine',68,42,.5,.15);tone('sine',60,38,.36,.16,.19)}}
+  if(balls<=6||heat()>.45){pulse-=raw;if(pulse<=0){const near=clamp(1-abs((target-score)/balls-1.6)/2);pulse=1.05-.38*near;heart(.3+.22*heat())}}
   return
  }
  lastFrame=clock;tuneQuality(raw)
@@ -580,10 +584,12 @@ function frame(now){
   const key=[shot.release,shot.contact-.2,shot.contact,shot.contact+.08,end].find(v=>v>elapsed)
   elapsed=min(elapsed+raw*slow,key??Infinity)
   if(!shot.decided&&elapsed>=shot.release)letGo()
-  flight(elapsed)
+  flight(elapsed);dramaRunUp(shot,elapsed);if(shot.decided)dramaBall(shot,elapsed)
   if(shot.decided&&elapsed>=shot.contact+shot.duration+tail){
    if(shot.padHit&&!compact)startReplay();else if(shot.wicket)startJoy();else settle()
   }
+ }else if(phase==='moment'){
+  elapsed+=raw;if(elapsed>=momentLength)endMoment();else moment(elapsed)
  }else if(phase==='joy'){
   elapsed+=raw;celebrate(elapsed);if(elapsed>=party.length)afterJoy()
  }else if(phase==='finale'){

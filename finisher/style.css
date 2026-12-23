@@ -160,3 +160,19 @@ header{padding-bottom:4px}header:before{content:"";position:absolute;inset:0 0 -
 #timing.show{background:#0c1c29de;border-radius:5px;padding:5px 14px}
 @media(orientation:landscape) and (max-height:540px){#paceBug{top:85px}#sub{top:48px}#result.show{padding:6px 12px}#result.show b{font-size:30px}}
 
+
+/* drama: whose match it is, the big word, the breath before a big ball */
+#odds{position:absolute;left:var(--pad);right:var(--pad);bottom:-3px;height:4px;border-radius:3px;overflow:hidden;background:#ffffff4d;box-shadow:0 0 0 1px #0006}
+#odds i{display:block;height:100%;width:50%;background:var(--lime);transition:width 1.1s cubic-bezier(.2,.9,.3,1)}
+#stamp{left:0;right:0;top:27%;text-align:center;pointer-events:none;visibility:hidden}
+#stamp b{display:block;font:clamp(62px,19vw,132px)/.95 Sport;font-weight:400;color:var(--lime);text-shadow:0 5px 26px #000a,0 2px 3px #0009}
+#stamp span{font:clamp(21px,5.4vw,32px) Bar;color:#fff;text-shadow:0 1px 8px #000c}
+#stamp.bad b{color:#fff}#stamp.show{visibility:visible;animation:stamp 1.5s both}
+@keyframes stamp{0%{transform:scale(2.3) rotate(-3deg);opacity:0}10%{transform:scale(.96) rotate(-3deg);opacity:1}15%,82%{transform:scale(1) rotate(-3deg);opacity:1}100%{transform:scale(1.04) rotate(-3deg);opacity:0}}
+#result.told b{display:none}
+#moment{display:none;left:0;right:0;bottom:max(9%,env(safe-area-inset-bottom));text-align:center;pointer-events:none;text-shadow:0 2px 14px #000c}
+.moment #moment{display:block;animation:rise .5s both}#moment b{display:block;font:clamp(44px,12vw,84px)/1 Sport;font-weight:400;color:var(--lime)}#moment span{font:clamp(21px,5.4vw,30px) Bar;color:#fff}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.moment #tense{opacity:1}.moment :is(#dock,#wind,#shade,#spot){visibility:hidden}
+@media(orientation:landscape) and (max-height:540px){#stamp{top:20%}#stamp b{font-size:80px}#moment{bottom:6%}}
+@media(prefers-reduced-motion:reduce){#stamp.show,.moment #moment{animation:none}}
