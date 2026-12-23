@@ -689,4 +689,4 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
 addEventListener('resize',()=>{resize();render();if(mapOpen)drawMap()})
 document.fonts?.load('20px Bar').then(()=>{worn={};dressBatters();dressFielders()})
 resize();reset();document.body.classList.remove('loading');requestAnimationFrame(frame)
-sync()
+if(!new URLSearchParams(location.search).has("batlab"))sync()

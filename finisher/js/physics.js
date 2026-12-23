@@ -52,7 +52,7 @@ function incomingPosition(s,u,out){
  return out.set(lerp(s.origin.x,s.base,f)+s.curve*f**2.65+(h>0&&s.last?s.turn*h/s.last:0),max(radius,y),z)
 }
 const stumpTime3=.24// from the ball in his gloves to the bails
-function decide(){
+function decide(fixture=null){
  const plan={kind:'',...selection,line:lineOf(selection.x),len:lenOf(selection.L),bowler:active,around,name:striker.name}
  const trick=trickOf(plan),asked=plan.speed;plan.speed=round(plan.speed+trick.pace)
  if(trick.straight)plan.swing=0
@@ -68,9 +68,10 @@ function decide(){
  const release=releaseOf(),origin=shot.handAtRelease?.clone()||new V(handX(),spin?2.07:2.18,-9.34)
  origin.x*=m
  const bounce=ground.bounce-(wet?.035:0)+trick.bounce
- const speed=(plan.speed+bell()*3.4)/3.6
+ const speed=(plan.speed+(fixture?0:bell()*3.4))/3.6
  const accuracy=(.037+max(0,asked-current().stock)*.003+(wet?.017:0))*(perfect?.7:1)+.17*abs(slip0)
  let length=plan.L+bell()*(perfect?.34:.60)+slip0*(len===3?1.5:2.3)-wind.z*.035
+ if(fixture)length=plan.L
  const toss=length<.12
  if(toss)length=min(length,-.35)
  // Drift acts in flight. Seam and spin change lateral velocity at the bounce.
@@ -85,7 +86,7 @@ function decide(){
  const cut3=seam&&!trick.straight?swing*.10*clamp(grip,.8,1.3):0
  const turn=toss?0:((trick.straight?0:spin?spinTurn*trick.more:seamTurn*(seam?.6:1)+cut3)+bell()*.014)*clamp(length/4,0,1.32)
  // Against spin a man who wants to hit comes down the pitch to meet it. If he misses it he is a long way from home.
- const charge=spin&&!toss&&length>1.9&&length<5.4&&belief.aggro>.5&&Math.random()<.16+.30*(belief.aggro-.5)+(trick.id==='flight'?.34:0)+(type==='Destroyer'?.10:type==='Anchor'?-.12:0),meet=charge?7.3:8.6
+ const charge=fixture?.charge??(spin&&!toss&&length>1.9&&length<5.4&&belief.aggro>.5&&Math.random()<.16+.30*(belief.aggro-.5)+(trick.id==='flight'?.34:0)+(type==='Destroyer'?.10:type==='Anchor'?-.12:0)),meet=charge?7.3:8.6
  // From his hand to the bat in one flight. Everything else asks this path.
  const lively=bounce+bell()*(.05+ground.uneven),fly=flyIn(origin,speed,8.6-length,{dip:trick.dip,top:trick.top,up:lively,rub:ground.rub*(wet?.78:1),meet})
  const {way,incoming}=fly,first=toss?incoming+9:fly.first,last=toss?0:max(.02,incoming-first),skid=fly.after/fly.before
@@ -137,7 +138,7 @@ function decide(){
   miss=abs(impact.x)<.3&&Math.random()<beaten+.26*max(0,trick.strange-.1)+.34*trap.shock*(1-.8*bad)
  }
  // Too high to play: he gets under it. Only a man full of himself takes it on.
- const duck=!toss&&impact.y>1.60&&(impact.y>1.88||Math.random()>.18+.55*belief.aggro+.25*calm3)
+ const duck=!fixture&&!toss&&impact.y>1.60&&(impact.y>1.88||Math.random()>.18+.55*belief.aggro+.25*calm3)
  if(duck)miss=true
  const wideEdge=.054+.008*min(0,calm3)-(type==='Anchor'?-.006:0)// a shaken man plays with hard hands
  let edge=!miss&&abs(across)>wideEdge
@@ -156,6 +157,7 @@ function decide(){
   let points=min(tune.gap,gap)*1.2-abs(a-natural)*.20+between(0,10)
   if(points>top){top=points;angle=a}
  }
+ if(fixture){angle=fixture.angle;mode=fixture.mode;miss=fixture.miss;edge=false;across=fixture.across||0;offset=fixture.offset||0}
  let centre=clamp(1-.72*(across/.092)**2-.48*(offset/.22)**2)
  let solid=clamp(centre*(1-.28*difficulty)+.07*familiar)
  let batMass=.40+.54*solid
