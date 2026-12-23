@@ -19,7 +19,7 @@
 | `assets/moves/catching/` | `plan.js` picks the move and decides from the time he has, and works out his run (late reading, a first guess, corrections), `dive.js` the slide dive and the high one-hand dive with a roll, `hands.js` catches, stops and the throw | make a dive or catch more natural |
 | `assets/moves/celebrations/` | `solo.js` each bowler's own celebration, `group.js` high fives and the huddle, `party.js` who does what and the camera, `batters.js` the winners with the bat | add or change a celebration |
 | `assets/moves/keepers/` | The wicketkeeper's crouch | change the keeper |
-| `assets/moves/fielding/` | Waiting crouch, joy, and which move is showing | change how fielders wait |
+| `assets/moves/fielding/` | Waiting crouch, joy, which move is showing, and the throw (`throwing.js`, from a real recording, see `MOTION-CREDITS.md`) | change how fielders wait or throw |
 | `assets/moves/bowling/action.js` | Turns a style into the bowler you see, and says who bowls which style | rarely |
 | `assets/moves/bowling/styles/` | Nine bowling actions: `pace.js`, `spin.js`, and the steps in `legs.js` | add or change an action |
 | `assets/moves/batting/batter.js` | Stance, grip, footwork: turns a shot into the batter you see | rarely |

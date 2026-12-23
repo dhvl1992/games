@@ -36,7 +36,7 @@ const throwEnd=a=>a.target||new V(0,.95,(a.end.z>0?1:-1)*10.2);
 function poseAct(p,a,r,dt,look,t0=0){
  const along=Math.atan2(a.dir[0],a.dir[1]),k=a.kind;
  if(k==='leap'||k==='take'||k==='dive')p.fig.palms(r>-.32&&r<.022)
- let P,face=k==='dive'||k==='pick'?along:look;
+ let P,thrown=false,pushing=false,face=k==='dive'||k==='pick'?along:look;
  if(k==='take'){
   P=takeP(p,a,r);
   if(a.run2){
@@ -56,12 +56,15 @@ function poseAct(p,a,r,dt,look,t0=0){
   }
   if(k==='leap')face=look;// he turns to the ball and goes straight up
   p.fig.root.position.set(p.position.x,0,p.position.z);P=fromShoulders(p,P);P.fly=true;
+  // The ball is in his hand: from here on the body moves as the recorded thrower did.
+  const q=k==='dive'?(a.launch?r-a.launch+throwAt:-1):k==='leap'||a.hold?-1:r,w=ease(clamp((q-.07)/.25));
+  if(w>0){P=mixP(P,throwP(q),w);P.rel=P.fly=true;thrown=q>.12;pushing=q>.24&&q<.86}
  }
  // Turn quickly into the dive while he is still on his feet.
- const go=1-Math.exp(-dt*(k==='dive'?r<-a.lead+.07?34:70:r>-.13&&r<.08?55:18));
+ const go=1-Math.exp(-dt*(thrown?80:k==='dive'?r<-a.lead+.07?34:70:r>-.13&&r<.08?55:18));
  if(!p.P||p.snap){p.P=P;p.face=face;p.snap=false}
  else{p.P=mixP(p.P,P,go);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*(k==='dive'?22:12)))}
- const off=k==='dive'||k==='leap'&&r<a.up+.02;place(p,off?p.P:plant(p,{...p.P},dt));if(off)p.fresh=true;palmOf(p,a);
+ const off=k==='dive'||k==='leap'&&r<a.up+.02;place(p,off?p.P:plant(p,{...p.P},dt,pushing));if(off)p.fresh=true;palmOf(p,a);
 }
 // Where the ball sits once he has it.
 function palmOf(p,a){

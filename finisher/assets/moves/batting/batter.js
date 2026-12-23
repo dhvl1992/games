@@ -187,7 +187,7 @@ function batInHand(p,dir){const f=p.fig,b=f.b.haR;f.swingBat(b.position.x-.02,b.
 
 // The bat goes in one hand and that arm still pumps, a little shorter. Near the crease he stretches low and slides it in.
 function runWithBat(p,t,dt){
- let P=stride(p,t);const k=p.runningHome||0,arm=clamp(P.RH[2]/.33,-1,1)
+ let P=stride(p,t);const k=p.runningHome||0,arm=clamp(P.RH[2]/.21,-1,1)
  P.hipR[0]+=.24*k;P.spine[0]+=.30*k;P.hip[1]-=.10*k
  P.RH=mixA([-.10,lerp(-.36,-.20,clamp(arm*.5+.5)),.12+.15*arm],[-.08,-.42,.42],k)
  // Home: both feet down, still low over the bat, looking up for the umpire.
