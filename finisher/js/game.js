@@ -77,6 +77,7 @@ function drawMatch(){
  bench=fresh.slice(1)
 }
 function choose(){
+ clearCut()
  aimSpot.visible=landMark.visible=false
  $('paceBug').hidden=true;phase='choose';shot=null;elapsed=0;overStart=history.length;feed=[]
  document.body.classList.remove('live','replaying','joy','final')
@@ -124,6 +125,7 @@ function resetPlayers(){
 }
 const sayOff=()=>{$('timing').className=''}
 function next(){
+ clearCut()
  $('paceBug').hidden=true;phase='ready';elapsed=0;shot=null
  // A left-hander after a right-hander: the field changes over. A spinner keeps the same spin, a quick keeps the same swing.
  if(facing!==batSide()){facing=batSide();if(active===0)selection.swing*=-1}
@@ -467,6 +469,7 @@ function afterJoy(){
  if(phase!=='joy')return
  endParty();arrange()
  $('result').className='';document.body.classList.remove('joy')
+ clearCut()
  if(shot.padHit||shot.replayed||compact)advance();else startReplay()
 }
 function advance(){
@@ -485,8 +488,10 @@ function startReplay(){
  $('review').innerHTML=''
  $('striker').textContent=s.batter.name
  $('partner').textContent='v '+current().who.name
+ beginCut(s)
 }
 function replay(t){
+ if(shot.cut)return filmAction(shot,t)
  const s=shot,m=batSide(),dest=s.path.at(-1),v=new V()
  runner.hidden=ump.hidden=bowler.hidden=false
  if(s.padHit){
@@ -551,6 +556,7 @@ function finishReplay(){
  if(phase!=='replay')return
  hud()
  $('review').innerHTML=''
+ if(shot.cut){if(shot.wicket)startJoy();else{clearCut();advance()}return}
  if(shot.padHit){if(shot.wicket)startJoy();else settle()}
  else advance()
 }
@@ -575,7 +581,7 @@ function frame(now){
  lastFrame=clock;tuneQuality(raw)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
-  const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket?({dive:shot.act?.after,leap:.95}[shot.act?.kind]||.75):shot.run>=4?.3:0
+  const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket?({dive:shot.act?.after,leap:.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):0
   const end=shot.contact+shot.duration
   const rel=elapsed-shot.release,nearBat=elapsed>shot.contact-.39&&elapsed<shot.contact+.1
   const tight=shot.relay?.close&&abs(elapsed-end-shot.relay.launch-shot.relay.flight)<.35
@@ -586,7 +592,8 @@ function frame(now){
   if(!shot.decided&&elapsed>=shot.release)letGo()
   flight(elapsed);dramaRunUp(shot,elapsed);if(shot.decided)dramaBall(shot,elapsed)
   if(shot.decided&&elapsed>=shot.contact+shot.duration+tail){
-   if(shot.padHit&&!compact)startReplay();else if(shot.wicket)startJoy();else settle()
+   if(!compact&&!calm&&feature(shot)){settle();startReplay()}
+   else if(shot.padHit&&!compact)startReplay();else if(shot.wicket)startJoy();else settle()
   }
  }else if(phase==='moment'){
   elapsed+=raw;if(elapsed>=momentLength)endMoment();else moment(elapsed)

@@ -176,3 +176,6 @@ header{padding-bottom:4px}header:before{content:"";position:absolute;inset:0 0 -
 .moment #tense{opacity:1}.moment :is(#dock,#wind,#shade,#spot){visibility:hidden}
 @media(orientation:landscape) and (max-height:540px){#stamp{top:20%}#stamp b{font-size:80px}#moment{bottom:6%}}
 @media(prefers-reduced-motion:reduce){#stamp.show,.moment #moment{animation:none}}
+/* cinema: nothing on the screen but the players */
+.cinema :is(header,#sub,#result,#film,#tense,#timing,#dock,#spot,#fx,#stamp,#paceBug,#wind){display:none!important}
+.cinema #shade{background:radial-gradient(ellipse at center,transparent 45%,#0a10192e 100%);pointer-events:none}

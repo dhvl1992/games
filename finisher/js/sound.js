@@ -5,14 +5,15 @@ const clips={bat:'bat.wav',pitch:'pitch.wav',stumps:'stumps.wav',glove:'glove.wa
 const grab=n=>raw[n]||=fetch('assets/sounds/'+clips[n]).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>null)
 const loops={music:160/3,day:44,night:24}// seconds. Each file has a little extra at both ends, so the join is never heard
 const quick=Object.keys(clips).filter(n=>!loops[n]);for(const n of quick)grab(n)
-let audioCtx,master,noiseBuffer,musicOn=true,nowAt='menu';const beds={}
+let audioCtx,master,room,noiseBuffer,musicOn=true,nowAt='menu';const beds={}
 try{musicOn=localStorage.getItem('finisher.music')!=='off'}catch{}
 function wake(){
  if(muted||!window.AudioContext)return false
  if(!audioCtx){
   audioCtx=new AudioContext();master=audioCtx.createGain()
   const soft=audioCtx.createDynamicsCompressor();soft.threshold.value=-9;soft.ratio.value=8;soft.attack.value=.002;soft.release.value=.18
-  master.connect(soft).connect(audioCtx.destination)
+  room=audioCtx.createBiquadFilter();room.type='lowpass';room.frequency.value=20000;room.Q.value=.4
+  master.connect(room).connect(soft).connect(audioCtx.destination)
   noiseBuffer=audioCtx.createBuffer(1,audioCtx.sampleRate,audioCtx.sampleRate)
   const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
   for(const n of quick)load(n)
@@ -43,6 +44,8 @@ function ambience(where){
   if(beds[n])beds[n].gain.setTargetAtTime(want[n],audioCtx.currentTime,where==='think'?.7:.3)
  }
 }
+// Slow motion: the world goes under water, until the ball meets something.
+function muffle(on){if(!room)return;const t=audioCtx.currentTime;room.frequency.cancelScheduledValues(t);room.frequency.setTargetAtTime(on?420:20000,t,on?.10:.012)}
 function setMusic(on){
  musicOn=on;try{localStorage.setItem('finisher.music',on?'on':'off')}catch{}
  if(wake())ambience(nowAt)
