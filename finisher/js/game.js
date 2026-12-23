@@ -425,8 +425,8 @@ function flight(t){
  if(t<s.release){}
  else{
   if(after<0)incomingPosition(s,u,v);else sample(s,at,v)
-  if(smash>0){const f=min(smash,.9);v.x+=m*f;v.z+=f*1.8;v.y=max(radius,v.y+f*1.6-4.9*f*f)}
-  showBall(v.clone(),smash>0||t-s.release<.12?null:i=>after<0?placeAt(-1,u-i*.0042):at-i*.004>0?placeAt(at-i*.004):placeAt(-1,s.incoming-(i*.004-at)),t)
+  const seen=!s.beyond||rest<=0||beyondAt(s,rest*(smash>0?1:s.time/s.duration),v)
+  showBall(seen?v.clone():null,rest>0||t-s.release<.12?null:i=>after<0?placeAt(-1,u-i*.0042):at-i*.004>0?placeAt(at-i*.004):placeAt(-1,s.incoming-(i*.004-at)),t)
  }
  show(t,max(0,smash),focus,size,max(0,after-s.duration))
  ring(s,t)

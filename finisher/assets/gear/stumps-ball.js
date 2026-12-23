@@ -29,11 +29,19 @@ function breakStumps(b){
   const f=min(b,1.25);m.position.set(k*.057+(k>0?.75:-.35)*f,max(.012,.722+(k>0?3.3:2.5)*f-4.905*f*f),(.7+.3*k)*f);m.rotation.set(f*21,f*9,f*17*k)});
 }
 const trail=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:'#fff3e0',transparent:true,opacity:.16,depthWrite:false}),14);trail.frustumCulled=false;scene.add(trail);
+// From far away the ball is drawn bigger so that you can see it. Then it must also stand on the grass, not half in it.
+const onGrass=(y,big)=>y+radius*(big-1)*(1-ease(clamp((y-.25)/1.4)));
+// Its shadow on the ground tells the eye how high it is.
+const under=new THREE.Mesh(new THREE.CircleGeometry(1,20).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:'#0c1408',transparent:true,opacity:.3,depthWrite:false}));under.renderOrder=2;scene.add(under);
+const rollAxis=new V();
 function showBall(v,back,spin){// back(i) gives earlier places for a short blur
- ball.visible=!!v;trail.visible=!!(v&&back);if(!v)return;
- ball.position.copy(v);const far=camera.position.distanceTo(v)*H/F,big=clamp(far*.0036/.036*(portrait?1.25:1.1),1,8);ball.scale.setScalar(big);
- ball.rotation.set(-spin*(shot?.rpm||600)*tau/60,(shot?.seamTilt||0)*rad,.2);leather.castShadow=big<3;ballDetail(big);
- if(back)for(let i=0;i<14;i++){const q=back(i+1);put.position.copy(q);put.rotation.set(0,0,0);put.scale.setScalar(.034*big*(1-i/15));put.updateMatrix();trail.setMatrixAt(i,put.matrix)}
+ ball.visible=!!v;trail.visible=!!(v&&back);under.visible=false;if(!v)return;
+ ball.position.copy(v);const far=camera.position.distanceTo(v)*H/F,big=clamp(far*.0036/.036*(portrait?1.25:1.1),1,8);ball.scale.setScalar(big);ball.position.y=onGrass(v.y,big);
+ if(big>1.5){const h=max(0,v.y-radius);under.visible=true;under.position.set(v.x,.022,v.z);under.scale.setScalar(radius*big*(1.05+min(1.2,h*.10)));under.material.opacity=.42/(1+h*.22)}
+ ball.rotation.set(-spin*(shot?.rpm||600)*tau/60,(shot?.seamTilt||0)*rad,.2);
+ if(ballTurn)ball.quaternion.premultiply(tq2.setFromAxisAngle(rollAxis.set(cos(ballTurn.way),0,-sin(ballTurn.way)),ballTurn.angle));
+ leather.castShadow=big<3;ballDetail(big);
+ if(back)for(let i=0;i<14;i++){const q=back(i+1);put.position.copy(q);put.position.y=onGrass(q.y,big);put.rotation.set(0,0,0);put.scale.setScalar(.034*big*(1-i/15));put.updateMatrix();trail.setMatrixAt(i,put.matrix)}
  trail.instanceMatrix.needsUpdate=true;
 }
 const DN=90,dustGeo=new THREE.BufferGeometry(),dustP=new Float32Array(DN*3).fill(-9),dustA=new Float32Array(DN*4);
