@@ -22,3 +22,9 @@ function mirrorP(P){
  for(const [a,b] of ['LR','RL']){for(const k of ['F','H','E','K'])if(P[b+k])o[a+k]=flipX(P[b+k]);o[a+'A']=[P[b+'A'][0],-P[b+'A'][1]];if(P[b+'W'])o[a+'W']=P[b+'W'];else delete o[a+'W']}
  return o;
 }
+
+// ---------- power comes up from the ground ----------
+// Every hard movement starts in the feet. Each part follows the one below it by this many seconds; the bat or the ball is last.
+const chain={feet:0,knees:.02,hips:.04,trunk:.08,shoulders:.12,elbow:.16,wrist:.19,ball:.21};
+// How much earlier than the hand a part moves.
+const leads=part=>chain.wrist-chain[part];

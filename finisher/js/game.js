@@ -193,7 +193,7 @@ $('speed').oninput=e=>{if(phase==='ready'&&!paused){selection.speed=+e.target.va
 function play(){
  if(phase!=='ready'||paused||mapOpen)return
  sound('tap')
- shot={release:releases[active],contact:releases[active]+.9,duration:1,batSpeed:20,impact:new V(0,.6,8.6),across:0,offset:0,batter:striker,from:clamp(elapsed/.95),tap:null}
+ shot={release:releaseOf(),contact:releaseOf()+.9,duration:1,batSpeed:20,impact:new V(0,.6,8.6),across:0,offset:0,batter:striker,from:clamp(elapsed/.95),tap:null}
  $('paceBug').hidden=true
  phase='live';elapsed=0;lastFrame=performance.now()
  document.body.classList.add('live');$('play').blur();$('spot').className='';placeAim()
@@ -390,7 +390,7 @@ function flight(t){
  const s=shot,m=batSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:-1
  const u=clamp((t-s.release)/(s.scale||1.64),0,s.incoming||1),at=s.time*ratio,v=ball.position
  const placeAt=(a,b)=>{const o=new V();return a<0?incomingPosition(s,max(0,b),o):sample(s,max(0,a),o)}
- if(t<s.release){commit(ease(clamp((t-s.release+.62)/.5)));poseHitter(min(1,(s.from||0)+t/.6));const beat=floor((runOut(t,paceV())/strideLen(paceV()))*2);if(t<s.release-.3&&beat!==s.beat){s.beat=beat;sound('step')}}
+ if(t<s.release){commit(ease(clamp((t-s.release+.62)/.5)));poseHitter(min(1,(s.from||0)+t/.6));const beat=floor(runRow('U',t)*2);if(t<s.release-.3&&beat!==s.beat){s.beat=beat;sound('step')}}
  s.direct=null
  let focus=hitter.position,size=8
  const rest=max(0,after-s.duration),a=s.act

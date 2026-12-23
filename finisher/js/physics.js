@@ -38,7 +38,7 @@ function readOver(log,batter){
  }
  return {lean:clamp(lean,-1,1),depth:clamp(depth,-1,1),pace,weight,repeated}
 }
-const releases=[1.30,1.62,1.90],tapLead=.07,slowTap=.5
+const tapLead=.07,slowTap=.5
 // Tap error in real milliseconds. Early slips out full, late is dragged short.
 function tapError(){
  const s=shot
@@ -64,7 +64,7 @@ function decide(){
  const familiar=(same?min(1,(belief.repeated-.65)*.40):0)*(level<0?max(.15,1+level/16):1)
  const spin=active===0,seam=active===1,ground=pitches[surfaceType],air1=skies[weather],wet=slippery()
  const m=batSide(),blow=m*wind.x
- const release=releases[active],origin=shot.handAtRelease?.clone()||new V(handX(),spin?2.07:2.18,-9.34)
+ const release=releaseOf(),origin=shot.handAtRelease?.clone()||new V(handX(),spin?2.07:2.18,-9.34)
  origin.x*=m
  const bounce=ground.bounce-(wet?.035:0)+trick.bounce
  const speed=(plan.speed+bell()*3.4)/3.6
