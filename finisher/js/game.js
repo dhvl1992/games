@@ -118,7 +118,7 @@ function figures(log){
 const showing=()=>lerp(.28,1,stance.open||0)// how much of his plan his body gives away
 function poseHitter(k){k*=showing();hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,8.98-stance.depth*.30*k)}
 function resetPlayers(){
- for(const p of players){p.runningHome=0;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.snap=true}
+ for(const p of players){p.runningHome=0;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.diving=p.goT=0;p.batLeft=false;p.snap=true}
  const s=laneSide();// the runner and the umpire keep out of his way
  bowler.position.set(s,0,bowlerZ(0));poseHitter(1)
  runner.position.set(-1.47*s,0,-9.3);ump.position.x=-.25*s;keeper.position.set(.39*batSide(),0,active===0?12.2:active===1?15.6:16.9)
@@ -409,20 +409,28 @@ function flight(t){
  if(t>=s.release)aimSpot.visible=false
  if(after>.16)landMark.visible=false
  if(u>=s.first&&!s.bounced){s.bounced=true;const quick=clamp((s.speed*3.6-80)/70);sound('bounce',.25+.75*quick,s.plan.bowler);if(s.speed*3.6>136)jolt=max(jolt,.35+.5*clamp((s.speed*3.6-136)/22));landMark.visible=true;landMark.position.x=s.pitch.x;landMark.position.z=s.pitch.z;puff(s.pitch,surfaceType===4?22:surfaceType===2?15:slippery()?5:9,pitches[surfaceType].dust,.9,.8)}
+ const backing=t<s.release?0:1.25*ease(clamp((t-s.release-.04)/.80))
+ if(t>s.release&&after<0){runner.position.z=-9.3+backing;runner.moving=backing>.02;runner.heading=0}
  if(after>=0){
   if(!s.struck){s.struck=true;if(!s.miss){sound(s.edge?'edge':'hit',clamp((s.exitSpeed-8)/28));if(!s.edge&&s.exitSpeed>20){const brute=s.run>=4&&s.exitSpeed>27;freeze=brute?.03:0;jolt=brute?1.75:s.exitSpeed>30?1:.6;buzz(brute?[60,20,40]:s.exitSpeed>30?35:18);if(brute){sound('boom');excite=1}}}else if(s.padHit)sound('bounce')}
   if(s.events.length&&at>=s.events[0]&&!s.landed){s.landed=true;sound('turf')}
   moveField(s,at,rest);coverWickets(s,at,rest)
-  if((s.attempts||s.run===1||s.run===2)&&!s.wide&&at+rest>.50){
-   const limit=s.attempts||s.run,progress=clamp((at+rest-(s.relay?.setOff??.5))/(s.relay?.strideTime||2.8),0,limit)
+  // The man at your end keeps his bat in the crease until you let go. Then he walks a step or two, ready to run, and goes back if there is nothing.
+  const gone=!s.wide&&(s.attempts||s.run===1||s.run===2),turnBack=gone||s.run>=4?0:ease(clamp((after-.30)/.85)),stroll=backing*(1-turnBack)
+  if(!s.padHit&&s.wicket!=='Bowled'){runner.position.z=-9.3+stroll;runner.moving=turnBack>0?turnBack<1:backing<1.2;runner.heading=turnBack>0?PI:0}
+  if((s.attempts||s.run===1||s.run===2)&&!s.wide&&at+rest>.36){
+   const limit=s.attempts||s.run,progress=clamp((at+rest-(s.relay?.setOff??.36))/(s.relay?.strideTime||2.94),0,limit)
    const travel=runTravel(progress,limit)
    // Each has his own side of the pitch, clear of the man at the stumps.
    const w=laneSide(),again=progress>1,hx=q=>again?-1.55*w:lerp(-.33*m,-1.55*w,clamp(q*4)),rx=q=>again?1.55*w:w*(-1.47+ease(clamp(q*2.4))*3.02)
    // The striker finishes his shot first. He leaves a moment later, runs a touch faster and is home at the same time.
-   const wait=clamp((.40*s.time/s.duration-(s.relay?.setOff??.5))/(s.relay?.strideTime||2.8),0,.5),mine=runTravel(progress<1?max(0,progress-wait)/(1-wait):progress,limit),off=progress<1?ease(clamp((after-.40)/.4)):1
-   hitter.position.set(lerp(m*(-.33+stance.lean*.245),hx(mine),off),0,8.98-stance.depth*.30*(1-off)-18.28*mine);runner.position.set(rx(travel),0,-9.3+18.46*travel)
+   const wait=clamp((.32*s.time/s.duration-(s.relay?.setOff??.36))/(s.relay?.strideTime||2.94),0,.5),mine=runTravel(progress<1?max(0,progress-wait)/(1-wait):progress,limit),off=progress<1?ease(clamp((after-.32)/.4)):1
+   hitter.position.set(lerp(m*(-.33+stance.lean*.245),hx(mine),off),0,8.98-stance.depth*.30*(1-off)-18.28*mine);runner.position.set(rx(travel),0,-9.3+18.46*travel+stroll*(1-clamp(progress*1.4)))
    const veer=f=>Math.atan2((f(min(1,travel+.01))-f(max(0,travel-.01))),.3692)
-   runner.moving=true;hitter.moving=after>.40
+   runner.moving=true;hitter.moving=after>.32
+   runner.batLeft=hitter.batLeft=progress>1.04
+   // A close one: the man running to that end throws himself in.
+   if(s.relay?.close){const q=clamp((progress-(limit-.15))/.15),h=s.relay.runner;h.diving=q;if(q>.62&&!s.slid){s.slid=true;sound('bounce');puff(new V(h.position.x,.05,h.position.z+(s.relay.end)*.7),14,pitches[surfaceType].dust,.9,.8)}}
    // Low into the crease. For a second run he plants his foot, turns there and pushes off again.
    const turned=limit>1?ease(clamp((progress-.93)/.12)):0
    runner.runningHome=hitter.runningHome=max(clamp((progress-(limit-.18))/.18),limit>1?clamp(1-abs(progress-1)/.13):0)

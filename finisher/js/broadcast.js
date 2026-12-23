@@ -87,10 +87,10 @@ function planReturn(s){
  if(a.kind!=='pick'&&a.kind!=='barrier'&&a.kind!=='dive')return
  const used=new Set([a.p])
  const launch=a.kind==='dive'?max(1.05,a.after||1.1)+throwAt:throwAt
- const strideTime=2.66+(slippery()?.08:0)
+ const strideTime=2.80+(slippery()?.08:0)
  s.attempts=s.run
  // Now and then they hesitate over the call. Then a good throw has a real chance.
- const setOff=.5+(Math.random()<.3?.15+.5*Math.random():0)
+ const setOff=.36+(Math.random()<.3?.15+.5*Math.random():0)
  const reserve=(preferred,to)=>{
   const p=preferred&&!used.has(preferred)?preferred:field.filter(f=>!used.has(f)).sort((l,r)=>l.position.distanceToSquared(to)-r.position.distanceToSquared(to))[0]
   used.add(p)
