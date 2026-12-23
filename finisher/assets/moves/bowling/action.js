@@ -18,15 +18,20 @@ function poseBowler(t,dt){
  const run=q=>{const s=runOut(q,v),C=strideLen(v);return [runP((s-runOut(T0,v))/C+.80,q<.7?v*max(.8,q/.7):v),s]};
  const w=ease(clamp((rel-g0+.09)/.16));
  p.position.x=lerp(laneSide()*1.0,lane(),clamp(t/releases[active]));p.hidden=false;
- const [R,s]=run(t);
+ const [running]=run(t);
  p.position.z=bowlerZ(t);
- if(t<=0){R.hip[1]=.93;Object.assign(R,stand());R.RH=[-.02,-.28,.26];R.LH=[-.06,-.26,.28]}
+ const ready=stand();ready.RH=[-.02,-.28,.26];ready.LH=[-.06,-.26,.28]
+ const start=ease(clamp(t/.32)),R=mixP(ready,running,start)
+ R.hip[1]-=.032*sin(PI*start);R.hipR[0]+=.095*sin(PI*start)
  const gz=p.position.z-Z0,bz=track(body,max(rel,g0)),bf=track(backKeys,rel),ff=track(front,rel),k=track(st.keys,rel);
  const back=rel<g0?gz-body[0][1][0]:0;
  o.hip=[0,bz[1],0];o.hipR=k.slice(0,3);o.spine=k.slice(3,6);o.head=[lerp(.02,.30,ease(clamp(rel/.25))*(1-clamp((rel-.5)/.4))),.05,-.10*ease(clamp((rel+.2)/.2))*(1-clamp(rel/.3))];
- const wide=.06*ease(clamp((rel-.5)/.4));o.RF=[-.06-wide,bf[1],bf[0]-gz+back];o.LF=[.05+wide,ff[1],ff[0]-gz+back];o.RA=[bf[2],rel<-.02?-1.0*ease(clamp((rel+.45)/.15)):-.1];o.LA=[ff[2],-.12];
+ const wide=.06*ease(clamp((rel-.5)/.4));o.RF=[-.06-wide,bf[1],bf[0]-gz+back];o.LF=[.05+wide,ff[1],ff[0]-gz+back];o.RA=[bf[2],-ease(clamp((rel+.45)/.15))+.90*ease(clamp((rel+.105)/.17))];o.LA=[ff[2],-.12];
  o.fly=rel<body[5][0]+.01||rel>.1&&rel<.44;
- const a=k[6]*rad,r=.545;o.RH=[-.06+k[7]*-.55,-cos(a)*r,-sin(a)*r].map(q=>q*k[8]);o.RE=[-.5,.1,-.4];o.LH=[k[9],k[10],k[11]];o.LE=[.5,-.4,-.5];o.RW=track(wristKeys2,rel);o.LW=[.15,0];
+ // Pelvis leads the chest into the delivery. Preserve the style's exact release.
+ const load=active===0?0:sin(PI*clamp((rel+.29)/.29))**2
+ o.hipR[1]+=.042*load;o.spine[1]-=.042*load
+ const a=(load?track(st.keys,rel-.012*load)[6]:k[6])*rad,r=.545;o.RH=[-.06+k[7]*-.55,-cos(a)*r,-sin(a)*r].map(q=>q*k[8]);o.RE=[-.5,.1,-.4];o.LH=[k[9],k[10],k[11]];o.LE=[.5,-.4,-.5];o.RW=track(wristKeys2,rel);o.LW=[.15,0];
  if(st.hold){const c=ease(clamp(t/.3));R.RH=mixA(R.RH,[.09,-.24,.27],c);R.LH=mixA(R.LH,[-.12,-.25,.27],c)}// both hands round the ball
  const blend=w<1?mixP(R,o,w):o;blend.fly=true;
  const left=armOf()<0,pose=left?mirrorP(blend):blend;

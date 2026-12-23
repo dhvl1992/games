@@ -117,7 +117,7 @@ function figures(log){
 }
 function poseHitter(k){hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,9.16-stance.depth*.30*k)}
 function resetPlayers(){
- for(const p of players){p.runningHome=0;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.destination=null;p.watch=p.alert=false;p.heading=0;p.snap=true}
+ for(const p of players){p.runningHome=0;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.snap=true}
  const s=laneSide();// the runner and the umpire keep out of his way
  bowler.position.set(s,0,bowlerZ(0));poseHitter(1)
  runner.position.set(-1.47*s,0,-9.3);ump.position.x=-.25*s;keeper.position.set(.39*batSide(),0,active===0?12.2:active===1?15.6:16.9)

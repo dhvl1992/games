@@ -11,7 +11,7 @@ function runP(u,v){
  const foot=p=>{p-=floor(p);
   if(p<s){const q=p/s,late=ease(clamp((q-.45)/.55));return [lerp(front,back,q),lerp(.085,toe,late),.95*late-.10*(1-clamp(q*5))]}// on the ground: the heel comes up, the toes push
   const q=(p-s)/(1-s),big=lerp(.62,1,k),fold=lerp(.74,1,k),e=ease(q),[z,y,sh]=leg(q,big,fold),A=leg(0,big,fold),B=leg(1,big,fold);
-  return [z+(back-A[0])*(1-e)+(front-B[0])*e,max(.09,y+(toe-A[1])*(1-e)+(.085-B[1])*e),lerp(-sh+.25,-.10,ease(clamp((q-.55)/.45)))]};// in the air: heel up to the seat, knee through, reach
+  return [z+(back-A[0])*(1-e)+(front-B[0])*e,max(.09,y+(toe-A[1])*(1-e)+(.085-B[1])*e),lerp(-sh+.25,-.10,ease(clamp((q-.55)/.45)))+(.70+A[2])*(1-ease(clamp(q/.25)))]};// in the air: heel up to the seat, knee through, reach
  const l=foot(u),r=foot(u+.5);
  o.hip=[.012*sin(w),hip,0];o.hipR=[.16+.09*k,-.16*sw,.04*sw];o.spine=[.20+.11*k,.40*sw,-.04*sw];o.head=[-.02,0,0];
  o.LF=[.05,l[1],l[0]];o.RF=[-.05,r[1],r[0]];o.LA=[l[2],.03];o.RA=[r[2],-.03];
@@ -30,5 +30,5 @@ function stride(p,t){
  p.rt=t;p.rx=p.position.x;p.rz=p.position.z;
  const old=p.v??3;if(h>0&&h<=.3)p.v=lerp(old,min(8,d/h),1-Math.exp(-h*10));else p.v=old;
  p.ph=(p.ph??rnd())+d/strideLen(p.v);const P=runP(p.ph,p.v),push=h>0?clamp((p.v-old)/h*.022,-.20,.24):0;
- p.push=lerp(p.push||0,push,.2);P.hipR[0]+=p.push;P.hip[1]-=abs(p.push)*.12;P.run=true;return P;
+ p.push=lerp(p.push||0,push,1-Math.exp(-13.4*clamp(h,0,.1)));P.hipR[0]+=p.push;P.hip[1]-=abs(p.push)*.12;P.run=true;return P;
 }

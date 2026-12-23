@@ -44,8 +44,8 @@ function takeP(p,a,r){
  if(deep0){o.hip=mixA(o.hip,[0,.40,-.20],deep0);o.hipR=mixA(o.hipR,[.78,0,0],deep0);o.spine=mixA(o.spine,[.62,0,0],deep0);o.LF=mixA(o.LF,[.30,.085,.06],deep0);o.RF=mixA(o.RF,[-.30,.085,.02],deep0);o.LK=[.7,.1,.9];o.RK=[-.7,.1,.9]}
  const reach=a.run2?ease(clamp((r+.42)/.34)):1,give=ease(clamp(r/.16)),rise=ease(clamp((r-.14)/.35)),up=a.out?ease(clamp((r-.80)/.35)):0;
  o.hip[0]=clamp(X*.55,-.45,.45)*reach;o.LF[0]+=o.hip[0]*.8;o.RF[0]+=o.hip[0]*.8;
- if(h>1.85){const lift=min(.22,h-1.85)*clamp(1-abs(r)/.22);o.hip[1]+=lift;o.LF[1]+=lift*.5;o.RF[1]+=lift*.5;o.LA[0]=o.RA[0]=lift*2.6}
- o.hip[1]-=.05*sin(PI*clamp((r+.02)/.30));// the knees give a little with the ball
+ if(h>1.85){const lift=min(.22,h-1.85)*ease(clamp(1-abs(r)/.22));o.hip[1]+=lift;o.LF[1]+=lift*.5;o.RF[1]+=lift*.5;o.LA[0]=o.RA[0]=lift*2.6}
+ o.hip[1]-=.05*sin(PI*clamp((r+.02)/.30))**2;// the knees give a little with the ball
  o.hip=mixA(o.hip,[0,.92,0],rise);o.spine=mixA(o.spine,[.02,0,0],rise);o.hipR=mixA(o.hipR,[.02,0,0],rise);
  o.head=mixA([-clamp((h-1.4)*.9,-.45,.75),clamp(X*.7,-.6,.6),0],[.10*(1-up),0,0],rise);
  // Where the ball is taken, in front of the chest first and at the end.
