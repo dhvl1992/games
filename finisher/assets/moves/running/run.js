@@ -3,6 +3,9 @@
 // Built from the joint angles of a real runner. One leg, from the moment the toes leave the ground until the foot lands again:
 // [part of the swing, [thigh: + in front, how far the knee is folded]] in degrees.
 const swingK=[[0,[-25,18]],[.17,[-12,80]],[.375,[26,118]],[.58,[54,96]],[.72,[56,58]],[.86,[47,28]],[1,[35,22]]];
+// Hand and elbow through one stride, averaged from six strides of real runners: Carnegie Mellon motion capture, takes 127_06, 16_55, 09_01, 09_05, 09_08 (see MOTION-CREDITS.md).
+// Each: middle, then how it swings once and twice per stride.
+const runArm=[[[.01,-.33,.02],[.02,-.01,-.07],[-.04,.04,.13],[0,-.02,-.01],[.01,-.05,.01]],[[.16,-.77,-.5],[-.12,.12,-.18],[.01,-.19,.3],[0,.01,-.04],[.01,-.05,0]]];
 // u: where in the stride (left foot lands at 0, right at .5).   v: metres a second.
 function runP(u,v){
  const k=clamp((v-1.5)/5),o=stand(),s=lerp(.40,.27,k),sweep=s*strideLen(v),front=.42*sweep,back=-.58*sweep;// he lands close under himself and pushes far behind
@@ -13,11 +16,12 @@ function runP(u,v){
   const q=(p-s)/(1-s),big=lerp(.62,1,k),fold=lerp(.74,1,k),e=ease(q),[z,y,sh]=leg(q,big,fold),A=leg(0,big,fold),B=leg(1,big,fold);
   return [z+(back-A[0])*(1-e)+(front-B[0])*e,max(.09,y+(toe-A[1])*(1-e)+(.085-B[1])*e),lerp(-sh+.25,-.10,ease(clamp((q-.55)/.45)))+(.70+A[2])*(1-ease(clamp(q/.25)))]};// in the air: heel up to the seat, knee through, reach
  const l=foot(u),r=foot(u+.5);
- o.hip=[.012*sin(w),hip,0];o.hipR=[.16+.09*k,-.16*sw,.04*sw];o.spine=[.20+.11*k,.40*sw,-.04*sw];o.head=[-.02,0,0];
+ o.hip=[.012*sin(w),hip,0];o.head=[-.02,0,0];
  o.LF=[.05,l[1],l[0]];o.RF=[-.05,r[1],r[0]];o.LA=[l[2],.03];o.RA=[r[2],-.03];
- // Elbows stay folded at about 90 degrees. The upper arm drives: hand to the chin in front, elbow high behind.
- const arm=q=>{const a=(q>0?36*q:58*q)*lerp(.62,1,k)*rad-.06,f=a+(92+16*q)*rad;return [.10*max(0,q),-.29*cos(a)-.26*cos(f),.29*sin(a)+.26*sin(f)]};
- const L=arm(-sw),R=arm(sw);o.LH=[.06-L[0],L[1],L[2]];o.RH=[-.06+R[0],R[1],R[2]];o.LE=[.30,-.35,-.9];o.RE=[-.30,-.35,-.9];
+ // Hips, chest and arms move as in the recordings. A faster runner moves them more.
+ const big=lerp(1,1.45,clamp((v-3.5)/3)),a=q=>runArm.map(([m,...c])=>m.map((x,i)=>x+big*(c[0][i]*cos(q)+c[1][i]*sin(q))+c[2][i]*cos(2*q)+c[3][i]*sin(2*q))),[L,LE]=a(w),[R,RE]=a(w+PI);
+ o.hipR=[.16+.09*k,big*(.06*cos(w)+.06*sin(w)),big*(-.04*cos(w)+.09*sin(w))*.8];o.spine=[.20+.11*k+.02*sin(2*w),big*(.11*cos(w)-.12*sin(w)),big*(.03*cos(w)-.13*sin(w))*.8];
+ o.LH=[L[0]+.05,L[1],L[2]];o.RH=[-R[0]-.05,R[1],R[2]];o.LE=LE;o.RE=[-RE[0],RE[1],RE[2]];
  return o;
 }
 const strideLen=v=>1.15+1.75*clamp(v/6.4,.35,1.1);

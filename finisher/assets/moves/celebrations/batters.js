@@ -16,5 +16,5 @@ function poseWinners(t,dt){
  settleP(h,P,fh,dt,16);batInHand(h,up>.3?[-.10,.96,.10]:[.10,-.90,.35]);
  let Q;if(r.moving){Q=stride(r,t);Q.RH=[-.20,.40,.10];Q.LH=[.26,.20,.16]}else Q=hug(r,h,-1);
  settleP(r,Q,fr,dt,16);batInHand(r,r.moving?[-.12,.95,.05]:[.10,-.90,.35]);
- for(const p of [h,r])p.fig.face.userData.u.uMouth.value=ease(clamp((t-.1)/.3))*.9;
+ for(const p of [h,r])feel(p,1,ease(clamp((t-.1)/.3))*.9);
 }

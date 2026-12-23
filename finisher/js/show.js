@@ -13,7 +13,7 @@ function show(t,broken=0,focus,size=9,rest=0){
  const dt=clamp(timed&&same?t-poseTime:now-lastPose,0,.1)
  posePhase=phase;poseTime=t;lastPose=now
  if(phase!=='choose')poseBowlerWhen(t,dt);
- if(phase==='finale'&&!party)poseWinners(elapsed,dt);else{poseBatter(t,dt);poseRunner(t,dt)}poseUmp(dt);for(const p of [keeper,...field])if(p.party)poseParty(p,elapsed,dt);else poseFielder(p,t,dt);
+ const low=(phase==='joy'||phase==='finale')&&grieving(elapsed);if(low){poseGrief(elapsed,dt);if(!grief.men.includes(runner))runner.fig.root.visible=false;if(!grief.men.includes(hitter))hitter.fig.root.visible=false}else if(phase==='finale'&&!party)poseWinners(elapsed,dt);else{poseBatter(t,dt);poseRunner(t,dt)}poseUmp(dt);for(const p of [keeper,...field])if(low&&!p.party){if(!grief.men.includes(p))p.fig.root.visible=false}else if(p.party)poseParty(p,elapsed,dt);else poseFielder(p,t,dt);
  if(phase==='live'&&!shot.decided)showBall(bowler.hand,null,0);else if(rest>0&&shot) returnBall(shot,rest);
  if(shot?.direct && (phase==='live'||phase==='result')){
   const d=shot.direct
@@ -31,6 +31,7 @@ function show(t,broken=0,focus,size=9,rest=0){
  gl.render(scene,camera);
 }
 function poseBowlerWhen(t,dt){
+ if((phase==='joy'||phase==='finale')&&grieving(elapsed)&&!bowler.party)return;
  if(bowler.party){poseParty(bowler,elapsed,dt);return}
  if(bowler.covering||bowler.act||shot?.fielder?.p===bowler&&t>shot.contact+.25){poseFielder(bowler,t,dt);return}
  poseBowler(shot?t:0,dt);

@@ -406,9 +406,11 @@ function flight(t){
    const travel=runTravel(progress,limit)
    // Each has his own side of the pitch, clear of the man at the stumps.
    const w=laneSide(),again=progress>1,hx=q=>again?-1.55*w:lerp(-.33*m,-1.55*w,clamp(q*4)),rx=q=>again?1.55*w:w*(-1.47+ease(clamp(q*2.4))*3.02)
-   hitter.position.set(hx(travel),0,9.16-18.46*travel);runner.position.set(rx(travel),0,-9.3+18.46*travel)
+   // The striker finishes his shot first. He leaves a moment later, runs a touch faster and is home at the same time.
+   const wait=clamp((.40*s.time/s.duration-(s.relay?.setOff??.5))/(s.relay?.strideTime||2.8),0,.5),mine=runTravel(progress<1?max(0,progress-wait)/(1-wait):progress,limit),off=progress<1?ease(clamp((after-.40)/.4)):1
+   hitter.position.set(lerp(m*(-.33+stance.lean*.245),hx(mine),off),0,9.16-stance.depth*.30*(1-off)-18.46*mine);runner.position.set(rx(travel),0,-9.3+18.46*travel)
    const veer=f=>Math.atan2((f(min(1,travel+.01))-f(max(0,travel-.01))),.3692)
-   runner.moving=hitter.moving=true
+   runner.moving=true;hitter.moving=after>.40
    // Low into the crease. For a second run he plants his foot, turns there and pushes off again.
    const turned=limit>1?ease(clamp((progress-.93)/.12)):0
    runner.runningHome=hitter.runningHome=max(clamp((progress-(limit-.18))/.18),limit>1?clamp(1-abs(progress-1)/.13):0)
@@ -437,17 +439,20 @@ function startJoy(){
  if(!shot.told){stamp(shot.wicket==='LBW'?'LBW!':shot.wicket+'!',shot.batter.name);wicketNoise(0)}// after an LBW the finger goes up here
  gather(shot.relay?.receiver||shot.fielder?.p,false)
  party.length=compact?1.15:outs===10?1.65:3.6
+ // Two times in three we also see what it means to the batter.
+ if(party.length>3&&Math.random()<.67){planGrief('out',3.3,5.0);party.length=5.0}
 }
 // The man who took the catch is always one of the first to be there.
 function gather(hero,big){
- const near=hero&&hero!==bowler?[hero]:[],men=[bowler,...near,...(big?[keeper]:[]).filter(p=>p!==hero),...field.filter(f=>f!==hero)].slice(0,5)
+ const near=hero&&hero!==bowler?[hero]:[],men=[bowler,...near,...[keeper].filter(p=>p!==hero),...field.filter(f=>f!==hero)].slice(0,5)
  c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false
  for(const p of men){p.slot=null;p.act=null}
  planParty(bowler,men,big)
 }
 function celebrate(t){
  for(const p of players)p.hidden=true
- moveParty(t);filmParty(t);showBall(null);drawDust(.016);show(t+.001,0,new V(0,0,-7),6)
+ moveParty(t);if(grieving(t)){showBall(null);show(t+.001,0,filmGrief(t),6);return}
+ filmParty(t);showBall(null);drawDust(.016);show(t+.001,0,new V(0,0,-7),6)
  if(party.group==='five'&&!party.clap&&t>party.close+.28){party.clap=true;sound('glove')}
 }
 // The last picture of the match belongs to the winners.
@@ -457,17 +462,18 @@ function startFinale(){
  document.body.classList.remove('replaying','live');document.body.classList.add('joy');view.style.transform=''
  $('result').innerHTML='<b>'+(win?tight?'You held your nerve!':outs===10?'All out!':'You won it!':balls<=1?'So close':battingSide()+' win')+'</b><span>'+(win?'Won by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):(10-outs)+' wicket'+(outs===9?'':'s')+' left')+'</span><em></em>';$('result').className='show'
  if(win){sound('roar');dhol(4,.36,.4)}else sound('cheer',.7)
- if(win){gather(null,true);party.length=compact?1.5:4.8}else{c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false}
+ if(win){gather(null,true);party.length=compact?1.5:6.5;if(!compact)planGrief('lost',3.55,5.0)}else{if(!compact)planGrief('beaten',2.9,4.5);c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false}
 }
 function finale(t){
  if(party){celebrate(t);return}
+ if(grieving(t)){showBall(null);show(0,0,filmGrief(t),6);return}
  for(const p of players)p.hidden=p!==hitter&&p!==runner
  const a=.10*t-.55,R=lerp(4.3,3.7,ease(clamp(t/2.4))),x=sin(a)*R,z=8.2-cos(a)*R
  setCamera(x,1.3,z,Math.atan2(-x,-(8.2-z)),portrait?.38:.34,portrait?1.0:1.4);showBall(null);show(0,0,new V(0,0,8.2),6)
 }
 function endFinale(){
  if(phase!=='finale')return
- endParty();for(const p of [hitter,runner])p.fig.face.userData.u.uMouth.value=0
+ endParty()
  $('result').className='';document.body.classList.remove('joy','final');phase='end';modal(true)
 }
 function afterJoy(){
@@ -605,7 +611,7 @@ function frame(now){
  }else if(phase==='joy'){
   elapsed+=raw;celebrate(elapsed);if(elapsed>=party.length)afterJoy()
  }else if(phase==='finale'){
-  elapsed+=raw;finale(elapsed);if(elapsed>=(party?party.length:4.4))endFinale()
+  elapsed+=raw;finale(elapsed);if(elapsed>=(party?party.length:grief?5.9:4.4))endFinale()
  }else if(phase==='replay'){
   elapsed+=raw;replay(elapsed);if(elapsed>=shot.replayLength)finishReplay()
  }else if(phase==='result'){
