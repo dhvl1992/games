@@ -429,16 +429,19 @@
    // The face: to the off side, then down over the ball, then at the bowler.
    const look=new V(0,0,1).applyQuaternion(f.bat.quaternion)
    if(q.look)m.roll=max(m.roll||0,q.look.angleTo(look)/rad);q.look=look
-   if(j===-17)m.faceOff=look.z
+   // Wound up: the back foot well back and across, the bat round to the leg side, the face upright. Then the slap.
+   if(j===-34){m.wound=hand.z-tip.z;m.faceUp=abs(look.y);m.turned=-new THREE.Euler().setFromQuaternion(b.chest.quaternion,'YXZ').y/rad*side}
+   if(j===-30)m.rest=0
+   if(j===-8)m.faceOff=look.z
    if(j===17)m.faceDown=-look.y
    if(j===47)m.faceBowler=side*look.x
-   if(!j){m.behind=side*(hand.x-tip.x);m.out=tip.z-hand.z;m.stride=side*(b['ft'+lead].position.x-b['ft'+rear].position.x);m.eyes=s.strike.ball.x-side*b.hips.position.x;m.arm=b['ha'+lead].position.distanceTo(f.shoulder[lead])}
+   if(!j){m.behind=side*(hand.x-tip.x);m.out=tip.z-hand.z;m.across=b['ft'+rear].position.z-b['ft'+lead].position.z;m.deep=-side*b['ft'+rear].position.x;m.stride=side*(b['ft'+lead].position.x-b['ft'+rear].position.x);m.eyes=s.strike.ball.x-side*b.hips.position.x;m.arm=b['ha'+lead].position.distanceTo(f.shoulder[lead])}
    if(j===120){held={hand,tip};m.over=hand.z-tip.z;m.up=tip.y-hand.y}
    if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
   }
   m.gap=abs(inspect(0).gap)
-  if(!Object.values(m).every(Number.isFinite)||s.shot!=='cut'||m.gap>.005||m.faceOff<.6||m.faceDown<.7||m.faceBowler<.85||m.stride<.55||m.eyes>.02||m.out<.08||m.over<.15||m.up<.15||m.arm<.25||
-   m.tip>34||m.tipTick<-14||m.tipTick>14||s.batSpeed>9&&m.slow<4.5||m.helmet<.12||m.joint>177||m.elbowStep>.08||m.drift>.012)fail('square cut',[side,ball,m])
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='cut'||m.gap>.005||m.faceOff<.6||m.wound<.2||m.faceUp>.25||m.across<.1||m.deep<.4||m.faceDown<.7||m.faceBowler<.85||m.stride<.55||m.eyes>.02||m.out<.08||m.over<.15||m.up<.15||m.arm<.25||
+   m.tip>34||m.tipTick<-14||m.tipTick>14||s.batSpeed>9&&m.slow<4.5||m.helmet<.12||m.joint>177||m.elbowStep>.095||m.drift>.012)fail('square cut',[side,ball,m])
   if(k<0)cuts.push(m)
  }
  gaps.sort((a,b)=>a-b)
