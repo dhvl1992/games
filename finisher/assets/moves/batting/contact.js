@@ -47,15 +47,15 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const S=swings[intent.shot],sweep=shotBook[intent.shot].knee
  const ball=new V(intent.meetZ-impact.z,impact.y,impact.x-intent.side*intent.rootX)
  const n=new V(-normal.z,normal.y,normal.x).normalize()
- const straight=intent.shot==='straight'
- const preferred=V3(...(straight?straightDrive.hit:S.d)).normalize()
+ const drive=drives[intent.shot],turn=driveTurn(intent.shot,intent.angle,ball.z),aim=driveAxes(turn)
+ const preferred=V3(...(drive?aim.out(drive.hit):S.d)).normalize()
  const base=preferred.clone().addScaledVector(n,-preferred.dot(n)).normalize()
  const width=(miss?.16:edge?clamp(abs(across),.057,.083):min(.052,abs(across)))*Math.sign(across||1)
  // A yorker must meet the toe. The width, bow and back also need clearance.
  const length=strikeLength(ball.y,offset)
  const hit=miss?null:bladeDepth(width,length)
  const depth=hit?.depth??.055
- const shoulder=straight?new V(ball.x-.30,1.18,ball.z-.24):new V(.10,sweep?.96:1.23,ball.z*.63+.08)
+ const shoulder=drive?new V(...aim.out([-.30,1.18,-.24])).add(new V(ball.x,0,ball.z)):new V(.10,sweep?.96:1.23,ball.z*.63+.08)
  let best=Infinity,choice
  for(let i=-32;i<=32;i++){
   const d=base.clone().applyAxisAngle(n,i*.056),x=n.clone().cross(d)
@@ -70,14 +70,14 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const valid=!!hit&&floorY>=0
  const point=hit?x.clone().multiplyScalar(hit.point.x).addScaledVector(d,-hit.point.y).addScaledVector(n,hit.point.z):d.clone().multiplyScalar(length)
  const axis=d.clone().cross(n).normalize(),rate=clamp(batSpeed,-3,32)
- // A controlled straight drive slows the grip and releases the blade.
+ // A controlled drive slows the grip and releases the blade.
  // Limit the actual 85 cm toe speed, retaining softer and missed strokes.
  const lever=max(.50,length)
- const speed=straight?min(rate,straightDrive.tipSpeed/(.10+.85*.90/lever)):rate
- const omega=axis.clone().multiplyScalar(speed*(straight?.90:.72)/lever)
- const translation=n.clone().multiplyScalar(speed*(straight?.10:.28))
+ const speed=drive?min(rate,drive.tipSpeed/(.10+.85*.90/lever)):rate
+ const omega=axis.clone().multiplyScalar(speed*(drive?.90:.72)/lever)
+ const translation=n.clone().multiplyScalar(speed*(drive?.10:.28))
  const velocity=omega.clone().cross(point).add(translation)
- return {ball,grip,d,n,x,point,length,width,axis,omega,translation,velocity,valid}
+ return {ball,grip,d,n,x,point,length,width,axis,omega,translation,velocity,valid,turn}
 }
 // Rigid motion at the strike. Its derivative at t=0 is exactly the velocity
 // used for the impulse. Distances are in metres and t is physical time.

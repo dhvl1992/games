@@ -19,7 +19,7 @@ function handOn(a,d,at,sg,out){
 const tryH={},bestH={},upA=new V(),axis=new V(),pa=new V(),pb=new V(),E1=new V(),aa=new V(),cq=new Q4(),loc=new V();
 // Find the elbow. want: where it would like to point.
 // low: he is only waiting, so the elbow hangs.
-function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0){
+function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,calm=follow>0){
  const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26;cq.copy(f.b.chest.quaternion).invert();
  const spine0=f.b.hips.position,spine1=f.b.chest.position;let best=1e9,ang=0;
  // Transport the bend direction itself. A saved angle flips its elbow
@@ -36,7 +36,7 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0){
   return out};
  // The lead elbow folds after a straight drive. Sample the same number
  // of candidates closer to the previous bend to avoid a sudden sideways hop.
- const divisions=follow>0&&prior?60:15
+ const divisions=calm&&prior?60:15
  const lift=smooth(.04,.175,follow)
  for(let k=0;k<30;k++){
   const th=(k-15)*PI/divisions,o=solve(th,tryH);

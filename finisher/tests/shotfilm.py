@@ -19,6 +19,7 @@ parser.add_argument('--out')
 parser.add_argument('--folder', type=Path, default=root / 'docs')
 parser.add_argument('--chromium')
 args = parser.parse_args()
+args.folder.mkdir(parents=True, exist_ok=True)
 
 # The same ball for every version of a shot: [name, delivery or reference stroke, choice of shot]
 BALL = {
