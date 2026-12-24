@@ -21,11 +21,11 @@ const straightDrive={
  raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.995,-.063],
  through:[.277,-.961,.02],end:[.59,-.81,-.008]
 }
-// A cover drive is the same drive, aimed at cover. So the whole man is worked
-// out as if he drives straight, about the back foot, and then turned to the
-// off side by strike.turn. For the straight drive the turn is nought.
+// A cover drive or an on drive is the same drive, aimed elsewhere. So the whole man is worked
+// out as if he drives straight, about the back foot, and then turned by
+// strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -97,6 +97,11 @@ function driveBody(D,P,t,strike,step){
   P[leg+'F'][0]+=dx
   P[leg+'F'][2]+=dz
   P[leg+'A']=[pitch,yaw]
+  // Some strides land on the heel and then the sole comes down.
+  if(leg==='L'&&D.heelFirst){
+   const up=D.heelFirst*smooth(D.lift,D.top,t)*(1-smooth(D.top,D.plant,t))
+   P.LA[0]-=up;P.LF[1]+=.055*sin(up)+.085*(cos(up)-1)
+  }
   // Follow the planted foot while keeping the bent knee inside the bat path.
   P[leg+'K']=[sin(yaw),.15,cos(yaw)-(leg==='L'?.16*follow:0)]
  }
@@ -131,6 +136,7 @@ function driveSwing(D,sw,t,stance){
  if(before){
   hand.lerp(grip,.9*ease(u)+.1*u)
   hand.z+=.045*sin(PI*u)**2
+  if(D.dip)hand.y-=D.dip*sin(PI*u)**2
  }else{
   hand.lerp(grip,1-ease(u))
   // Take the handle around the outside of the peak, then hold it still.
