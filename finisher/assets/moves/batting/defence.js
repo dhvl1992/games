@@ -9,7 +9,7 @@ const forwardDefence={
  range:[-.16,.34],start:-.520,lift:-.490,top:-.270,plant:-.130,heelUp:.060,finish:.160,hold:.930,
  heelFirst:.36,close:[-.100,.010],aside:.045,chestLead:.60,sweet:[.84,.320,.075],tipSpeed:6,
  // After the ball the hands give this much and the blade stays as it was.
- dead:[-.012,-.010,0],high:.24,
+ dead:[-.012,-.010,0],high:.24,early:1.35,
  pelvis:[[.035,.906,-.319],[.195,.850,-.321],[.390,.790,-.336],[.395,.785,-.336]],
  neck:[[.014,.262],[.230,.210],[.360,.300],[.366,.306]],
  hips:[2.369,8,24,25],chest:[9.693,-12,30,31],

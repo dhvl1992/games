@@ -51,7 +51,8 @@ def bar(size, colour, text, points=15, align='center', extra=''):
 
 
 SETUP = """([key,ball,hold])=>{const all=[...batLab.fixtures,...batLab.references],i=all.findIndex(x=>x[0]===ball),clip=i>=batLab.fixtures.length
- const o={shot:key};if(key==='defend')Object.assign(o,{angle:4,ball:{L:3.1,x:.02}})
+ const o={shot:key};if(key==='block')Object.assign(o,{angle:4,ball:{L:5.2,x:.0}})
+ if(key==='defend')Object.assign(o,{angle:4,ball:{L:3.1,x:.02}})
  if(!clip)o.mode=hold?0:['sweep','paddle','punch','flick'].includes(key)?1:2
  window.SHOT=batLab.load(i,1,o);return [shotBook[key].name,SHOT.shot,!!SHOT.miss]}"""
 PAINT = """([t,view])=>{const a=batLab.inspect(t),p=hitter.position,s=SHOT,c=new V(p.x+clamp(s.strike.ball.z*.48,-.1,.69),1.02,p.z-.35),th=[1.58,PI][view]

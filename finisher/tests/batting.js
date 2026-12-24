@@ -379,6 +379,34 @@
   for(let j=-60;j<=200&&!s.miss;j++){poseBatter(s.contact+j/240*(j<0?s.scale:1),0);const e=hitter.fig.b[side===1?'faL':'faR'].position.clone();if(q)m=max(m,e.distanceTo(q));q=e}
   if(m>.075)fail('defence elbow',[side,ball,m])
  }
+ // The back-foot defence: back and tall, the ball met late under his eyes, dead bat.
+ const backward=[]
+ for(let k=-6;k<60;k++){
+  const side=k%2?1:-1,ball=k<0?{L:[5.2,6,7,8,5.6,6.6][k+6],x:[0,.12,-.1,.05,.28,-.2][k+6]}:{L:4.8+(k*7%40)/9,x:-.22+(k*11%17)/32}
+  const s=load(6,side,{angle:k<0?4:-40+(k*13%90),mode:0,shot:'block',ball,seed:max(0,k)}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
+  if(s.miss||s.impact.y>1.35)continue
+  const m={high:s.impact.y,elbowStep:0,helmet:Infinity,joint:0,give:0,hop:0,far:0};let q=null,hit=null,start=null
+  for(let j=-140;j<=200;j++){
+   poseBatter(s.contact+j/240*(j<0?s.scale:1),0)
+   const elbow=b['fa'+lead].position.clone(),hand=f.bat.position.clone(),tip=new V(0,-.85,0).applyQuaternion(f.bat.quaternion).add(hand)
+   const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position)
+   if(!start)start={rear:side*b['ft'+rear].position.x,hip:side*b.hips.position.x}
+   if(q)m.elbowStep=max(m.elbowStep,elbow.distanceTo(q));q=elbow
+   if(j>-40)m.helmet=min(m.helmet,new THREE.Line3(hand,tip).closestPointToPoint(crown,true,new V()).distanceTo(crown))
+   for(const n of ['L','R'])for(const [x,y,z] of [['ua','fa','ha'],['th','sh','ft']]){const v=key=>b[key+n].position;m.joint=max(m.joint,v(x).clone().sub(v(y)).angleTo(v(z).clone().sub(v(y)))/rad)}
+   if(!j){
+    hit={hand,tip};m.face=Math.atan2(side*(hand.x-tip.x),hand.y-tip.y)/rad
+    m.back=start.rear-side*b['ft'+rear].position.x;m.weight=start.hip-side*b.hips.position.x
+    m.eyes=s.strike.ball.x-side*crown.x;m.hips=b.hips.position.y;m.ahead=side*(hand.x-b.hips.position.x);m.elbow=elbow.y-hand.y
+   }
+   if(hit)m.give=max(m.give,hand.distanceTo(hit.hand),tip.distanceTo(hit.tip))
+  }
+  m.gap=abs(inspect(0).gap)
+  for(let t=.12;t<=1;t+=.04){const v=sample(s,min(t,s.time),new V());m.hop=max(m.hop,v.y);m.far=max(m.far,s.impact.distanceTo(v))}
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='block'||m.gap>.005||m.back<.08||m.weight<.07||abs(m.eyes)>.36||m.hips<.88||m.ahead<.25||
+   m.face<24||m.face>62||m.elbow<-.34||m.helmet<.16||m.joint>177||m.give>.19||m.elbowStep>.09||m.far>4)fail('back-foot defence',[side,ball,m])
+  if(k<0)backward.push(m)
+ }
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

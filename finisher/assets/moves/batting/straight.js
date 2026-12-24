@@ -25,7 +25,7 @@ const straightDrive={
 // out as if he drives straight, about the back foot, and then turned by
 // strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -51,7 +51,7 @@ function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
  const across=grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
- const forward=ball[0]-D.sweet[0]
+ const forward=ball[0]-(D.near?backReach(ball[1]):D.sweet[0])
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift
@@ -88,7 +88,11 @@ function driveBody(D,P,t,strike,step){
  for(const [leg,[x,z,rise,angle]] of [['L',front],['R',rear]]){
   const yaw=angle*rad,pitch=Math.atan2(rise,.155)
   const lift=leg==='L'&&t<D.top?.048*sin(PI*advance):0
-  if(leg==='R'){
+  if(leg==='R'&&D.step){
+   // Back and across: a short step off the ground, then flat.
+   const q=clamp((t-D.step.from)/(D.step.to-D.step.from)),k=ease(q)
+   P.RF=[D.rearStart[0]+D.step.by[0]*k+forward*shift,.085+.045*sin(PI*q),D.rearStart[1]+D.step.by[1]*k+.33+(across-.33)*shift]
+  }else if(leg==='R'){
    // Rotate about the tip of the sole. Changing just ankle height makes
    // the back shoe float. This point is 17.2 cm ahead of the ankle.
    const reach=.172*cos(pitch)-.085*sin(pitch)
@@ -106,6 +110,15 @@ function driveBody(D,P,t,strike,step){
   }
   // Follow the planted foot while keeping the bent knee inside the bat path.
   P[leg+'K']=[sin(yaw),.15,cos(yaw)-(leg==='L'?.16*follow:0)]
+ }
+ if(D.toes){
+  // Up on both toes. The soles turn about the toe, so the shoes do not slide.
+  const up=D.toes*climb(ball[1])*smooth(D.top,-.04,t),pitch=Math.asin(up/.172),slip=.172*(1-cos(pitch))+.085*sin(pitch)
+  for(const k of ['L','R']){
+   const yaw=P[k+'A'][1]
+   P[k+'F']=[P[k+'F'][0]+slip*sin(yaw),P[k+'F'][1]+up-.085*(1-cos(pitch)),P[k+'F'][2]+slip*cos(yaw)]
+   P[k+'A']=[P[k+'A'][0]+pitch,yaw]
+  }
  }
  // Turn him to the line of the stroke while the front foot goes there.
  const a=strike.turn*smooth(D.start,D.top,t)
@@ -133,10 +146,10 @@ function driveSwing(D,sw,t,stance){
  const d=arc<=a?first.clone():between3(mid,end,clamp((arc-a)/max(b,.001)))
  const n=n0.clone().applyQuaternion(new Q4().setFromUnitVectors(d0,first))
  n.applyQuaternion(new Q4().setFromUnitVectors(first,d))
- const shift=v=>{const q=new V(...v);q.x+=ball.x-D.sweet[0];q.z+=grip.z-.124;return q}
+ const shift=v=>{const q=new V(...v);q.x+=ball.x-(D.near?backReach(ball.y):D.sweet[0]);q.z+=grip.z-.124;return q}
  const hand=!before&&D.dead?grip.clone().add(new V(...D.dead)):shift(before?D.topHand:D.rest?D.rest(s.turn):D.finishHand)
  if(before){
-  hand.lerp(grip,D.dead?ease(clamp(u*1.35)):.9*ease(u)+.1*u)
+  hand.lerp(grip,D.dead?ease(clamp(u*(D.early||1))):.9*ease(u)+.1*u)
   hand.z+=.045*sin(PI*u)**2
   if(D.dip)hand.y-=D.dip*sin(PI*u)**2
  }else{
