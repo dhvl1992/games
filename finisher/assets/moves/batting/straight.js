@@ -118,10 +118,10 @@ function driveSwing(D,sw,t,stance){
  const from=[aim.at(stance[0]),aim.into(stance[1]),aim.into(stance[2])]
  const before=t<0
  const mid=new V(...(before?D.down:D.through)).normalize()
- const end=new V(...(before?D.raised:D.end)).normalize()
- const u=before?clamp(1-t/D.top):clamp(t/(D.wrap||D.finish))
+ const end=new V(...(before?D.raised:D.stop?D.stop(s.turn):D.end)).normalize()
+ const u=before?clamp(1-t/D.top):clamp(t/D.finish)
  const a=d0.angleTo(mid),b=mid.angleTo(end)
- const arc=(a+b)*(before?1-u**1.13:1-(1-u)**(D.brake||5))
+ const arc=(a+b)*(before?1-u**1.13:1-(1-u)**5)
  const first=between3(d0,mid,clamp(arc/max(a,.001)))
  const d=arc<=a?first.clone():between3(mid,end,clamp((arc-a)/max(b,.001)))
  const n=n0.clone().applyQuaternion(new Q4().setFromUnitVectors(d0,first))
@@ -131,10 +131,6 @@ function driveSwing(D,sw,t,stance){
  if(before){
   hand.lerp(grip,.9*ease(u)+.1*u)
   hand.z+=.045*sin(PI*u)**2
- }else if(D.via){
-  // Out after the ball first, then up and over the shoulder: one curve.
-  const k=1-(1-u)**2,via=shift(D.via)
-  hand.multiplyScalar(k*k).addScaledVector(via,2*k*(1-k)).addScaledVector(grip,(1-k)**2)
  }else{
   hand.lerp(grip,1-ease(u))
   // Take the handle around the outside of the peak, then hold it still.

@@ -307,14 +307,17 @@
     m.elbowStep=max(m.elbowStep,elbow.distanceTo(prior.elbow))
    }
    if(!j)m.weight=line(b.hips.position)-planted
-   if(j===120){held={hand,tip};m.high=hand.y-crown.y}
+   if(j===120){held={hand,tip};const w=tip.clone().sub(hand);m.lean=Math.atan2(w.z,-w.y)/rad;m.ahead=Math.atan2(side*w.x,-w.y)/rad;m.front=line(hand)-line(crown);m.elbow=elbow.y-hand.y}
    if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
    prior={hip,chest,hand,tip,elbow}
   }
   m.gap=abs(inspect(0).gap)
   if(!Object.values(m).every(Number.isFinite)||s.shot!=='cover'||s.miss||m.gap>.005||m.plant>.01||m.weight<.05||
    m.hipTick>=m.chestTick||m.chestTick>=m.handTick||m.handTick>=m.tipTick||abs(m.tipTick)>4||m.tip>21||
-   m.jump>.05||m.elbowStep>.06||m.helmet<.16||m.joint>177||m.drift>.012||m.high<0)fail('cover drive',[side,angle,ball,m])
+   m.jump>.05||m.elbowStep>.06||m.helmet<.16||m.joint>177||m.drift>.012||
+   m.lean<0||m.lean>45||m.ahead<0||m.ahead>45||m.front<.1||m.elbow<0)fail('cover drive',[side,angle,ball,m])
+  // The squarer he drives, the further out the blade stops.
+  if(angle===62&&m.lean<=coverChecks.at(-5).lean+8)fail('cover finish',[side,m])
   coverChecks.push(m)
  }
  gaps.sort((a,b)=>a-b)
