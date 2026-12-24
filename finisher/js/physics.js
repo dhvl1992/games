@@ -206,6 +206,8 @@ function decide(fixture=null){
  const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(seam&&good?.76:1)*(type==='Anchor'?.93:1)*(charge?1.06:1)
  let elevation=[-6,1,31][mode]+between(-2.4,2.4)+offset*52
  if(mode===2&&jam)elevation-=14
+ // A cut is hit down, over the top of the ball. Only a chest-high one is sent up and over.
+ if(stroke==='cut')elevation=mode===1?min(elevation,-18):mode===2?lerp(8,elevation,smooth(1.0,1.3,impact.y)):elevation
  if(stroke==='paddle')elevation=min(3,elevation)
  if(stroke==='ramp')elevation=clamp(elevation+8,24,52)
  let desired=pos(angle,cos(elevation*rad),sin(elevation*rad));desired.z-=9
