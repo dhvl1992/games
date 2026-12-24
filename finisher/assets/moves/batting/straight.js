@@ -2,20 +2,22 @@
 // Straight drive only, from batting_shots.json. Canonical right-handed
 // coordinates in metres. The rig mirrors the final pose once.
 // Rows are setup, top, contact and held finish. Rotations are in degrees.
+// The held pose follows the later front-view reference. The head goes
+// beside the bat and the front foot opens before it takes the weight.
 const straightDrive={
  start:-.440,lift:-.415,top:-.186,plant:-.058,finish:.230,hold:.930,
  sweet:[.942,.320,.085],tipSpeed:19.2,
  pelvis:[[.035,.906,-.319],[.195,.850,-.321],[.371,.832,-.336],[.419,.865,-.270]],
- neck:[[.014,.262],[.224,.186],[.359,.118],[.216,.103]],
+ neck:[[.014,.262],[.224,.186],[.359,.118],[.163,.305]],
  hips:[2.369,9.916,31.296,45.081],chest:[9.693,-16.678,48,53.522],
- tilt:[5.527,14.181,-15.019,-13.714],
- front:[[.19,-.22,0,15],[.66,-.14,.03,40],[.76,-.13,0,50],[.76,-.13,0,50]],
+ tilt:[5.527,14.181,-15.019,-26],
+ front:[[.19,-.22,0,15],[.66,-.105,.03,57],[.76,-.085,0,86],[.76,-.085,0,86]],
  rear:[[-.19,-.22,0,-3],[-.19,-.22,0,-3],[-.19,-.22,.05,15],[-.17,-.22,.12,35]],
- lead:[[.4,-.5,.3],[.8,-.4,.5],[.8,.8,.3],[.45,1.3,-.28]],
+ lead:[[.4,-.5,.3],[.8,-.4,.5],[.8,.8,.3],[.70,1.6,-.25]],
  trail:[[-1,-.3,-.3],[-1,.2,0],[-.5,-1,.3],[.2,-1,.4]],
- topHand:[.082,1.227,.077],finishHand:[.920,1.510,.065],
+ topHand:[.082,1.227,.077],finishHand:[.89,1.355,-.045],
  raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.995,-.063],
- through:[.277,-.961,.02],end:[.59,-.801,.10]
+ through:[.277,-.961,.02],end:[.50,-.865,-.008]
 }
 function drivePhase(t){
  t=min(t,straightDrive.hold)
@@ -97,7 +99,7 @@ function driveSwing(sw,t,from){
  if(before)hand.z+=.045*sin(PI*u)**2
  else{
   // Take the handle around the outside of the peak, then hold it still.
-  hand.z+=.118*sin(PI*u)**2+.045*ease(u)
+  hand.z+=.060*sin(PI*u)**2+.045*ease(u)
   hand.x+=.036*sin(PI*u)**2
  }
  if(t<straightDrive.top){

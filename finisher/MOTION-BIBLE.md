@@ -48,9 +48,11 @@ Flat video has no depth, so a leg that points at the camera looks bent. From the
 
 ## Step 2 review — straight drive
 
-![Straight drive from the side and the bowler's end, before on the left and revised on the right](docs/straight-drive.webp)
+![Straight drive at 292 ms after contact, first version on the left and updated finish on the right](docs/straight-drive-finish.webp)
 
-Both columns use the same seeded ball and target angle. Each column is aligned to its own impact. The revised stroke meets the incoming ball earlier. In `?batlab` select **Reference strokes → Straight drive** with **Auto shot**. Review the front foot, leading elbow and space between the gloves and helmet in both views. The Action Lab recording is `lab/films/batter-straight.json`.
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/straight-drive.webp)
+
+Both columns use the same seeded ball and target angle. Each column is aligned to its own impact. Both use the same contact timing. Compare the front pad, the angle of the forearm and the position of the helmet relative to the handle. In `?batlab` select **Reference strokes → Straight drive** with **Auto shot**. Review the front foot, leading elbow and space between the gloves and helmet in both views. The Action Lab recording is `lab/films/batter-straight.json`.
 
 The supplied clip at 11.7–13.5 s and the hand-estimated poses in `batting_shots.json` guide this stroke. In `assets/moves/batting/straight.js` the leg solver fits those poses to our player. The back shoe pivots on its toe. The hips start opening ahead of the chest and the hands slow before impact. The bat travels through two intermediate directions so the high backlift can unwind without reversing the blade. The toe stays down in the held finish.
 
@@ -62,6 +64,10 @@ The supplied clip at 11.7–13.5 s and the hand-estimated poses in `batting_shot
 | +230 to +930 ms | High leading elbow, gloves in front, steady handle and blade |
 
 The contact solver targets 94.2 cm in front of the batter's origin on bounced deliveries, subject to pitch timing. The controlled drive caps tip speed at 19.2 m/s at impact. This can change the outgoing ball. The timings and speed are targets for this example. Other deliveries can produce a softer strike.
+
+The updated finish uses the supplied front-view still as a visual guide. The front foot opens during the stride. The torso leans to the off side and the leading elbow rises above the top glove as the bat comes through. The grip solver searches close to the previous elbow angle to keep this movement smooth.
+
+In the held example, the front ankle is 9 cm across from the knee and the leading elbow is at least 20 cm higher than the wrist. These are measurements of the game rig. The camera angle and partial view of the reference do not establish exact joint coordinates. The browser checks these relationships for both batting sides along with head position, forearm clearance, blade direction and elbow movement.
 
 The other eight strokes still use the earlier system below. The previous nine-stroke preview includes the superseded straight drive. The reference off and on drives still need back-foot work. A passing contact test alone does not establish that a shot looks natural.
 

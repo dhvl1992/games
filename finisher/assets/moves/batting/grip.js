@@ -19,7 +19,7 @@ function handOn(a,d,at,sg,out){
 const tryH={},bestH={},upA=new V(),axis=new V(),pa=new V(),pb=new V(),E1=new V(),aa=new V(),cq=new Q4(),loc=new V();
 // Find the elbow. want: where it would like to point.
 // low: he is only waiting, so the elbow hangs.
-function holdArm(f,s,at,d,want,prior,low,sweep,step,head){
+function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0){
  const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26;cq.copy(f.b.chest.quaternion).invert();
  const spine0=f.b.hips.position,spine1=f.b.chest.position;let best=1e9,ang=0;
  // Transport the bend direction itself. A saved angle flips its elbow
@@ -34,8 +34,12 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head){
    E1.copy(S).addScaledVector(axis,x).addScaledVector(pa,h*cos(th)).addScaledVector(pb,h*sin(th));aa.copy(S).addScaledVector(axis,len).sub(E1).normalize();out.h=h;
   }
   return out};
+ // The lead elbow folds after a straight drive. Sample the same number
+ // of candidates closer to the previous bend to avoid a sudden sideways hop.
+ const divisions=follow>0&&prior?60:15
+ const lift=smooth(.04,.175,follow)
  for(let k=0;k<30;k++){
-  const th=(k-15)*PI/15,o=solve(th,tryH);
+  const th=(k-15)*PI/divisions,o=solve(th,tryH);
   upA.copy(E1).sub(S).normalize();loc.copy(upA).applyQuaternion(cq);
   const back=max(0,-loc.z-.70),cross=max(0,-sg*loc.x-.72);
   // Turning the forearm: easy while the thumb is on the shoulder's side of it, impossible when it is half a turn away.
@@ -45,7 +49,11 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head){
   const near=clamp(g3.copy(head).sub(E1).dot(forearm)/max(.001,forearm.lengthSq()))
   const headGap=g3.copy(E1).addScaledVector(forearm,near).distanceTo(head)
   const alignment=cos(th)*pa.dot(want)+sin(th)*pb.dot(want)
-  const c=max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
+  // Prefer a steep forearm with the elbow above the top glove. These
+  // offsets are in metres and mirror across the pitch for a left-hander.
+  // Score the elbow candidates, leaving the handle and arm lengths fixed.
+  const shape=lift*(52*max(0,.21+o.W.y-E1.y)+12*abs(E1.z-o.W.z+.08)+6*abs(sg*(E1.x-o.W.x)+.12))
+  const c=shape+max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
   if(c<best){best=c;ang=th}
  }
  let angle=prior?clamp2(ang,-step,step):ang

@@ -181,6 +181,8 @@
   const front=f.b[side===1?'ftL':'ftR'],rear=f.b[side===1?'ftR':'ftL']
   const yaw=b=>new THREE.Euler().setFromQuaternion(b.quaternion,'YXZ').y/rad
   const m={plant:0,toe:0,hip:0,chest:0,hand:0,tip:0,split:0,joint:0,drift:0}
+  const lead=side===1?'L':'R'
+  Object.assign(m,{elbowRise:Infinity,shinSlope:Infinity,headSide:Infinity,armClearance:Infinity,elbowStep:0,bladeLean:0})
   let prior,anchor,support,held
   for(let j=-45;j<=223;j++){
    const t=j/240
@@ -206,14 +208,29 @@
     }
     if(!j){m.atHit=rates.tip;m.gripAtHit=rates.hand}
    }
+   // Judge the held front view from the actual bones. A correct grip
+   // alone also allows the forearm to lie horizontally across the face.
+   const elbow=f.b['fa'+lead].position,wrist=f.b['ha'+lead].position
+   const helmet=new V(0,.12,0).applyQuaternion(f.b.head.quaternion).add(f.b.head.position)
+   const near=new THREE.Line3(elbow,wrist).closestPointToPoint(helmet,true,new V())
+   if(j>=0)m.armClearance=min(m.armClearance,near.distanceTo(helmet))
+   if(j>0)m.elbowStep=max(m.elbowStep,elbow.distanceTo(prior.elbow))
+   if(j>=56){
+    m.elbowRise=min(m.elbowRise,elbow.y-wrist.y)
+    m.shinSlope=min(m.shinSlope,front.position.z-f.b['sh'+lead].position.z)
+    m.headSide=min(m.headSide,helmet.z-hand.z)
+    m.bladeLean=max(m.bladeLean,abs(hand.z-tip.z))
+   }
    if(j===56)held={hand,tip}
    if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
-   prior={hip,chest,hand,tip}
+   prior={hip,chest,hand,tip,elbow:elbow.clone()}
   }
   const hit=inspect(0)
   m.gap=abs(hit.gap)
   if(!Object.values(m).every(Number.isFinite)||s.shot!=='straight'||s.miss||m.gap>.005||
    m.plant>.01||m.toe>.01||m.drift>.01||m.split>35||m.joint>175||
+   m.elbowRise<.16||m.shinSlope<.075||m.headSide<.10||m.bladeLean>.045||
+   m.armClearance<.24||m.elbowStep>.035||
    m.hipTick>=m.chestTick||m.chestTick>=m.handTick||m.handTick>=m.tipTick||m.gripAtHit>=m.hand||
    abs(m.atHit-19.2)>.2||m.tip>19.5||abs(m.tipTick)>1)fail('straight drive',[side,m])
   straightChecks.push(m)
