@@ -15,6 +15,12 @@ Change how the players move, on your phone, while the game waits. Settings → *
 For every action: **Simple** (one smooth line, the body follows), **Advanced** (one part, three axes), undo, versions, use in game, account copy.
 Standing and running have no line: only Advanced.
 
+## Adding a shot
+
+- **From one of ours:** open the shot that is nearest, change it, **Save as new**, **Use in game**.
+- **From a video:** batter → **From a video**. Copy the question, send it to ChatGPT or Claude with five screenshots, paste the answer. The lab says which of our shots it looks like; you choose where the game uses it (`lab/video.js`).
+- A flat picture does not show depth. That part comes from the shot it is matched with. Check the result from two sides.
+
 ## How it works
 
 - `lab.html` is a page of its own. `js/moves-live.js` opens it over the game.

@@ -37,6 +37,11 @@ input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(
 #sliders{min-height:0;display:grid;align-content:start}#note{margin:0;font-size:14px;color:var(--soft);padding:8px 0}#ap{display:grid;gap:6px}#ap .row button{min-height:40px;padding:0 11px}#ap svg{display:block}#cmp #back{position:absolute;left:0;bottom:44px}#sliders label{white-space:nowrap}#sliders label::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:7px}#sliders input::-webkit-slider-thumb{background:var(--c)}#sliders input::-moz-range-thumb{background:var(--c)}input.flat::-webkit-slider-runnable-track{background:var(--line)}
 @media(min-width:900px){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 440px}header{grid-column:1/-1}#stage,#desk{grid-row:2}#desk{border-top:0;border-left:1px solid var(--line);align-content:start;overflow:auto}}
 @media(max-height:700px){#scale{height:58px}#sliders{min-height:0}.s{min-height:34px}}</style>
+<style>#video{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:16px;overflow:auto;-webkit-user-select:text;user-select:text}#video::backdrop{background:#0009}#video[open]{display:grid;gap:10px}#video h2{margin:0;font-size:19px;font-weight:600}#video ol{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14px}#video textarea{font:13px/1.4 ui-monospace,monospace;color:inherit;background:var(--key);border:1px solid var(--line);border-radius:8px;height:96px;padding:8px;resize:vertical;width:100%}#vnote{margin:0;font-size:14px;min-height:19px}#vnote.bad{color:var(--hotink)}#vpick{display:grid;gap:8px}#vpick label{font-size:14px}#vshot{width:100%}</style>
+<dialog id="video" aria-labelledby="vh"><h2 id="vh">Shot from a video</h2>
+<ol><li>Pause the video at 5 moments and take a screenshot of each: bat at the top, halfway down, hit, halfway up, finish.</li><li>Copy the question and send it to ChatGPT or Claude with the 5 pictures.</li><li>Paste the answer here.</li></ol>
+<button id="vask">Copy the question</button><textarea id="vtext" aria-label="The answer" placeholder="Paste the answer here" spellcheck="false" autocapitalize="off"></textarea><button id="vread" class="hot">Read the answer</button>
+<p id="vnote" role="status"></p><div id="vpick" hidden><label for="vshot">Use this shot when the game plays a</label><select id="vshot"></select><button id="vmake" class="hot">Make the shot</button></div><button id="vclose">Close</button></dialog>
 <section id="desk"><canvas id="scale" role="slider" tabindex="0" aria-label="Time in the shot"></canvas>
 <div class="row"><div class="row two"><button id="simple" aria-pressed="true">Simple</button><button id="adv" aria-pressed="false">Advanced</button></div><button id="play" class="hot grow">Play</button><button id="rates" aria-label="Speed">0.25×</button></div>
 <div id="sp"><div class="s"><label for="power">Power</label><input type="range" id="power" min="0" max="100" value="50"><output></output></div></div>
@@ -46,25 +51,26 @@ input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(
 <div class="row pull" id="saves" aria-label="Saved moves"></div>
 <p id="where" role="status"></p>
 </section>
-<script>const VER='1224-2'</script>
-<script src="vendor/three.min.js?v=1224-2"></script>
-<script src="lab/stage.js?v=1224-2"></script>
-<script src="assets/gear/loft.js?v=1224-2"></script>
-<script src="assets/gear/bat.js?v=1224-2"></script>
-<script src="assets/players/sculpt.js?v=1224-2"></script>
-<script src="assets/players/shapes.js?v=1224-2"></script>
-<script src="assets/players/kitbag.js?v=1224-2"></script>
-<script src="assets/players/kits.js?v=1224-2"></script>
-<script src="assets/players/clothes.js?v=1224-2"></script>
-<script src="assets/players/figure.js?v=1224-2"></script>
-<script src="assets/moves/base.js?v=1224-2"></script>
-<script src="assets/players/detail.js?v=1224-2"></script>
-<script src="assets/players/faces-data.js?v=1224-2"></script>
-<script src="assets/players/faces.js?v=1224-2"></script>
-<script src="assets/moves/batting/grip.js?v=1224-2"></script>
-<script src="lab/catalogue.js?v=1224-2"></script>
-<script src="lab/core.js?v=1224-2"></script>
-<script src="lab/hand.js?v=1224-2"></script>
-<script src="lab/store.js?v=1224-2"></script>
-<script src="lab/lab.js?v=1224-2"></script>
+<script>const VER='1224-3'</script>
+<script src="vendor/three.min.js?v=1224-3"></script>
+<script src="lab/stage.js?v=1224-3"></script>
+<script src="assets/gear/loft.js?v=1224-3"></script>
+<script src="assets/gear/bat.js?v=1224-3"></script>
+<script src="assets/players/sculpt.js?v=1224-3"></script>
+<script src="assets/players/shapes.js?v=1224-3"></script>
+<script src="assets/players/kitbag.js?v=1224-3"></script>
+<script src="assets/players/kits.js?v=1224-3"></script>
+<script src="assets/players/clothes.js?v=1224-3"></script>
+<script src="assets/players/figure.js?v=1224-3"></script>
+<script src="assets/moves/base.js?v=1224-3"></script>
+<script src="assets/players/detail.js?v=1224-3"></script>
+<script src="assets/players/faces-data.js?v=1224-3"></script>
+<script src="assets/players/faces.js?v=1224-3"></script>
+<script src="assets/moves/batting/grip.js?v=1224-3"></script>
+<script src="lab/catalogue.js?v=1224-3"></script>
+<script src="lab/core.js?v=1224-3"></script>
+<script src="lab/hand.js?v=1224-3"></script>
+<script src="lab/video.js?v=1224-3"></script>
+<script src="lab/store.js?v=1224-3"></script>
+<script src="lab/lab.js?v=1224-3"></script>
 </body></html>

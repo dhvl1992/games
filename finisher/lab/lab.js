@@ -156,7 +156,7 @@ const mine=()=>shelf.of(who,action),opened=()=>mine().find(m=>m.id===open1)
 const status=()=>{for(const b of document.querySelectorAll('[data-do=undo]'))b.disabled=!past.length;for(const b of document.querySelectorAll('[data-do=redo]'))b.disabled=!future.length
  const m=opened(),changed=!on;for(const b of document.querySelectorAll('[data-do=keep]')){b.disabled=on&&on!=='start'||on==='start'&&!m&&!bat;b.textContent=b.id==='keep'?(!m?'Save this move':changed?'Save changes':'Saved'):'Save'}
  $('use').hidden=!m;if(m){$('use').setAttribute('aria-pressed',m.live);$('use').textContent=m.live?'In the game':'Use in game'}
- $('saves').innerHTML=`<button data-id="start" aria-pressed="${!m}">${bat?'Start':'Game move'}</button>`+mine().map(s=>`<button data-id="${s.id}" aria-pressed="${s.id===open1}">${s.live?'● ':''}${s.name}</button>`).join('')+(m?'<button id="copyNew">Save as new</button><button id="drop">Delete</button>':'')+'<button id="copy">Copy code</button><button id="paste">Paste code</button>'
+ $('saves').innerHTML=`<button data-id="start" aria-pressed="${!m}">${bat?'Start':'Game move'}</button>`+mine().map(s=>`<button data-id="${s.id}" aria-pressed="${s.id===open1}">${s.live?'● ':''}${s.name}</button>`).join('')+(m?'<button id="copyNew">Save as new</button><button id="drop">Delete</button>':'')+(bat?'<button id="fromVideo">From a video</button>':'')+'<button id="copy">Copy code</button><button id="paste">Paste code</button>'
  $('where').textContent=mine().length?shelf.words():''}
 // ---------- simple: pulling the line ----------
 function pull(k,p){
@@ -289,18 +289,46 @@ $('saves').onclick=async e=>{const b=e.target.closest('button');if(!b)return
  if(b.id==='drop'){if(b.dataset.sure){shelf.drop(open1);open1=null;on='';past=[];state=fresh();on='start';reload()}else{b.dataset.sure=1;b.textContent='Delete it?'}}
  else if(b.id==='copyNew')keep(true)
  else if(b.id==='copy'){try{await navigator.clipboard.writeText(JSON.stringify({who,action,...state}));say('Copied. Paste it in the chat','note')}catch{say('This browser did not allow copying',true)}}
+ else if(b.id==='fromVideo')openVideo()
  else if(b.id==='paste'){let o=null;try{o=JSON.parse(prompt('Paste the code of a move here')||'null')}catch{o=0}if(o===null)return;if(!good(o)){say('That code does not fit this action',true);return}remember();open1=null;state=tidy(o);on='';reload();if(mode==='simple')play(0)}
  else if(b.dataset.id){remember();const id=b.dataset.id;open1=id==='start'?null:id;state=id==='start'?fresh():tidy(mine().find(s=>s.id===id).data);on=id;reload();if(mode==='simple')play(0)}}
 shelf.note=()=>{if(state)status()}
 
+// ---------- a shot from a video (video.js) ----------
+let read5=null
+const vnote=(t,bad)=>{$('vnote').textContent=t;$('vnote').className=bad?'bad':''}
+function openVideo(){read5=null;$('vtext').value='';$('vpick').hidden=true;vnote('');$('video').showModal()}
+$('vclose').onclick=()=>$('video').close()
+$('vask').onclick=async()=>{try{await navigator.clipboard.writeText(askVideo);vnote('Copied. Paste it in ChatGPT or Claude, with your five pictures')}catch{$('vtext').value=askVideo;$('vtext').select();vnote('Copy this text by hand, then clear the box',true)}}
+$('vread').onclick=async()=>{
+ try{read5=readAnswer($('vtext').value)}catch(e){vnote(e.message,true);$('vpick').hidden=true;return}
+ vnote('Comparing it with your 18 shots…')
+ const keys=Object.keys(actions.batter.list);try{await Promise.all(keys.map(k=>getFilm('batter-'+k)))}catch{vnote('No internet just now. Try again',true);return}
+ const list=keys.map(k=>[unlike(read5,k,fiveOf(films['batter-'+k])),k]).sort((a,b)=>a[0]-b[0]),label=k=>actions.batter.list[k][0]
+ $('vshot').innerHTML=list.map(([,k],i)=>`<option value="${k}">${label(k)}${i?'':'  (best match)'}</option>`).join('');$('vpick').hidden=false
+ vnote(list[0][0]>.45?'This is not close to any of our shots. Check the points, or choose where it should be used':`It looks most like: ${label(list[0][1])}. Next: ${label(list[1][1])}, ${label(list[2][1])}`,list[0][0]>.45)
+}
+$('vmake').onclick=async()=>{
+ const key=$('vshot').value,r=read5;$('video').close();await openAction('batter',key);await makeFrom(r)
+}
+// The five places become the line. The bat must meet our ball, so the line is drawn onto it.
+async function makeFrom(r){
+ open1=null;state=fresh();use(make(state));const P=inSpace(r,fiveOf(FILM)),S=PLAN.pts[2].clone(),off=S.clone().sub(P[2]);[0,.5,1,.5,0].forEach((w,i)=>P[i].addScaledVector(off,w))
+ const L=clone(state.line);L.A=P[0].toArray();L.E=P[4].toArray();L.m1=bendOf(P[0],S,P[1],origin.c1).toArray();L.m2=bendOf(S,P[4],P[3],origin.c2).toArray()
+ past=[];future=[];remember();on='';setMode('simple');const full=tryLine(L);status()
+ if(full)say(off.length()>.4?'Made, but the points at the hit were far from the ball. Check it from two sides':'Made from your video. Check it from two sides, then save','note')
+ play(0);return {full,off:off.length()}
+}
+
 // ---------- choosing who and what ----------
 $('who').innerHTML=Object.entries(actions).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')
 const films={};let asked=0
+async function getFilm(name){if(films[name])return;const r=await fetch('lab/films/'+name+'.json?v='+(typeof VER==='string'?VER:''));if(!r.ok)throw Error('film');films[name]=await r.json()}
 async function openAction(w,a){
  if(!actions[w]?.list[a]){w='batter';a='cover'}
  const n=++asked,name=w+'-'+a;$('who').value=w;const groups={};for(const [k,[label,g]] of Object.entries(actions[w].list))(groups[g]??=[]).push(`<option value="${k}">${label}${shelf.of(w,k).some(m=>m.live)?' ●':''}</option>`)
  $('what').innerHTML=Object.entries(groups).map(([g,o])=>`<optgroup label="${g}">${o.join('')}</optgroup>`).join('');$('what').value=a
- if(!films[name])try{const r=await fetch('lab/films/'+name+'.json?v='+(typeof VER==='string'?VER:''));if(!r.ok)throw 0;films[name]=await r.json()}catch{if(n===asked)say('This action could not be loaded. Check the internet',true);return}
+ try{await getFilm(name)}catch{if(n===asked)say('This action could not be loaded. Check the internet',true);return}
  if(n!==asked)return
  const same=who===w;openFilm(w,films[name],figureOf(w));action=a;state=fresh();past=[];future=[];grab=null;sel=bat?'face':tool?'chest':'chest';look6=moments.map(m=>m[1]);findKnots();sets.bat.visible=w==='batter';sets.bowl.visible=w==='bowler';sets.field.visible=w==='fielder'||w==='keeper'
  floorM.material.color.set(colour('--floor'));if(!same){[az,el]=w==='batter'?[.42,.14]:[.55,.14];zoom=1;showLooks()}
@@ -321,5 +349,5 @@ new ResizeObserver(fit).observe(stage);matchMedia('(prefers-color-scheme:dark)')
 new MutationObserver(paintRoom).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
 fit();paintRoom()
 {const [w,...a]=location.hash.slice(1).split('-');openAction(w||'batter',a.join('-')||'cover').then(()=>{$('load').remove();requestAnimationFrame(tick);shelf.sync()})}
-window.lab={openAction,shelf,get who(){return who},get action(){return action},get state(){return state},get film(){return film},get t(){return t},get plan(){return PLAN},knots:()=>knots.map(([k])=>[k,...toScreen(knotAt(k))]),hold:()=>gizmo(),path:()=>film.map(f=>toScreen(new V(...f.mid))),dot:k=>toScreen(dots[k]()),seek,jerk,missBy:()=>missBy(film,state.line),offLine:()=>offLine(PLAN,film),view:(a,b)=>{az=a;el=b;dirty=true}}
+window.lab={films,getFilm,makeFrom,openAction,shelf,get who(){return who},get action(){return action},get state(){return state},get film(){return film},get t(){return t},get plan(){return PLAN},knots:()=>knots.map(([k])=>[k,...toScreen(knotAt(k))]),hold:()=>gizmo(),path:()=>film.map(f=>toScreen(new V(...f.mid))),dot:k=>toScreen(dots[k]()),seek,jerk,missBy:()=>missBy(film,state.line),offLine:()=>offLine(PLAN,film),view:(a,b)=>{az=a;el=b;dirty=true}}
 }
