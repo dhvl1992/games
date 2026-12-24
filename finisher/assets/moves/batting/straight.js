@@ -132,7 +132,7 @@ function driveSwing(D,sw,t,stance){
  const n=n0.clone().applyQuaternion(new Q4().setFromUnitVectors(d0,first))
  n.applyQuaternion(new Q4().setFromUnitVectors(first,d))
  const shift=v=>{const q=new V(...v);q.x+=ball.x-D.sweet[0];q.z+=grip.z-.124;return q}
- const hand=shift(before?D.topHand:D.finishHand)
+ const hand=shift(before?D.topHand:D.rest?D.rest(s.turn):D.finishHand)
  if(before){
   hand.lerp(grip,.9*ease(u)+.1*u)
   hand.z+=.045*sin(PI*u)**2

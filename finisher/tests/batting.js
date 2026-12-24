@@ -166,8 +166,8 @@
    if(low){legs.sweepSpeed=max(legs.sweepSpeed,speed);legs.sweepHip=min(legs.sweepHip,hip);continue}
    legs.hipSpeed=max(legs.hipSpeed,speed);legs.hipLow=min(legs.hipLow,hip)
    if(walking)continue
-   // Only the front knee of a straight drive bends deeply after impact.
-   span(s.shot==='straight'&&j>0?'driveFinish':'any',F)
+   // Only the front knee of a straight or an on drive bends deeply after impact.
+   span((s.shot==='straight'||s.shot==='on')&&j>0?'driveFinish':'any',F)
    span('any',B)
    if(j===-90&&!s.charge){span('stance',F);span('stance',B)}
    if(j===0&&frontFoot.includes(s.shot)){span('driveFront',F);span('driveBack',B)}
@@ -308,7 +308,7 @@
     m.elbowStep=max(m.elbowStep,elbow.distanceTo(prior.elbow))
    }
    if(!j){m.weight=line(b.hips.position)-planted;m.headLine=s.strike.ball.z-crown.z}
-   if(j===120){held={hand,tip};const w=tip.clone().sub(hand);m.lean=Math.atan2(w.z,-w.y)/rad;m.ahead=Math.atan2(side*w.x,-w.y)/rad;m.front=line(hand)-line(crown);m.elbow=elbow.y-hand.y}
+   if(j===120){held={hand,tip};const w=tip.clone().sub(hand);m.lean=Math.atan2(w.z,-w.y)/rad;m.ahead=Math.atan2(side*w.x,-w.y)/rad;m.front=line(hand)-line(crown);m.elbow=elbow.y-hand.y;const h=b['ha'+lead].position;m.forearm=Math.atan2(h.z-elbow.z,elbow.y-h.y)/rad}
    if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
    prior={hip,chest,hand,tip,elbow}
   }
@@ -319,6 +319,8 @@
    (off?m.lean<0||m.lean>45:m.lean<-35||m.lean>8)||m.ahead<0||m.ahead>45||m.front<.1||m.elbow<0)fail(stroke+' drive',[side,angle,ball,m])
   m.stroke=stroke;m.angle=angle
   // The squarer he drives, the further out the blade stops.
+  // Its elbow, gloves and blade finish in one line, seen by the bowler.
+  if(!off&&(abs(m.forearm)>22||abs(m.lean)>10))fail('on drive line',[side,angle,ball,m.forearm,m.lean])
   // On the on drive the head stays over the ball, not the leg side of it.
   if(!off&&abs(m.headLine)>.16)fail('on drive head',[side,angle,ball,m.headLine])
   if(angle===62&&m.lean<=coverChecks.at(-5).lean+8)fail('cover finish',[side,m])

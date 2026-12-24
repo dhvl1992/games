@@ -225,6 +225,6 @@ Photographs guide this stroke: stance, top, contact, just after contact and four
 
 [Watch the two versions in slow motion from the side and the bowler’s end](docs/on-drive.webp)
 
-Photographs guide this stroke: stance, stride, downswing, contact and finish. Only the positions were taken. The point of the stroke is alignment: the front foot, the head and the bat are in line with the ball, so the bat comes straight past the front pad and never round it. `assets/moves/batting/on.js` turns the drive 4–22° to leg. He lands on the heel, keeps his hands low behind the back hip, and stops the bat in front of him, 5–28° round to leg depending on where he hits it.
+Photographs guide this stroke: stance, stride, downswing, contact and finish. Only the positions were taken. The point of the stroke is alignment: the front foot, the head and the bat are in line with the ball, so the bat comes straight past the front pad and never round it. `assets/moves/batting/on.js` turns the drive 4–22° to leg. He lands on the heel, keeps his hands low behind the back hip, and stops the bat in front of him. Seen by the bowler the front elbow, the gloves and the blade finish in one upright line. The front knee ends at 50° and the back knee at 24°, close to the straight drive.
 
 `tests/batting.js` plays six balls for each hand with the same checks as the cover drive. The helmet must also stay within 16 cm of the line of the ball.
