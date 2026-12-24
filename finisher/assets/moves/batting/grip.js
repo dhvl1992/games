@@ -55,18 +55,42 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head){
   const arm=g2.copy(bestH.W).sub(E1)
   const u=clamp(g3.copy(head).sub(E1).dot(arm)/max(.001,arm.lengthSq()))
   const gap=g3.copy(E1).addScaledVector(arm,u).distanceTo(head)
-  angle=lerp(angle,ang,1-smooth(.19,.245,gap))
+  angle=lerp(angle,clamp2(ang,-step*1.35,step*1.35),1-smooth(.19,.245,gap))
  }
  solve(angle,bestH)
  return {W:bestH.W.clone(),pole:pa.clone().multiplyScalar(cos(angle)).addScaledVector(pb,sin(angle))}
 }
-// Close the glove round the handle.
-function closeHand(f,s,at,d){
- const sg=s==='L'?1:-1,hb=f.b['ha'+s],a=g4.copy(hb.position).sub(f.b['fa'+s].position).normalize().clone(),o=handOn(a,d,at,sg,{});
+// Keep a separate moving frame on each forearm. Carry the last palm
+// along the arm before measuring pronation. A shaft pointing straight
+// down the forearm has no reliable twist, so keep the previous roll there.
+function closeHand(f,s,at,d,prior,hold,dt){
+ const sg=s==='L'?1:-1,hb=f.b['ha'+s],upper=f.b['ua'+s],elbow=f.b['fa'+s]
+ const a=hb.position.clone().sub(elbow.position).normalize()
+ const o=handOn(a,d,at,sg,{}),last=prior?.['palm'+s]
+ const X=o.X,Y=o.Y,Z=o.Z
+ let roll=0
+ if(last){
+  const turn=new Q4().setFromUnitVectors(last.a,a)
+  const z=last.z.clone().applyQuaternion(turn)
+  const target=Z.clone().addScaledVector(a,-a.dot(Z)).normalize()
+  const angle=abs(a.dot(d))>.99999?0:Math.atan2(a.dot(z.clone().cross(target)),z.dot(target))
+  // Limit the angular speed and the full range, including a reversal.
+  const step=dt*12
+  roll=clamp2(last.roll+clamp2(angle,-step,step),last.hi-2.56,last.lo+2.56)
+  z.applyAxisAngle(a,roll-last.roll)
+  const bend=clamp2(Math.asin(clamp2(a.dot(d),-1,1)),-.68,1.30)
+  const flex=clamp2(bend-clamp2(bend,-.15,SLANT),last.flex-step,last.flex+step)
+  o.flex=flex
+  Z.copy(z)
+  X.copy(a).applyAxisAngle(z,-sg*flex)
+  Y.crossVectors(Z,X).multiplyScalar(sg)
+  o.W.copy(at).addScaledVector(X,-PALM).addScaledVector(Z,-DEEP)
+ }
+ hold['palm'+s]={a,flex:o.flex||0,z:Z.clone(),roll,lo:min(last?.lo??0,roll),hi:max(last?.hi??0,roll)}
  // Closing the glove changes the wrist target. Re-project the elbow
  // onto the two-link solution, retaining its pole and the grip orientation.
- const upper=f.b['ua'+s],elbow=f.b['fa'+s],shoulder=upper.position.clone()
+ const shoulder=upper.position.clone()
  const pole=elbow.position.clone().sub(shoulder)
  f.limb(upper,elbow,hb,shoulder,o.W,.29,.26,pole,new V(sg,0,0),1,.185)
- hb.quaternion.setFromRotationMatrix(tm.makeBasis(o.X.multiplyScalar(sg),o.Y,o.Z));hb.position.copy(o.W);return o.kink;
+ hb.quaternion.setFromRotationMatrix(tm.makeBasis(o.X.multiplyScalar(sg),o.Y,o.Z));hb.position.copy(o.W)
 }

@@ -83,6 +83,7 @@ function planSwing(S,C,strike,go,speed){
 }
 // Where hands and bat are at time t, when the shoulders are at C.  from: how he stood before [hand, bat, face]
 function swingAt(sw,t,C,from){
+ if(sw.reference)return referenceAt(sw,t,C,from)
  if(shotBook[sw.key].knee||sw.key==='pull'||sw.key==='hook')return crossBatAt(sw,t,C,from)
  const {T,axis}=sw;let A,B;
  if(t<0){const R=sw.rods.rows,i=clamp(floor((t+T)/T*(R.length-1)),0,R.length-2),k=clamp((t-R[i][0])/(R[i+1][0]-R[i][0]));A=lerp(R[i][1],R[i+1][1],k);B=lerp(R[i][2],R[i+1][2],k)}
