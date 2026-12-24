@@ -10,7 +10,7 @@
  const refs={late:'Late cut',cut:'Square cut',cover:'Cover drive',straight:'Straight drive',on:'On drive',pull:'Pull',loft:'Big shot'},all=[...batLab.fixtures,...batLab.references]
  for(const key in shotBook){
   const gentle=['sweep','paddle','late','cut','punch','flick','cover','straight','on'].includes(key),i=refs[key]?all.findIndex(x=>x[0]===refs[key]):fixture[key]
-  const s=refs[key]?batLab.load(i,1,{shot:key}):key==='block'?batLab.load(6,1,{shot:key,mode:0,angle:4,ball:{L:5.2,x:0}}):key==='defend'?batLab.load(8,1,{shot:key,mode:0,angle:4,ball:{L:3.1,x:.02}}):batLab.load(i,1,{shot:key,mode:shotBook[key].hold?0:gentle?1:2}),f=hitter.fig,F=[]
+  const s=refs[key]&&key!=='cut'?batLab.load(i,1,{shot:key}):key==='cut'?batLab.load(all.findIndex(x=>x[0]===refs.cut),1,{shot:key,mode:1}):key==='block'?batLab.load(6,1,{shot:key,mode:0,angle:4,ball:{L:5.2,x:0}}):key==='defend'?batLab.load(8,1,{shot:key,mode:0,angle:4,ball:{L:3.1,x:.02}}):batLab.load(i,1,{shot:key,mode:shotBook[key].hold?0:gentle?1:2}),f=hitter.fig,F=[]
   if(s.shot!==key||s.miss)throw Error('no '+key)
   for(let j=-45;j<=45;j++){poseBatter(s.contact+j/60*(j<0?s.scale:1),0);const o=take(f,f.baseP,hitter);o.g=r(f.bat.position.toArray(),5);o.q=r(f.bat.quaternion.toArray(),6);F.push(o)}
   out['batter-'+key]={tool:'bat',key:45,ball:r(s.strike.ball.toArray()),hold:!!shotBook[key].hold,frames:F}

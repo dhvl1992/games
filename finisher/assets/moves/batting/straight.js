@@ -25,7 +25,7 @@ const straightDrive={
 // out as if he drives straight, about the back foot, and then turned by
 // strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -50,8 +50,8 @@ function drivePhase(D,t){
 function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
- const across=grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
- const forward=ball[0]-(D.near?backReach(ball[1]):D.sweet[0])
+ const across=D.room?clamp(grip[2]-.124-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
+ const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift
@@ -70,7 +70,8 @@ function driveBody(D,P,t,strike,step){
  // The knee is already bent on landing. Load the front leg during
  // the downswing, then let the remaining movement settle into the hold.
  // To a ball that climbs he stands taller.
- const tall=D.tall?smooth(.50,.72,ball[1]):0,bent=i=>tall?mixA(D.knees[i],D.tall[i-2],tall):D.knees[i]
+ const tall=D.tall?smooth(.50,.72,ball[1]):0,down=D.low?1-smooth(.35,.85,ball[1]):0
+ const bent=i=>tall?mixA(D.knees[i],D.tall[i-2],tall):down?mixA(D.knees[i],D.low[i-2],down):D.knees[i]
  const load=smooth(D.dead?D.lift:D.plant,D.dead?-.04:0,t)
  const follow=smooth(0,D.finish,t)
  if(t<(D.dead?D.lift:D.plant))P.knees=mixA(D.knees[0],D.knees[1],shift)
@@ -128,9 +129,21 @@ function driveBody(D,P,t,strike,step){
  for(const k of ['LK','RK'])P[k]=line.out(P[k])
  for(const k of ['hipR','LA','RA'])P[k][1]-=a
 }
+// From the stance to the top: one lift of the hands, the blade and the face.
+function liftBat(D,t,from,hand,d,n){
+ const lift=smooth(D.start,D.top,t)
+ hand.lerp(new V(...from[0]),1-lift)
+ const idle=new V(...from[1]).normalize(),face=new V(...from[2])
+ const turn=new Q4().setFromUnitVectors(d,idle),start=n.clone().applyQuaternion(turn)
+ const roll=Math.atan2(idle.dot(start.clone().cross(face)),start.dot(face))
+ turn.slerp(new Q4(),lift)
+ d.applyQuaternion(turn)
+ n.applyQuaternion(turn).applyAxisAngle(d,roll*(1-lift))
+}
 // Follow the estimated arcs by angular distance. Each segment transports
 // the face from impact so the blade never flips during the high backlift.
 function driveSwing(D,sw,t,stance){
+ if(D.track)return trackSwing(D,sw,t,stance)
  const s=sw.strike
  if(abs(t)<=.006)return strikeAt(s,t)
  const aim=driveAxes(s.turn),vec=v=>new V(...aim.into(v.toArray())),spot=v=>new V(...aim.at(v.toArray()))
@@ -146,7 +159,7 @@ function driveSwing(D,sw,t,stance){
  const d=arc<=a?first.clone():between3(mid,end,clamp((arc-a)/max(b,.001)))
  const n=n0.clone().applyQuaternion(new Q4().setFromUnitVectors(d0,first))
  n.applyQuaternion(new Q4().setFromUnitVectors(first,d))
- const shift=v=>{const q=new V(...v);q.x+=ball.x-(D.near?backReach(ball.y):D.sweet[0]);q.z+=grip.z-.124;return q}
+ const shift=v=>{const q=new V(...v);q.x+=ball.x-(D.toes?backReach(ball.y):D.sweet[0]);q.z+=grip.z-.124;return q}
  const hand=!before&&D.dead?grip.clone().add(new V(...D.dead)):shift(before?D.topHand:D.rest?D.rest(s.turn):D.finishHand)
  if(before){
   hand.lerp(grip,D.dead?ease(clamp(u*(D.early||1))):.9*ease(u)+.1*u)
@@ -161,16 +174,7 @@ function driveSwing(D,sw,t,stance){
    hand.x+=.036*sin(PI*u)**2
   }
  }
- if(t<D.top){
-  const lift=smooth(D.start,D.top,t)
-  hand.lerp(new V(...from[0]),1-lift)
-  const idle=new V(...from[1]).normalize(),face=new V(...from[2])
-  const turn=new Q4().setFromUnitVectors(d,idle),start=n.clone().applyQuaternion(turn)
-  const roll=Math.atan2(idle.dot(start.clone().cross(face)),start.dot(face))
-  turn.slerp(new Q4(),lift)
-  d.applyQuaternion(turn)
-  n.applyQuaternion(turn).applyAxisAngle(d,roll*(1-lift))
- }
+ if(t<D.top)liftBat(D,t,from,hand,d,n)
  if(abs(t)<.036){
   const q=strikeAt(s,t),w=1-smooth(.006,before?.036:.018,abs(t))
   hand.lerp(spot(q.hand),w);d.lerp(vec(q.d),w).normalize();n.lerp(vec(q.n),w).normalize()

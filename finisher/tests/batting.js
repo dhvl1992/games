@@ -150,7 +150,7 @@
     wrists.turn>36||wrists.grip>.001||wrists.arm>.021||wrists.seek>.1)fail('wrist motion',wrists)
  // Legs: knees by rule, hips on top of them, no spring. Degrees and centimetres.
  // The sweep goes down on one knee. A man coming down the pitch is walking until just before the ball.
- const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],driveFinish:[180,0],defendFront:[180,0],defendBack:[180,0],hipLow:Infinity,hipSpeed:0,defendHip:0,defendLow:Infinity,sweepSpeed:0,sweepHip:Infinity,poses:0}
+ const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],driveFinish:[180,0],defendFront:[180,0],cutFront:[180,0],defendBack:[180,0],hipLow:Infinity,hipSpeed:0,defendHip:0,defendLow:Infinity,sweepSpeed:0,sweepHip:Infinity,poses:0}
  const span=(k,v)=>{legs[k][0]=min(legs[k][0],v);legs[k][1]=max(legs[k][1],v)}
  const frontFoot=['straight','cover','on','loft','inside']
  const legCases=[...fixtures.keys(),...batLab.references.map((_,i)=>fixtures.length+i)].map(i=>[i,{}])
@@ -169,6 +169,8 @@
    // Only the front knee of a straight or an on drive bends deeply after impact.
    // Playing the forward defence both knees bend more: he gets down to the ball.
    if(s.shot==='defend'&&j>-70){span('defendFront',F);span('defendBack',B);continue}
+   // The cut ends with the weight on a bent front knee.
+   if(s.shot==='cut'&&j>-60){span('cutFront',F);span('any',B);continue}
    span((s.shot==='straight'||s.shot==='on')&&j>0?'driveFinish':'any',F)
    span('any',B)
    if(j===-90&&!s.charge){span('stance',F);span('stance',B)}
@@ -176,7 +178,7 @@
   }
  }
  const inside=(k,lo,hi)=>legs[k][0]>=lo&&legs[k][1]<=hi
- if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||!inside('driveFinish',33,65)||!inside('defendFront',15,62)||!inside('defendBack',15,48)||
+ if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||!inside('driveFinish',33,65)||!inside('cutFront',10,50)||!inside('defendFront',15,62)||!inside('defendBack',15,48)||
     legs.hipLow<78||legs.hipSpeed>6||legs.defendHip>11||legs.defendLow<66||legs.sweepSpeed>13||legs.sweepHip<46)fail('legs',legs)
  // The straight drive has a 186 ms downswing. Sample the rendered toe
  // throughout it, since checking only the strike can miss an earlier spike.
@@ -407,6 +409,31 @@
    m.face<24||m.face>62||m.elbow<-.34||m.helmet<.16||m.joint>177||m.give>.19||m.elbowStep>.09||m.far>4)fail('back-foot defence',[side,ball,m])
   if(k<0)backward.push(m)
  }
+ // The square cut: back foot back, room for the arms, the ball met late with the
+ // bat pointing back and out, one whip through point, the finish over the front shoulder.
+ const cuts=[]
+ for(let k=-6;k<60;k++){
+  const side=k%2?1:-1,ball=k<0?{L:[6.6,5.6,7.4,8.2,6.6,4.9][k+6],x:[.38,.30,.45,.34,.20,.40][k+6]}:{L:4.6+(k*7%40)/10,x:.08+(k*11%17)/36}
+  const s=load(k%3?6:4,side,{angle:k<0?[80,72,95,65,60,85][k+6]:50+k*17%52,mode:1+abs(k%2),shot:'cut',ball,seed:max(0,k)}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
+  if(s.miss||s.edge||s.impact.y>1.5)continue
+  const m={high:s.impact.y,wide:s.strike.ball.z,tip:0,late:0,elbowStep:0,helmet:Infinity,joint:0,drift:0,slow:Infinity};let q=null,held=null
+  for(let j=-60;j<=200;j++){
+   poseBatter(s.contact+j/240*(j<0?s.scale:1),0)
+   const elbow=b['fa'+lead].position.clone(),hand=f.bat.position.clone(),tip=new V(0,-.85,0).applyQuaternion(f.bat.quaternion).add(hand)
+   const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position)
+   if(q){const v=tip.distanceTo(q.tip)*240;m.tip=max(m.tip,v);if(v===m.tip)m.tipTick=j;if(j>-6&&j<=12)m.slow=min(m.slow,v);m.elbowStep=max(m.elbowStep,elbow.distanceTo(q.elbow))}
+   q={tip,elbow}
+   if(j>-50)m.helmet=min(m.helmet,new THREE.Line3(hand,tip).closestPointToPoint(crown,true,new V()).distanceTo(crown))
+   for(const n of ['L','R'])for(const [x,y,z] of [['ua','fa','ha'],['th','sh','ft']]){const v=key=>b[key+n].position;m.joint=max(m.joint,v(x).clone().sub(v(y)).angleTo(v(z).clone().sub(v(y)))/rad)}
+   if(!j){m.behind=side*(hand.x-tip.x);m.out=tip.z-hand.z;m.stride=side*(b['ft'+lead].position.x-b['ft'+rear].position.x);m.eyes=s.strike.ball.x-side*b.hips.position.x;m.arm=b['ha'+lead].position.distanceTo(f.shoulder[lead])}
+   if(j===120){held={hand,tip};m.over=hand.z-tip.z;m.up=tip.y-hand.y}
+   if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
+  }
+  m.gap=abs(inspect(0).gap)
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='cut'||m.gap>.005||m.stride<.55||m.eyes>.02||m.out<.08||m.over<.15||m.up<.15||m.arm<.25||
+   m.tip>34||m.tipTick<-14||m.tipTick>14||s.batSpeed>9&&m.slow<6||m.helmet<.12||m.joint>177||m.elbowStep>.08||m.drift>.012)fail('square cut',[side,ball,m])
+  if(k<0)cuts.push(m)
+ }
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,cuts,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

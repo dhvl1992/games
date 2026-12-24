@@ -248,3 +248,13 @@ Photographs guide this stroke: stance, stride, the bat coming down, and contact 
 The joints were read from nine photographs (stance, back foot going, top, just before and contact, from the side and the bowler’s end) and turned into metres with the length of the leg. Checked that way the bat measured 86 cm, against 85 cm in the game. `assets/moves/batting/back-defence.js` holds the numbers. The back foot goes first and the front foot follows. He stays tall, meets the ball late under his eyes with the front shoulder up and the back one down, and holds the bat dead with the face about 33° down.
 
 To a ball that climbs he goes up on his toes and takes it higher on the blade. Above 1.35 m he ducks: nobody blocks a ball at his head. `tests/batting.js` plays six set balls and sixty varied ones. For any new stroke, mark the joints on the photographs first: it shows what the eye misses, such as the lift of the front shoulder here.
+
+## Step 2 review — square cut
+
+![Side views before, at and after contact](docs/cut-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/cut.webp)
+
+The joints were read from photographs of a square cut at both ends. `assets/moves/batting/square-cut.js` holds them. He goes back and across, makes room so that the arms reach out, and meets the ball late, about 10 cm behind the hips, with the bat pointing back and out. The blade then whips round through point in about 70 ms and finishes over the front shoulder with the weight on a bent front knee.
+
+A cut does not swing in one plane like a drive, so the bat follows timed rows instead (`track`, played by `flow`, which does not slow down at each row). The pull, hook and late cut can use the same thing. `tests/batting.js` plays six set balls and sixty varied ones.

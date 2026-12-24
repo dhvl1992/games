@@ -183,7 +183,7 @@ function solveBatter(t,dt){
   knees=mixA(knees,o.knees,k);low=o.low||0;if(low)P.hip=o.hip;
   P.fly=true;
   // A ball only placed: the bat stays low where the shot went. The full swing is for the big ones.
-  const rest=B.low&&!big&&rel>0?[B.low,ease(clamp((rel-.03)/.24)),P.hip]:null;
+  const rest=B.low&&!drives[reference]&&!big&&rel>0?[B.low,ease(clamp((rel-.03)/.24)),P.hip]:null;
   bat={sw,at,rest,from:[hand,dir,face]};
   // His eyes stay on the ball, and still on the spot for a moment after he has hit it.
   const eye=(q,k)=>{P.head=mixA(P.head,q,k)};
@@ -195,7 +195,7 @@ function solveBatter(t,dt){
   if(drives[reference]){
    const focus=smooth(-.32,-.10,rel)
    P.neck=mixA(P.neck,[.016,.01,-.018],focus)
-   eye([drives[reference].lookDown||.51,1.25-.5*s.strike.turn,0],focus)
+   eye(drives[reference].look?[...drives[reference].look,0]:[drives[reference].lookDown||.51,1.25-.5*s.strike.turn,0],focus)
   }
   const gone=(s.miss||s.edge)?-.5:PI/2-m*s.a*rad;
   eye([(s.shot==='loft'||s.shot==='hook')&&!s.miss?-.24:drives[reference]?.dead&&!s.miss?.46:.05,clamp(gone,-.8,2.6),0],ease(clamp((rel-.13)/.34)));
@@ -293,7 +293,7 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   if(clearance<.002)hand.y+=.002-clearance
   for(const s of [top,low]){
    const grip=hand.clone().addScaledVector(d,s===top?0:.125)
-   const follow=drive&&s===top?max(0,rel+(drive.high||0)):0
+   const follow=drive&&!drive.track&&s===top?max(0,rel+(drive.high||0)):0
    const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,drive?.dead&&rel>.02?0:step,crown,follow,drive?.aside)
    hold[s]=r.pole
    P[s+'H']=r.W.toArray()
