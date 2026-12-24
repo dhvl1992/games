@@ -23,6 +23,13 @@ if(new URLSearchParams(location.search).has('batlab')){
   ['Inside edge',1,125,4,.05,-1,'',-18,1],
   ['Paddle',0,85,3.5,-.20,1,'',-98,1]
  ]
+ // Reference reel in clip order. Use the normal shot picker even here.
+ // [label, delivery, target angle, commitment]
+ const references=[
+  ['Late cut',6,114,1],['Square cut',4,72,2],['Cover drive',8,42,1],
+  ['Off drive',8,21,1],['Straight drive',8,1,1],['On drive',9,-30,1],
+  ['Big shot',9,-13,2],['Pull',13,-75,2],['Leg glance',9,-72,1]
+ ]
  const seeded=(n,fn)=>{
   const random=Math.random
   Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
@@ -30,6 +37,12 @@ if(new URLSearchParams(location.search).has('batlab')){
  }
  seeded(212,()=>{lastKits=[];drawMatch();surfaceType=1;weather=0;dayTime=0;wind={x:0,z:0};dressPitch();dressBatters()})
  const load=(i=0,side=1,options={})=>seeded(2026+(options.seed||0),()=>{
+  const clip=references[i-fixtures.length]
+  if(clip){
+   i=clip[1]
+   options={angle:clip[2],mode:clip[3],...options}
+   if(clip[0]==='Pull')options.ball={L:6.6,x:-.09,...options.ball}
+  }
   const [,b,speed,L,x,swing,kind,angle,attack,charge=false,miss=false]=fixtures[i]
   active=b;phase='replay';score=158;target=200;balls=16;outs=2;history=[]
   striker={...striker,bat:side,skill:.91,power:.95,nerve:.75,type:'Technician'}
@@ -61,14 +74,18 @@ if(new URLSearchParams(location.search).has('batlab')){
   for(let i=0;i<points.count;i++)floorY=min(floorY,b.localToWorld(out.fromBufferAttribute(points,i)).y)
   return {v,local,grip,toe,sweet,normal,floorY,gap:sqrt(distance)-radius,near:b.localToWorld(near)}
  }
- window.batLab={load,inspect,fixtures}
+ window.batLab={load,inspect,fixtures,references}
  const box=document.createElement('aside')
  box.id='batlab'
  box.innerHTML='<section><select id="case"></select><button id="hand">Right</button><select id="stroke"><option value="">Auto shot</option></select><select id="steps"><option value="">Footwork</option><option value="in">Stand</option><option value="out">Charge</option></select><button id="go">Play</button><select id="rate"><option>0.1</option><option selected>0.25</option><option>0.5</option><option>1</option></select><button id="back">−1</button><button id="forward">+1</button><button id="zero">Hit</button><button id="angle">Side</button><button id="bones">Guides</button><input type="range" id="seek" min="-144" max="144" value="0"></section><pre></pre>'
  document.body.append(box)
  document.body.classList.remove('selecting')
  document.body.classList.add('inspecting')
+ const group=document.createElement('optgroup')
+ group.label='Reference strokes'
+ references.forEach(([label],i)=>group.append(new Option(label,i+fixtures.length)))
  fixtures.forEach(([name],i)=>$('case').add(new Option(name,i)))
+ $('case').append(group)
  for(const [key,stroke] of Object.entries(shotBook))$('stroke').add(new Option(stroke.name,key))
  let side=1,angle=0,guides=false,tick=0,playing=false,last=0
  const names=['Side','Bowler','Behind','Above','Orbit'],canvas=document.createElement('canvas')
@@ -76,10 +93,11 @@ if(new URLSearchParams(location.search).has('batlab')){
  let orbit=2.28
  function paint(){
   const t=tick*fine,s=shot,a=inspect(t),p=hitter.position
-  const center=new V(p.x,.94,p.z-.28),theta=[1.58,PI,0,0,orbit][angle]*side
+  const shift=clamp(s.strike.ball.z*.48,-.1,.69)
+  const center=new V(p.x+side*shift,1.06,p.z-.25),theta=[1.58,PI,0,0,orbit][angle]*side
   const loc=new V(4*sin(theta),0,4*cos(theta))
   if(angle===3)loc.set(0,4,.001)
-  setCamera(...loc.add(center).toArray(),0,.5,min(1.45,W/H*1.64))
+  setCamera(...loc.add(center).toArray(),0,.5,min(1.36,W/H*1.42))
   camera.lookAt(center);camera.updateMatrixWorld()
   for(const player of players)player.fig.root.visible=player===hitter
   aimSpot.visible=landMark.visible=false;showBall(a.v,null,s.incoming+t);shine(p.x,p.z,6);gl.render(scene,camera)

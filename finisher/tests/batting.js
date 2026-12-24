@@ -106,6 +106,47 @@
  }
  if(maxArm>.021||minShin<.11||maxTurn>1)fail('joints',{maxArm,minShin,maxTurn})
  if(maxSeek>.005||minToe<-.005||maxSlide>.01||minPre<-.005)fail('motion',{maxSeek,minToe,maxSlide,minPre})
+ // Measure the rendered glove relative to its moving forearm. Comparing
+ // endpoints alone cannot distinguish a full spin from a stationary hand.
+ const wrists={poses:0,span:0,step:0,turn:0,grip:0,arm:0,seek:0}
+ const referenceNames=['late','cut','cover','off','straight','on','loft','pull','flick']
+ const reviews=batLab.references.map((_,i)=>[fixtures.length+i,null,referenceNames[i]])
+ for(const [key,i] of Object.entries(cases))reviews.push([i,key,null])
+ for(const [i,key,expected] of reviews)for(const side of [-1,1]){
+  const s=load(i,side,key?{shot:key}:{}),f=hitter.fig,prior={}
+  let hold
+  for(let j=-66;j<=72;j++){
+   const t=j/120
+   poseBatter(s.contact+t*(t<0?s.scale:1),0)
+   if(j===0&&expected&&s.swing.reference!==expected)fail('reference',[i,expected,s.swing.reference])
+   if(j===27)hold=[f.b.haL.quaternion.clone(),f.b.haR.quaternion.clone()]
+   for(const k of ['L','R']){
+    const palm=f.b['ha'+k],q=palm.quaternion.clone(),old=prior[k]
+    const arm=palm.position.clone().sub(f.b['fa'+k].position)
+    wrists.arm=max(wrists.arm,abs(arm.length()-.26))
+    arm.normalize()
+    const z=new V(0,0,1).applyQuaternion(q)
+    z.addScaledVector(arm,-arm.dot(z)).normalize()
+    const pivot=new V(k==='L'?.052:-.052,0,.020).applyQuaternion(q).add(palm.position)
+    const grip=new V(0,(side===1)===(k==='L')?0:-.125,0).applyQuaternion(f.bat.quaternion).add(f.bat.position)
+    wrists.grip=max(wrists.grip,pivot.distanceTo(grip))
+    const curr=prior[k]={arm,q,z,sum:0,lo:0,hi:0}
+    if(!old)continue
+    const u=old.z.applyQuaternion(new Q4().setFromUnitVectors(old.arm,arm))
+    const roll=Math.atan2(arm.dot(u.clone().cross(z)),u.dot(z))/rad
+    curr.sum=old.sum+roll
+    curr.lo=min(old.lo,curr.sum);curr.hi=max(old.hi,curr.sum)
+    wrists.span=max(wrists.span,curr.hi-curr.lo)
+    wrists.step=max(wrists.step,abs(roll))
+    wrists.turn=max(wrists.turn,old.q.angleTo(q)/rad)
+   }
+   wrists.poses++
+  }
+  inspect(.225)
+  wrists.seek=max(wrists.seek,...hold.map((q,n)=>q.angleTo(f.b[n?'haR':'haL'].quaternion)/rad))
+ }
+ if(!Object.values(wrists).every(Number.isFinite)||wrists.span>180||wrists.step>15||
+    wrists.turn>36||wrists.grip>.001||wrists.arm>.021||wrists.seek>.1)fail('wrist motion',wrists)
  gaps.sort((a,b)=>a-b)
- return {counts,arms,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

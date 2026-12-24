@@ -11,14 +11,14 @@ function poseBatter(t,dt){
   f.armClock=null
   return solveBatter(t,dt)
  }
- const hz=60,index=floor(rel*hz+1e-6)
- // A replay can seek to the frame just before impact. Save just the two
- // elbow directions and correction vector, rather than re-solving all 36 poses.
+ const hz=120,index=floor(rel*hz+1e-6)
+ // A replay can seek to the frame just before impact. Cache elbow poles, grip
+ // frames and blade correction so reverse seeks also reproduce wrist roll.
  const samples=s.armTicks??=new Map()
  let state=f.armClock
  // Rebuild from the same trigger on a seek. A short warm-up selected different elbows.
  if(!state||state.shot!==s||state.phase!==phase||index<state.tick){
-  state=f.armClock={shot:s,phase,tick:-37}
+  state=f.armClock={shot:s,phase,tick:-round(.6*hz)-1}
   f.lastArm=null;f.hold=null;f.batFix=null
   const saved=samples.get(index-1)
   if(saved){
@@ -70,7 +70,11 @@ function solveBatter(t,dt){
   // Legs and feet come from real batting (motion.js), the swing from physics (swing.js), worked out once for this ball.
   const B=shotBook[s.shot],I=s.strike.ball;
   const key=s.shot,S3=swings[key],aim=s.strike.ball;
-  const rows=shotMotion[S3.feet||key],big=s.intent.power===2,short=B.hold?.05:big?0:B.short||0,at=rel>0&&short?short*(1-Math.exp(-rel/short)):rel,k=ease(clamp((rel+.58)/.24)),mv=(a,b)=>mixA(a,b,k);
+  const rows=shotMotion[S3.feet||key],big=s.intent.power===2
+  const reference=referenceStroke(key,s.intent)
+  const short=reference?0:B.hold?.05:big?0:B.short||0
+  const at=rel>0&&short?short*(1-Math.exp(-rel/short)):rel
+  const k=ease(clamp((rel+.58)/.24)),mv=(a,b)=>mixA(a,b,k)
   // First his feet go to the ball, and the body with them.
   // Move across early enough to reach a wide cut with both gloves. A low
   // loft needs the rear knee behind the blade, even when the toe is digging it out.
@@ -113,6 +117,15 @@ function solveBatter(t,dt){
      P.LA=mixA(P.LA,planted.slice(15,17),lock);P.RA=mixA(P.RA,planted.slice(17,19),lock)
     }
    }
+   if(reference)referenceFeet(P,reference,s.strike.grip,rel)
+   if(reference==='cover'||reference==='straight'||reference==='off'){
+    // Stay over the front knee through the high elbow and hold the line.
+    const w=smooth(.005,.17,rel)*(1-smooth(.28,.59,rel))
+    P.hipR[0]+=w*.11
+    P.spine[0]+=w*.10
+    P.spine[2]-=w*.14
+    P.hip[0]+=.075*w
+   }
    if(clear){
     const safe=clear*smooth(-.42,-.15,rel)
     P.RK=mixA(P.RK,[-.94,-.35,.65],safe)
@@ -146,7 +159,7 @@ function solveBatter(t,dt){
    // Keep a small elbow bend on high hooks, where the bottom wrist
    // has to reach above the shoulder as well as across the body.
    const highHook=key==='hook'&&I.y>1.5
-   const armLimit=highHook?.535:.554
+   const armLimit=(highHook||reference) ? .535 : .554
    const speed=clamp(s.batSpeed||18,6,31);let plan;
    for(let i=0;i<6;i++){// both hands must reach the handle at the ball: what is missing comes from the hips
     mids(move);const need=new V();
@@ -154,7 +167,7 @@ function solveBatter(t,dt){
     if(need.length()<.004||i===5)break;move[0]=clamp(move[0]+need.x*1.1,-.45,.48);move[1]=clamp(move[1]+need.y*1.1,-.35,highHook?.21:.16);move[2]=clamp(move[2]+need.z*1.1,-.56,.59)
    }
    plan=planSwing(S3,mids(move).clone(),s.strike,go,speed);
-   sw=s.swing=Object.assign(plan,{key,m,move});
+   sw=s.swing=Object.assign(plan,{key,m,move,reference});
   }
   const o=bodyAt(rel,at,sw);for(const j of ['hip','hipR','spine','LF','RF','LA','RA','LK','RK'])P[j]=mv(P[j]||o[j],o[j]);
   P.fly=true;
@@ -213,6 +226,11 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
  // The lead arm opens to leg, the trailing elbow stays below the grip.
  // Blend out of the waiting pose before starting the downswing.
  const sweep=bat&&shotBook[bat.sw.key].knee?smooth(-.48,-.22,rel):0
+ if(bat?.sw.reference){
+  const raised=smooth(-.27,-.06,rel)*(1-smooth(.14,.39,rel))
+  wantT.lerp(new V(...byChest([.22,.33,.93])),raised).normalize()
+  wantL.lerp(new V(...byChest([.07,-.93,-.48])),raised).normalize()
+ }
  if(sweep){
   wantT.lerp(new V(...byChest([.19,-.47,.85])),sweep).normalize()
   wantL.lerp(new V(...byChest([.08,-.93,-.58])),sweep).normalize()
@@ -230,13 +248,22 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   for(let i=0;i<4;i++){
    for(const depth of [0,.125]){
     const away=hand.clone().addScaledVector(d,depth).sub(crown)
-    const gap=away.length()
-    if(gap<.32){
+    const gap=away.length(),space=bat?.sw.reference ? .365 : .32
+    if(gap<space){
      away.x=m*max(.16,m*away.x)
-     hand.addScaledVector(away.normalize(),(.32-gap)*constrained)
+     hand.addScaledVector(away.normalize(),(space-gap)*constrained)
     }
    }
-   for(const s of ['L','R']){const S=f.shoulder[s],g=hand.clone().addScaledVector(d,s===top?0:.125),e=g.distanceTo(S);if(e>.575)hand.addScaledVector(S.clone().sub(g).normalize(),(e-.575)*reach);else if(e<.25)hand.addScaledVector(g.sub(S).normalize(),(.25-e)*constrained)}
+   for(const s of [top,low]){const S=f.shoulder[s],g=hand.clone().addScaledVector(d,s===top?0:.125),e=g.distanceTo(S);if(e>.575)hand.addScaledVector(S.clone().sub(g).normalize(),(e-.575)*reach);else if(e<.25)hand.addScaledVector(g.sub(S).normalize(),(.25-e)*constrained)}
+  }
+  // A helmet correction can put the opposite hand outside its reach.
+  // Finish with both reach limits, in batting order on either side.
+  if(bat&&reach){
+   for(let i=0;i<3;i++)for(const s of [top,low]){
+    const delta=hand.clone().addScaledVector(d,s===top?0:.125).sub(f.shoulder[s])
+    const length=delta.length()
+    if(length>.563)hand.addScaledVector(delta,(.563/length-1)*reach)
+   }
   }
   const normal=fc.clone().addScaledVector(d,-fc.dot(d)).normalize()
   const clearance=bladeFloor(hand,d,normal)
@@ -256,7 +283,7 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   for(let i=0;i<4;i++){
    const old=d.clone();
    // Wrists: the handle never lines up with the forearm, and never folds back over it.
-   for(const s of ['L','R']){u.copy(f.b['ha'+s].position).sub(f.b['fa'+s].position).normalize();
+   for(const s of [top,low]){u.copy(f.b['ha'+s].position).sub(f.b['fa'+s].position).normalize();
     const a=u.angleTo(d),lo=.55,hi=2.2;if(a<lo||a>hi){const side=d.clone().addScaledVector(u,-d.dot(u));if(side.lengthSq()<1e-4)side.set(0,1,0).addScaledVector(u,-u.y);side.normalize();const b=a<lo?lo:hi;d.lerp(u.clone().multiplyScalar(cos(b)).addScaledVector(side,sin(b)),.6*free).normalize()}}
    // The blade goes round the head and the trunk, never through them.
    head.set(0,.12,0).applyQuaternion(f.b.head.quaternion).add(f.b.head.position);
@@ -279,7 +306,8 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   const fix=f.batFix||(f.batFix=new V());if(jump)fix.copy(d).sub(plain);else fix.lerp(u.copy(d).sub(plain),1-Math.exp(-soften*21));fix.multiplyScalar(free);
   d.copy(plain).add(fix).normalize();place2();
  }
- f.swingBat(hand.x,hand.y,hand.z,d,fc);closeHand(f,top,hand,d);closeHand(f,low,hand.clone().addScaledVector(d,.125),d);
+ f.swingBat(hand.x,hand.y,hand.z,d,fc);closeHand(f,top,hand,d,prior,hold,soften)
+ closeHand(f,low,hand.clone().addScaledVector(d,.125),d,prior,hold,soften)
 }
 function batInHand(p,dir,left=false){
  if(p.goT>0&&p.goT<.4){const w=p.goT/.4,q=new V(0,-1,0).applyQuaternion(p.fig.bat.quaternion);dir=q.lerp(new V(...dir).normalize(),clamp(w*.6)).normalize().toArray()}

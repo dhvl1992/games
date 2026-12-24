@@ -30,7 +30,33 @@ Source: the doc "Cricket motion bible for Finisher". One character per step, the
 
 Just outside the doc: the back knee bends 47 degrees as he lands (doc 20-40), the slinger lets go at 1.94 m, two actions have 19 degrees between hips and shoulders.
 
-## Step 2 revision — the moment of contact
+## Step 2 revision — nine batting strokes
+
+![Nine Finisher strokes synchronised at impact](docs/reference-strokes.webp)
+
+Open `?batlab` and scroll to **Reference strokes** in the delivery list. Keep **Auto shot** selected. Use **Play** at 0.25×, then inspect impact and the held finish from the side, the bowler's end and Orbit. Toggle **Right** for the mirrored review. Each example passes a delivery, direction and commitment to the normal shot picker.
+
+The reference is the supplied 30 fps clip *Recreating the Instincts of Real Batting in eCricket!*. The timings below locate the strokes in the edit. The poses in `reference.js` are hand-authored estimates. The camera cuts between strokes, the net obscures the off drive and several views hide one wrist. Depth, joint rotation and playback speed cannot be recovered exactly. Only game renders appear in this preview.
+
+| Clip time | Stroke | What to check |
+|---|---|---|
+| 1.3–3.2 s | Late cut | Step across, lead with the raised elbow, guide the open blade down and out |
+| 3.8–5.6 s | Square cut | Make room, extend square and finish high across the body. A placed cut stays low |
+| 6.5–8.2 s | Cover drive | Plant outside off, stay over the knee and extend before lifting |
+| 9.0–11.0 s | Off drive | Straighter extension for a cover drive aimed under 30 degrees |
+| 11.7–13.5 s | Straight drive | Show the face down the pitch and hold the line |
+| 14.3–16.3 s | On drive | Open the chest, raise the back heel and finish across the shoulder |
+| 17.0–18.8 s | Big shot | Use the lofted drive, accelerate into a rising arc and fold late |
+| 19.5–21.2 s | Pull | Pivot around the front leg, travel flat and settle across the body |
+| 22.0–23.5 s | Leg glance | Use the flick, guide to leg and check the follow-through |
+
+The hips still lead the chest. Separate arm and blade timing curves come from the two-rod solution. The strike solver controls the central 16 ms, including the velocity at the ball. The new poses guide the grip and blade before and after that interval. The roll limit follows each forearm independently, so a large bat swing can occur without spinning the glove. The grip positions are 125 mm apart. The rig has rigid gloves and cannot articulate individual fingers.
+
+The wrist test measures the rendered glove relative to the forearm at 120 Hz, accumulates signed rotation across each swing and checks both grip centres. It also compares the held pose after a reverse seek. A full turn would pass a test of the start and end orientations alone.
+
+On this revision the browser checked 7,506 poses across the nine examples and 18 stroke profiles, on both batting sides. The largest measured roll span was 165.8° and the largest single roll step was 7.86° at 120 Hz. Maximum forearm length error measured 4.44 mm or less. All 1,800 forced impact variations passed. These are regression checks on the game rig. Phone review remains open.
+
+## Earlier Step 2 revision — the moment of contact
 
 ![Quarter-speed slog sweep, side and bowler views](docs/sweep-motion.webp)
 
