@@ -26,7 +26,7 @@ button:disabled{opacity:.38}:focus-visible{outline:3px solid var(--hot);outline-
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft)}</style>
 <main id="stage"><canvas id="view"></canvas><canvas id="over"></canvas>
 <div id="views"></div>
-<div id="say"><span id="hint">Getting the players ready</span></div><div id="cmp"><button id="draw" aria-pressed="false">Draw line</button><div class="row two" id="kinds" hidden><button id="kmove">Move</button><button id="kturn">Turn</button></div><button id="back" hidden>Reset part</button><span class="grow"></span><button id="ghost" aria-pressed="false">Ghost</button><button id="was">Hold for game move</button></div><div id="load">Loading the players</div></main>
+<div id="say"><span id="hint">Getting the players ready</span></div><div id="cmp"><div class="row two" id="points"><button id="pless" aria-label="One point less">−</button><span id="pnum" role="status">5 points</span><button id="pmore" aria-label="One point more">+</button></div><button id="draw" aria-pressed="false">Draw line</button><div class="row two" id="kinds" hidden><button id="kmove">Move</button><button id="kturn">Turn</button></div><button id="back" hidden>Reset part</button><span class="grow"></span><button id="ghost" aria-pressed="false">Ghost</button><button id="was">Hold for game move</button></div><div id="load">Loading the players</div></main>
 
 <style>header{grid-row:1}#stage{grid-row:2}#desk{grid-row:3;padding:0 16px max(10px,env(safe-area-inset-bottom));display:grid;gap:8px;border-top:1px solid var(--line)}#scale{width:calc(100% + 32px);margin-inline:-16px;height:66px;display:block;touch-action:none}
 #rates{min-width:62px}#prev,#next{padding:0 11px}.s{display:grid;grid-template-columns:104px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px;min-height:38px}output{text-align:right;font-variant-numeric:tabular-nums}
@@ -34,38 +34,38 @@ input[type=range]{width:100%;height:38px;margin:0;background:none;-webkit-appear
 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ink) 2px,var(--line) 2px calc(50% - 1px),var(--ink) calc(50% - 1px) calc(50% + 1px),var(--line) calc(50% + 1px) calc(100% - 2px),var(--ink) calc(100% - 2px))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border-radius:50%;background:var(--hot);border:3px solid var(--key);box-shadow:0 1px 3px #0005}
 input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--hot);border:3px solid var(--key)}
-#sliders{min-height:0;display:grid;align-content:start}#note{margin:0;font-size:14px;color:var(--soft);padding:8px 0}#ap{display:grid;gap:6px}#ap .row button{min-height:40px;padding:0 11px}#ap svg{display:block}#cmp #back{position:absolute;left:0;bottom:44px}#sliders label{white-space:nowrap}#sliders label::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:7px}#sliders input::-webkit-slider-thumb{background:var(--c)}#sliders input::-moz-range-thumb{background:var(--c)}input.flat::-webkit-slider-runnable-track{background:var(--line)}
+#sliders{min-height:0;display:grid;align-content:start}#note{margin:0;font-size:14px;color:var(--soft);padding:8px 0}#ap{display:grid;gap:6px}#ap .row button{min-height:40px;padding:0 11px}#ap svg{display:block}#cmp #points{position:absolute;left:0;bottom:50px;pointer-events:auto}#points span{font-size:13px;background:var(--key);border-block:1px solid var(--line);height:40px;line-height:38px;width:68px;text-align:center}#cmp #points button{width:44px;min-height:40px;padding:0;font-size:20px;background:var(--key)}#cmp #back{position:absolute;left:0;bottom:44px}#sliders label{white-space:nowrap}#sliders label::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:7px}#sliders input::-webkit-slider-thumb{background:var(--c)}#sliders input::-moz-range-thumb{background:var(--c)}input.flat::-webkit-slider-runnable-track{background:var(--line)}
 @media(min-width:900px){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 440px}header{grid-column:1/-1}#stage,#desk{grid-row:2}#desk{border-top:0;border-left:1px solid var(--line);align-content:start;overflow:auto}}
 @media(max-height:700px){#scale{height:58px}#sliders{min-height:0}.s{min-height:34px}}</style>
 <section id="desk"><canvas id="scale" role="slider" tabindex="0" aria-label="Time in the shot"></canvas>
 <div class="row"><div class="row two"><button id="simple" aria-pressed="true">Simple</button><button id="adv" aria-pressed="false">Advanced</button></div><button id="play" class="hot grow">Play</button><button id="rates" aria-label="Speed">0.25×</button></div>
-<div id="sp"><div class="s"><label for="power">Power</label><input type="range" id="power" min="0" max="100" value="50"><output></output></div></div>
+<div id="sp"><div class="s"><label for="power">Power</label><input type="range" id="power" min="0" max="100" value="50"><output></output></div><div class="s"><label for="follow">Follow-through</label><input type="range" class="flat" id="follow" min="0" max="100" value="100"><output id="followo">full</output></div></div>
 <div id="ap" hidden><div class="row pull" id="chips"></div><div id="sliders"></div>
 <div class="row"><div class="row two"><button id="all" aria-pressed="true">Whole move</button><button id="one" aria-pressed="false">Moment</button></div><span class="grow"></span><button data-do="undo" aria-label="Undo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3 2.5 6.5 6 10M3 6.5h7.5a4 4 0 0 1 0 8H7"/></svg></button><button data-do="redo" aria-label="Redo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 3.5 3.5L12 10m3-3.5H7.5a4 4 0 0 0 0 8H11"/></svg></button><button data-do="keep">Save</button></div></div>
 <div class="row" id="acts"><button data-do="undo">Undo</button><button data-do="redo">Redo</button><button id="keep" data-do="keep" class="grow">Save this move</button><button id="use" aria-pressed="false" hidden>Use in game</button></div>
 <div class="row pull" id="saves" aria-label="Saved moves"></div>
 <p id="where" role="status"></p>
 </section>
-<script>const VER='1224-4'</script>
-<script src="vendor/three.min.js?v=1224-4"></script>
-<script src="lab/stage.js?v=1224-4"></script>
-<script src="assets/gear/loft.js?v=1224-4"></script>
-<script src="assets/gear/bat.js?v=1224-4"></script>
-<script src="assets/players/sculpt.js?v=1224-4"></script>
-<script src="assets/players/shapes.js?v=1224-4"></script>
-<script src="assets/players/kitbag.js?v=1224-4"></script>
-<script src="assets/players/kits.js?v=1224-4"></script>
-<script src="assets/players/clothes.js?v=1224-4"></script>
-<script src="assets/players/figure.js?v=1224-4"></script>
-<script src="assets/moves/base.js?v=1224-4"></script>
-<script src="assets/players/detail.js?v=1224-4"></script>
-<script src="assets/players/faces-data.js?v=1224-4"></script>
-<script src="assets/players/faces.js?v=1224-4"></script>
-<script src="assets/moves/batting/grip.js?v=1224-4"></script>
-<script src="lab/catalogue.js?v=1224-4"></script>
-<script src="lab/core.js?v=1224-4"></script>
-<script src="lab/hand.js?v=1224-4"></script>
-<script src="lab/video.js?v=1224-4"></script>
-<script src="lab/store.js?v=1224-4"></script>
-<script src="lab/lab.js?v=1224-4"></script>
+<script>const VER='1224-5'</script>
+<script src="vendor/three.min.js?v=1224-5"></script>
+<script src="lab/stage.js?v=1224-5"></script>
+<script src="assets/gear/loft.js?v=1224-5"></script>
+<script src="assets/gear/bat.js?v=1224-5"></script>
+<script src="assets/players/sculpt.js?v=1224-5"></script>
+<script src="assets/players/shapes.js?v=1224-5"></script>
+<script src="assets/players/kitbag.js?v=1224-5"></script>
+<script src="assets/players/kits.js?v=1224-5"></script>
+<script src="assets/players/clothes.js?v=1224-5"></script>
+<script src="assets/players/figure.js?v=1224-5"></script>
+<script src="assets/moves/base.js?v=1224-5"></script>
+<script src="assets/players/detail.js?v=1224-5"></script>
+<script src="assets/players/faces-data.js?v=1224-5"></script>
+<script src="assets/players/faces.js?v=1224-5"></script>
+<script src="assets/moves/batting/grip.js?v=1224-5"></script>
+<script src="lab/catalogue.js?v=1224-5"></script>
+<script src="lab/core.js?v=1224-5"></script>
+<script src="lab/hand.js?v=1224-5"></script>
+<script src="lab/video.js?v=1224-5"></script>
+<script src="lab/store.js?v=1224-5"></script>
+<script src="lab/lab.js?v=1224-5"></script>
 </body></html>

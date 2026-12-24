@@ -54,8 +54,17 @@ function sticks(f,c){
 // ---------- the line of the bat ----------
 const track=()=>film.map(f=>new V(...f.mid))
 let knots=[]
-const findKnots=()=>knots=still?[]:[['A',moments[1][0]==='Back-lift'?'Start':'Start',TOP],['m1','',round(lerp(TOP,HIT,.55))],['ball',bat?'Ball':moments.find(m=>m[1]===HIT)[0],HIT],['m2','',round(lerp(HIT,END,.4))],['E','Finish',END]]
-const knotAt=k=>k==='ball'?vec(state.line.ball):PLAN.pts[knots.findIndex(x=>x[0]===k)].clone()
+// p0, p1 ... before the ball, q0, q1 ... after it. A shot that stops early has nothing after the ball to pull.
+const early=()=>bat&&(state.line.follow??1)<.995
+function findKnots(){
+ if(still)return knots=[];const L=state.line,n=L.pre.length,m=L.post.length
+ knots=[['A','Start',TOP],...L.pre.map((_,i)=>['p'+i,'',round(lerp(TOP,HIT,(i+1)/(n+1)))]),['ball',bat?early()&&L.follow<.03?'Ball · stop':'Ball':moments.find(m=>m[1]===HIT)[0],HIT],...(early()?[]:[...L.post.map((_,i)=>['q'+i,'',round(lerp(HIT,END,(i+1)/(m+1)))]),['E','Finish',END]])]
+ if(!knots.some(k=>k[0]===point))point=''
+ $('pnum').textContent=n+m*!early()+(early()?2:3)+' points';$('pless').disabled=n+(early()?0:m)<1;$('pmore').disabled=n+(early()?0:m)>=9
+}
+let point=''
+const knotIndex=k=>k==='A'?0:k==='E'?PLAN.pts.length-1:k[0]==='p'?1+ +k.slice(1):PLAN.pts.ib+1+ +k.slice(1)
+const knotAt=k=>k==='ball'?vec(state.line.ball):PLAN.pts[knotIndex(k)].clone()
 let kind='turn',drawing=false,stroke=null,grab=null,shown=null
 function drawTrail(){
  if(still)return
@@ -68,7 +77,7 @@ function drawTrail(){
  for(const f of [round(lerp(TOP,HIT,.5)),round(lerp(HIT,END,.3))]){if(f<1||f>N-2)continue;const u=[p[f+1][0]-p[f-1][0],p[f+1][1]-p[f-1][1]],l=hypot(...u);if(l<5)continue;u[0]/=l;u[1]/=l;pen.fillStyle=g;pen.beginPath();pen.moveTo(p[f][0]+u[0]*12,p[f][1]+u[1]*12);pen.lineTo(p[f][0]-u[0]*5-u[1]*9,p[f][1]-u[1]*5+u[0]*9);pen.lineTo(p[f][0]-u[0]*5+u[1]*9,p[f][1]-u[1]*5-u[0]*9);pen.fill()}
  if(drawing)return
  pen.font='600 13px system-ui,sans-serif';pen.textAlign='center'
- for(const [k,name] of knots){const [x,y]=toScreen(knotAt(k)),big=!!name,r=big?12:8,held=grab?.knot===k;pen.beginPath();if(k==='ball'&&lock)pen.rect(x-9,y-9,18,18);else pen.arc(x,y,r+(held?3:0),0,tau);pen.fillStyle=k==='ball'?'#b3232a':big?g:colour('--key');pen.fill();pen.lineWidth=3;pen.strokeStyle=big?colour('--key'):g;pen.stroke()
+ for(const [k,name] of knots){const [x,y]=toScreen(knotAt(k)),big=!!name,r=big?12:8,held=grab?.knot===k||point===k;pen.beginPath();if(k==='ball'&&lock)pen.rect(x-9,y-9,18,18);else pen.arc(x,y,r+(held?3:0),0,tau);pen.fillStyle=k==='ball'?'#b3232a':big?g:colour('--key');pen.fill();pen.lineWidth=3;pen.strokeStyle=big?colour('--key'):g;pen.stroke()
   if(big){const w=pen.measureText(name).width+14,s=(k==='A'?-1:1)*(r+8+w/2),tx=x+s-w/2<4||x+s+w/2>cw-4?x-s:x+s,ty=y-11;pen.fillStyle=colour('--ink');pen.beginPath();pen.roundRect(tx-w/2,ty,w,22,6);pen.fill();pen.fillStyle=colour('--bg');pen.fillText(name,tx,ty+15.5)}}
 }
 // ---------- the parts of the body ----------
@@ -134,14 +143,14 @@ function placeBall(){
  }else{ball.visible=t<HIT;ball.position.copy(out(H('R')))}
 }
 function say(text,warn=false){$('hint').textContent=text;$('say').className=warn===true?'warn':'';clearTimeout(say.t);if(warn)say.t=setTimeout(rest,3200)}
-const rest=()=>say(drawing?bat?'Draw the bat path, high behind him to the finish':'Draw the path of the hand, from start to finish':mode==='simple'?(lock?'Pull Start or Finish. The body follows':`Pull Start, ${knots[2]?.[1]} or Finish. The body follows`):playing?'Pause, then choose one part':parts[sel].name+': pull a coloured '+(kind==='move'?'arrow':'ring')+' or a slider')
+const rest=()=>say(drawing?bat?'Draw the bat path, high behind him to the finish':'Draw the path of the hand, from start to finish':mode==='simple'?(lock?'Pull Start or Finish. The body follows':early()?'The bat stops early. Pull Start or Ball':`Pull Start, ${knots.find(k=>k[0]==='ball')?.[1]} or Finish. The body follows`):playing?'Pause, then choose one part':parts[sel].name+': pull a coloured '+(kind==='move'?'arrow':'ring')+' or a slider')
 
 // ---------- working it out again ----------
 const why0=f=>{const o={};for(const x of f)for(const k in x.over)o[k]=max(o[k]||0,x.over[k]);return o},most=o=>max(0,...Object.values(o)),name1=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]?.[0]
 const offLine=(R,f)=>{let m=0;for(let i=TOP;i<=END;i++)m=max(m,R.S[i].distanceTo(vec(f[i].mid)));return m}
 const FAR=.09
 function make(s){const R=plan(s.line),K=curves(s.tune),f=buildShot(R,K);return {R,K,f}}
-function use(m){PLAN=m.R;CUR=m.K;film=m.f;speed1=speeds(film);dirty=true}
+function use(m){PLAN=m.R;CUR=m.K;film=m.f;findKnots();speed1=speeds(film);dirty=true}
 const remember=()=>{past.push(clone(state));if(past.length>80)past.shift();future=[]}
 // A new line is taken only as far as his body can follow it.
 function tryLine(L){
@@ -151,7 +160,7 @@ function tryLine(L){
  for(let k=0;k<4;k++){const m=(a+b)/2,l=mixLine(old,L,m),q=test(l);if(q.bad<=was+.002){a=m;best=[l,q.m]}else b=m}
  if(best){state.line=best[0];use(best[1])}say(why+', so the line stops here',true);return false
 }
-const mixLine=(a,b,k)=>{const o={};for(const n in a)o[n]=Array.isArray(a[n])?mixA(a[n],b[n],k):lerp(a[n],b[n],k);return o}
+const mixAny=(a,b,k)=>Array.isArray(a)?a.map((x,i)=>mixAny(x,b[i],k)):lerp(a,b,k),mixLine=(a,b,k)=>{const o={};for(const n in b)o[n]=a[n]==null?b[n]:mixAny(a[n],b[n],k);return o}
 const mine=()=>shelf.of(who,action),opened=()=>mine().find(m=>m.id===open1)
 const status=()=>{for(const b of document.querySelectorAll('[data-do=undo]'))b.disabled=!past.length;for(const b of document.querySelectorAll('[data-do=redo]'))b.disabled=!future.length
  const m=opened(),changed=!on;for(const b of document.querySelectorAll('[data-do=keep]')){b.disabled=on&&on!=='start'||on==='start'&&!m&&!bat;b.textContent=b.id==='keep'?(!m?'Save this move':changed?'Save changes':'Saved'):'Save'}
@@ -165,23 +174,35 @@ function pull(k,p){
  if(!bat){c[0]=clamp(p.x,-1.3,1.3);c[2]=clamp(p.z,-1.4,5);if(k==='ball'||k==='A'||k==='E')L[k]=c}
  else if(k==='ball'){c[0]=clamp(c[0],.0,.75);c[1]=clamp(c[1],.08,1.35);c[2]=clamp(c[2],.35,1.15);L.ball=c}
  else if(k==='A'||k==='E')L[k]=c
- if(k==='m1'||k==='m2'){const off=vec(L.ball).sub(PLAN.pts[2]),P=pointsOf(L,off),q=new V(...c);if(k==='m1')L.m1=bendOf(P[0],P[2],q,origin.c1).toArray();else L.m2=bendOf(P[2],P[4],q,origin.c2).toArray()}
+ if(/^[pq]\d/.test(k)){const P=pointsOf(L,vec(L.ball).sub(PLAN.pts[PLAN.pts.ib]));P[knotIndex(k)]=new V(...c);const N1=lineFrom(L,P,P.ib);L.pre=N1.pre;L.post=N1.post}
  return tryLine(L)
 }
+// One point more, in the widest gap: the curve stays as it is. One point less: the one you touched last, or the one that matters least.
+function morePoints(add){
+ const L=state.line,old=spline(PLAN.pts),ib=PLAN.pts.ib,n=PLAN.pts.length,last=early()?ib:n-1,want=[samples(old[0]),samples(old[1])];let P=PLAN.pts.map(p=>p.clone()),b=ib,at
+ if(add){let w=0;for(let i=0;i<last;i++){const d=PLAN.pts[i].distanceTo(PLAN.pts[i+1]);if(d>w){w=d;at=i+1}}P.splice(at,0,old.at((old.t[at-1]+old.t[at])/2));if(at<=ib)b++}
+ else{
+  const inner=[];for(let i=1;i<last;i++)if(i!==ib)inner.push(i);if(!inner.length)return;at=/^[pq]/.test(point)?knotIndex(point):0
+  if(!inner.includes(at)){let low=1e9;for(const i of inner){const Q=P.filter((_,k)=>k!==i),c=spline(Q,i<ib?ib-1:ib);let s=0;want.forEach((w,g)=>w.forEach((p,k)=>s+=p.distanceToSquared(c[g].at(k/24))));if(s<low){low=s;at=i}}}
+  P.splice(at,1);if(at<ib)b--
+ }
+ refit(P,b,want,P.map((_,i)=>i).filter(i=>i&&i!==b&&i!==P.length-1));remember();on='';state.line=lineFrom(L,P,b);use(make(state));point=add?(at<b?'p'+(at-1):'q'+(at-b-1)):'';findKnots();status();dirty=true
+ say(add?'One point more. Pull it where you want':'One point less: a calmer line','note')
+}
+$('pmore').onclick=()=>morePoints(true);$('pless').onclick=()=>morePoints(false)
 function even(l,n){const L=[0];for(let i=1;i<l.length;i++)L.push(L[i-1]+hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]));let j=0;return Array.from({length:n},(_,i)=>{const d=L.at(-1)*i/(n-1);while(j<L.length-2&&L[j+1]<d)j++;return mixA(l[j],l[j+1],clamp((d-L[j])/max(1e-6,L[j+1]-L[j])))})}
 // A drawn line: pass it through the ball, lift it to 3D with the depth of the line that was there, and fit the five points to it.
 function useLine(raw){
- const M=81;let q=even(raw,M);const [dn,up]=spline(PLAN.pts),two=p=>toScreen(p),d=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]),hit=two(PLAN.pts[2]),A=two(PLAN.pts[0]),E=two(PLAN.pts[4])
+ const M=81;let q=even(raw,M);const [dn,up]=spline(PLAN.pts),two=p=>toScreen(p),d=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]),ib=PLAN.pts.ib,Z=PLAN.pts.length-1,hit=two(PLAN.pts[ib]),A=two(PLAN.pts[0]),E=two(PLAN.pts[Z])
  if(d(q[0],A)+d(q[M-1],E)>1.6*(d(q[M-1],A)+d(q[0],E)))q.reverse()
  let cut=0,b=1e9;q.forEach((x,i)=>{const e=d(x,hit);if(e<b){b=e;cut=i}})
- const pre=cut>M*.12,post=cut<M*.88;if(!pre)cut=0;if(!post)cut=M-1
+ const pre=cut>M*.12,post=cut<M*.88&&!early();if(!pre)cut=0;if(!post)cut=M-1
  const go=[hit[0]-q[cut][0],hit[1]-q[cut][1]];q=q.map((x,i)=>{const w=i<=cut?(cut?i/cut:1):(M-1-i)/(M-1-cut);return [x[0]+go[0]*ease(w),x[1]+go[1]*ease(w)]})
  const lift=(xy,p0)=>{const p=out(p0),u=new V(xy[0]/cw*2-1,1-xy[1]/ch*2,.5).unproject(camera).sub(camera.position).normalize(),n=camera.getWorldDirection(new V());return into(camera.position.clone().addScaledVector(u,p.clone().sub(camera.position).dot(n)/u.dot(n)).sub(seat))}
- const L=clone(state.line),S=PLAN.pts[2],one=(from,to,curve)=>{const all=even(q.slice(from,to+1),25);return all.map((x,i)=>lift(x,curve.at(i/24)))}
- const a=pre?one(0,cut,dn):null,c=post?one(cut,M-1,up):null,P=PLAN.pts.map(p=>p.clone());if(a){P[0]=a[0];P[1]=a[12]}if(c){P[4]=c[24];P[3]=c[12]}if(bat||lock)P[2]=S
- const cost=()=>{const [x,y]=spline(P);let s=0;for(const [w,g] of [[a,x],[c,y]])if(w)w.forEach((p,i)=>s+=p.distanceToSquared(g.at(i/24)));return s}
- let best=cost();const free=[...(a?[0,1]:[]),...(c?[3,4]:[])];for(let step=.08;step>.004;step*=.6)for(let r=0;r<2;r++)for(const n of free)for(const k of ['x','y','z'])for(const g of [-1,1]){P[n][k]+=g*step;const e=cost();if(e<best)best=e;else P[n][k]-=g*step}
- L.A=P[0].toArray();L.E=P[4].toArray();L.m1=bendOf(P[0],S,P[1],origin.c1).toArray();L.m2=bendOf(S,P[4],P[3],origin.c2).toArray()
+ const S=PLAN.pts[ib],one=(from,to,curve)=>{const all=even(q.slice(from,to+1),25);return all.map((x,i)=>lift(x,curve.at(i/24)))}
+ const a=pre?one(0,cut,dn):null,c=post?one(cut,M-1,up):null,P=PLAN.pts.map(p=>p.clone());if(a)for(let i=0;i<ib;i++)P[i]=a[round(24*i/ib)].clone();if(c)for(let i=ib+1;i<=Z;i++)P[i]=c[round(24*(i-ib)/(Z-ib))].clone();if(bat||lock)P[ib]=S.clone()
+ refit(P,ib,[a,c],P.map((_,i)=>i).filter(i=>i<ib?a:i>ib&&c))
+ const L=lineFrom(clone(state.line),P,ib)
  remember();on='';const ok=tryLine(L);if(ok)say('Fitted to one smooth line through the ball','note');status();play(0)
 }
 
@@ -236,7 +257,7 @@ stage.addEventListener('pointerdown',e=>{
  if(hit.kind==='part'){if(hit.part!==sel)pick(hit.part);if(hit.axis==null&&kind!=='move'){grab=null;return}if(!whole)t=frame();hit.from=baseOf();hit.p=dots[sel]()}
  else{hit.was=playing;hit.t0=t;hit.p=knotAt(hit.knot);pause();t=hit.f}
  const s=2*Math.tan(camera.fov*rad/2)*out(hit.p).sub(camera.position).dot(camera.getWorldDirection(new V()))/ch
- grab={...hit,x,y,size:s,right:into(new V().setFromMatrixColumn(camera.matrixWorld,0)),up:into(new V().setFromMatrixColumn(camera.matrixWorld,1))};dirty=true
+ if(hit.knot)point=/^[pq]/.test(hit.knot)?hit.knot:'';grab={...hit,x,y,size:s,right:into(new V().setFromMatrixColumn(camera.matrixWorld,0)),up:into(new V().setFromMatrixColumn(camera.matrixWorld,1))};dirty=true
 })
 stage.addEventListener('pointermove',e=>{
  if(!fingers.has(e.pointerId))return;const r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top
@@ -269,12 +290,15 @@ $('ghost').onclick=()=>{ghost=!ghost;$('ghost').setAttribute('aria-pressed',ghos
 const wasOn=v=>{showWas=v;$('was').className=v?'on':'';dirty=true};$('was').onpointerdown=()=>wasOn(true);for(const n of ['pointerup','pointercancel','pointerleave'])$('was').addEventListener(n,()=>wasOn(false));$('was').oncontextmenu=e=>e.preventDefault()
 const setDraw=v=>{drawing=v;$('draw').setAttribute('aria-pressed',v);$('draw').textContent=v?'Draw now':'Draw line';dirty=true}
 $('draw').onclick=()=>{pause();t=TOP;setDraw(!drawing);rest()}
-function setMode(m){if(still&&m==='simple'){m='adv';if(mode==='adv')say('This one has no line. Tune the parts','note')}mode=m;setDraw(false);$('simple').setAttribute('aria-pressed',m==='simple');$('adv').setAttribute('aria-pressed',m==='adv');$('sp').hidden=m!=='simple'||!bat;$('draw').hidden=m!=='simple';$('ap').hidden=m!=='adv';$('saves').hidden=$('acts').hidden=m!=='simple';$('back').hidden=$('kinds').hidden=true;if(m==='adv'){pause();if(t<TOP||t>END||still)t=HIT;sliders()}rest();fit()}
+function setMode(m){if(still&&m==='simple'){m='adv';if(mode==='adv')say('This one has no line. Tune the parts','note')}mode=m;setDraw(false);$('simple').setAttribute('aria-pressed',m==='simple');$('adv').setAttribute('aria-pressed',m==='adv');$('sp').hidden=m!=='simple'||!bat;$('draw').hidden=$('points').hidden=m!=='simple';$('ap').hidden=m!=='adv';$('saves').hidden=$('acts').hidden=m!=='simple';$('back').hidden=$('kinds').hidden=true;if(m==='adv'){pause();if(t<TOP||t>END||still)t=HIT;sliders()}rest();fit()}
 $('simple').onclick=()=>setMode('simple');$('adv').onclick=()=>setMode('adv')
 let powering=false;$('power').oninput=e=>{if(!powering){remember();powering=true}const L=clone(state.line);if(!bat)return;L.power=e.target.value/100;on='';tryLine(L)};$('power').onchange=()=>{powering=false;status();play(0)}
 
+const followSays=()=>{const f=round($('follow').value);$('followo').textContent=f<3?'stop':f>99?'full':f+'%'}
+let following=false;$('follow').oninput=e=>{if(!following){remember();following=true}const L=clone(state.line);let f=e.target.value/100;if(f<.03)f=0;L.follow=f>.99?1:f;on='';state.line=L;use(make(state));followSays()};$('follow').onchange=()=>{following=false;status();say(state.line.follow<.03?'The bat stops at the ball':early()?'The bat stops early':'Full follow-through','note');play(0)}
+
 // ---------- undo, save ----------
-const reload=()=>{use(make(state));if(bat)$('power').value=state.line.power*100;if(mode==='adv')sliders();status();rest()}
+const reload=()=>{use(make(state));if(bat){$('power').value=state.line.power*100;$('follow').value=(state.line.follow??1)*100;followSays()};if(mode==='adv')sliders();status();rest()}
 const swap=(from,to)=>{if(!from.length)return;to.push(clone(state));state=from.pop();on='';reload()}
 document.addEventListener('click',e=>{const d=e.target.closest('[data-do]')?.dataset.do;if(d==='undo')swap(past,future);if(d==='redo')swap(future,past);if(d==='keep')keep()})
 const newId=()=>crypto.randomUUID?.()||'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16))
@@ -283,8 +307,9 @@ function keep(asNew){
  m.data={...clone(state),d:difference(state.line,state.tune)};const ok=shelf.put(m);open1=on=m.id;status();say(ok?m.name+' is saved. '+(m.live?'The game uses it':'Tap “Use in game” when you like it'):'This phone has no room left to save',ok?'note':true)
 }
 $('use').onclick=()=>{const m=opened();if(!m)return;m.live=!m.live;shelf.put(m);status();const n=mine().filter(x=>x.live).length;say(m.live?(n>1?`The game now picks one of your ${n} moves each time`:'The game now uses this move'):'The game no longer uses this move','note')}
-const good=s=>s&&typeof s==='object'&&s.tune&&typeof s.tune==='object'&&(still||['A','E','m1','m2','ball'].every(k=>Array.isArray(s.line?.[k])&&s.line[k].length===3&&s.line[k].every(Number.isFinite)))
-const tidy=s=>{const T={};for(const k in s.tune)if(parts[k])T[k]=s.tune[k];return {v:2,line:still?{}:{...line0(),...s.line},tune:clone(T)}}
+const three=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)
+const good=s=>s&&typeof s==='object'&&s.tune&&typeof s.tune==='object'&&(still||['A','E','ball'].every(k=>three(s.line?.[k]))&&(three(s.line.m1)&&three(s.line.m2)||[s.line.pre,s.line.post].every(a=>Array.isArray(a)&&a.length<=9&&a.every(p=>Array.isArray(p)&&p.length===4&&p.every(Number.isFinite)))))
+const tidy=s=>{const T={};for(const k in s.tune)if(parts[k])T[k]=s.tune[k];return {v:2,line:still?{}:{...line0(),...newLine(s.line)},tune:clone(T)}}
 $('saves').onclick=async e=>{const b=e.target.closest('button');if(!b)return
  if(b.id==='drop'){if(b.dataset.sure){shelf.drop(open1);open1=null;on='';past=[];state=fresh();on='start';reload()}else{b.dataset.sure=1;b.textContent='Delete it?'}}
  else if(b.id==='copyNew')keep(true)
@@ -308,8 +333,8 @@ async function pasteMove(){
 }
 // The five places become the line. The bat must meet our ball, so the line is drawn onto it.
 async function makeFrom(r){
- open1=null;state=fresh();use(make(state));const P=inSpace(r,fiveOf(FILM)),S=PLAN.pts[2].clone(),off=S.clone().sub(P[2]);[0,.5,1,.5,0].forEach((w,i)=>P[i].addScaledVector(off,w))
- const L=clone(state.line);L.A=P[0].toArray();L.E=P[4].toArray();L.m1=bendOf(P[0],S,P[1],origin.c1).toArray();L.m2=bendOf(S,P[4],P[3],origin.c2).toArray()
+ open1=null;state=fresh();use(make(state));const P=inSpace(r,fiveOf(FILM)),S=PLAN.pts[PLAN.pts.ib].clone(),off=S.clone().sub(P[2]);[0,.5,1,.5,0].forEach((w,i)=>P[i].addScaledVector(off,w))
+ P[2]=S;const L=lineFrom(clone(state.line),P,2)
  past=[];future=[];remember();on='';setMode('simple');const full=tryLine(L);status()
  if(full)say(off.length()>.4?'Made, but the points were far off at the hit. Check it':`${actions.batter.list[action][0]} made from your video. Check it, then save`,'note')
  play(0);return {full,off:off.length()}
@@ -325,7 +350,7 @@ async function openAction(w,a){
  $('what').innerHTML=Object.entries(groups).map(([g,o])=>`<optgroup label="${g}">${o.join('')}</optgroup>`).join('');$('what').value=a
  try{await getFilm(name)}catch{if(n===asked)say('This action could not be loaded. Check the internet',true);return}
  if(n!==asked)return
- const same=who===w;openFilm(w,films[name],figureOf(w));action=a;state=fresh();past=[];future=[];grab=null;sel=bat?'face':tool?'chest':'chest';look6=moments.map(m=>m[1]);findKnots();sets.bat.visible=w==='batter';sets.bowl.visible=w==='bowler';sets.field.visible=w==='fielder'||w==='keeper'
+ const same=who===w;openFilm(w,films[name],figureOf(w));action=a;state=fresh();past=[];future=[];grab=null;sel=bat?'face':tool?'chest':'chest';look6=moments.map(m=>m[1]);point='';sets.bat.visible=w==='batter';sets.bowl.visible=w==='bowler';sets.field.visible=w==='fielder'||w==='keeper'
  floorM.material.color.set(colour('--floor'));if(!same){[az,el]=w==='batter'?[.42,.14]:[.55,.14];zoom=1;showLooks()}
  speed0=speeds(gameFilm);const live=mine().find(m=>m.live)||mine().at(-1);open1=live?.id||null;if(live&&good(live.data))state=tidy(live.data);else open1=null;on=open1||'start'
  t=0;kind='turn';whole=true;shown=null;ringMemo={};if(still)mode='adv';setMode(still?'adv':mode);reload();if(!still&&!reduced)play(0);try{history.replaceState(null,'','#'+name)}catch{}

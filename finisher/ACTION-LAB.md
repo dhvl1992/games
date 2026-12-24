@@ -21,6 +21,11 @@ Standing and running have no line: only Advanced.
 - **From a video:** batter → **Copy prompt**. Give it to ChatGPT or Claude with the video. Copy the answer, then **Paste** in the lab. The answer names the shot, so the lab knows where the game uses it (`lab/video.js`).
 - A flat picture does not show depth. That part comes from our own shot of that name. Check the result from two sides.
 
+## The line
+
+- **Points − +**: from 3 to 11. Fewer points give a calmer line, more points give more control. − takes away the point you touched last.
+- **Follow-through**: slide to *stop* and the bat stays at the ball. In between, it stops early. In the game he holds still and his eyes follow the ball. When he misses, edges or is bowled, the game's own move is shown.
+
 ## How it works
 
 - `lab.html` is a page of its own. `js/moves-live.js` opens it over the game.
