@@ -55,7 +55,7 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const length=strikeLength(ball.y,offset)
  const hit=miss?null:bladeDepth(width,length)
  const depth=hit?.depth??.055
- const shoulder=drive?new V(...aim.out([-.30,1.18,-.24])).add(new V(ball.x,0,ball.z)):new V(.10,sweep?.96:1.23,ball.z*.63+.08)
+ const shoulder=drive?new V(...aim.out(drive.from||[-.30,1.18,-.24])).add(new V(ball.x,0,ball.z)):new V(.10,sweep?.96:1.23,ball.z*.63+.08)
  let best=Infinity,choice
  for(let i=-32;i<=32;i++){
   const d=base.clone().applyAxisAngle(n,i*.056),x=n.clone().cross(d)

@@ -150,9 +150,9 @@
     wrists.turn>36||wrists.grip>.001||wrists.arm>.021||wrists.seek>.1)fail('wrist motion',wrists)
  // Legs: knees by rule, hips on top of them, no spring. Degrees and centimetres.
  // The sweep goes down on one knee. A man coming down the pitch is walking until just before the ball.
- const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],driveFinish:[180,0],hipLow:Infinity,hipSpeed:0,sweepSpeed:0,sweepHip:Infinity,poses:0}
+ const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],driveFinish:[180,0],defendFront:[180,0],defendBack:[180,0],hipLow:Infinity,hipSpeed:0,defendHip:0,defendLow:Infinity,sweepSpeed:0,sweepHip:Infinity,poses:0}
  const span=(k,v)=>{legs[k][0]=min(legs[k][0],v);legs[k][1]=max(legs[k][1],v)}
- const frontFoot=['straight','cover','on','loft','inside','defend']
+ const frontFoot=['straight','cover','on','loft','inside']
  const legCases=[...fixtures.keys(),...batLab.references.map((_,i)=>fixtures.length+i)].map(i=>[i,{}])
  for(const [name,i] of Object.entries(cases))for(let k=0;k<6;k++)legCases.push([i,{shot:name,seed:k,stance:{lean:sin(k*2)*.37,depth:cos(k*2)*.32,aggro:.3+.13*k}}])
  for(const [i,options] of legCases)for(const side of [-1,1]){
@@ -164,9 +164,11 @@
    const F=knee(front),B=knee(back),hip=b.hips.position.y*100,walking=s.charge&&t<-.05
    past.push(hip);const speed=past.length>12?abs(hip-past[past.length-13]):0
    if(low){legs.sweepSpeed=max(legs.sweepSpeed,speed);legs.sweepHip=min(legs.sweepHip,hip);continue}
-   legs.hipSpeed=max(legs.hipSpeed,speed);legs.hipLow=min(legs.hipLow,hip)
+   const pace=s.shot==='defend'?'defendHip':'hipSpeed';legs[pace]=max(legs[pace],speed);const depth=s.shot==='defend'?'defendLow':'hipLow';legs[depth]=min(legs[depth],hip)
    if(walking)continue
    // Only the front knee of a straight or an on drive bends deeply after impact.
+   // Playing the forward defence both knees bend more: he gets down to the ball.
+   if(s.shot==='defend'&&j>-70){span('defendFront',F);span('defendBack',B);continue}
    span((s.shot==='straight'||s.shot==='on')&&j>0?'driveFinish':'any',F)
    span('any',B)
    if(j===-90&&!s.charge){span('stance',F);span('stance',B)}
@@ -174,8 +176,8 @@
   }
  }
  const inside=(k,lo,hi)=>legs[k][0]>=lo&&legs[k][1]<=hi
- if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||!inside('driveFinish',33,65)||
-    legs.hipLow<78||legs.hipSpeed>6||legs.sweepSpeed>13||legs.sweepHip<46)fail('legs',legs)
+ if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||!inside('driveFinish',33,65)||!inside('defendFront',15,62)||!inside('defendBack',15,48)||
+    legs.hipLow<78||legs.hipSpeed>6||legs.defendHip>11||legs.defendLow<66||legs.sweepSpeed>13||legs.sweepHip<46)fail('legs',legs)
  // The straight drive has a 186 ms downswing. Sample the rendered toe
  // throughout it, since checking only the strike can miss an earlier spike.
  const straightChecks=[]
@@ -326,6 +328,57 @@
   if(angle===62&&m.lean<=coverChecks.at(-5).lean+8)fail('cover finish',[side,m])
   coverChecks.push(m)
  }
+ // The forward defence: a dead bat. Nothing moves on after the ball, the face
+ // looks down, the bat is close to the pad and the ball drops in front of him.
+ const defence=[]
+ for(const side of [1,-1])for(const [angle,ball] of [[0,{L:3.5,x:.02}],[4,{L:4.3,x:.04}],[30,{L:3.6,x:.20}],[-25,{L:3.4,x:-.12}],[0,{L:.9,x:.02}],[5,{L:2.4,x:.05}]]){
+  const s=load(8,side,{angle,mode:0,shot:'defend',ball}),f=hitter.fig,b=f.b,lead=side===1?'L':'R'
+  const m={plant:0,give:0,tip:0,elbowStep:0,helmet:Infinity,joint:0,pad:Infinity}
+  let prior,anchor,hit
+  for(let j=-70;j<=200;j++){
+   const t=j/240
+   poseBatter(s.contact+t*(t<0?s.scale:1),0)
+   const hand=f.bat.position.clone(),tip=new V(0,-.85,0).applyQuaternion(f.bat.quaternion).add(hand)
+   const elbow=b['fa'+lead].position.clone(),foot=b['ft'+lead].position.clone(),knee=b['sh'+lead].position
+   const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position)
+   for(const k of ['L','R'])for(const [x,y,z] of [['ua','fa','ha'],['th','sh','ft']]){
+    const v=key=>b[key+k].position
+    m.joint=max(m.joint,v(x).clone().sub(v(y)).angleTo(v(z).clone().sub(v(y)))/rad)
+   }
+   if(j===-31)anchor=foot
+   if(anchor)m.plant=max(m.plant,anchor.distanceTo(foot))
+   if(j===-14)m.early=side*(hand.x-knee.x)// 60 ms before the ball
+   if(prior){m.tip=max(m.tip,tip.distanceTo(prior.tip)*240);m.elbowStep=max(m.elbowStep,elbow.distanceTo(prior.elbow))}
+   if(!j){
+    hit={hand,tip};m.face=Math.atan2(side*(hand.x-tip.x),hand.y-tip.y)/rad
+    // The gloves are ahead of the front knee, the front forearm hangs down to them
+    // and the back elbow is tucked in: nearer the body than the gloves are.
+    const rear=side===1?'R':'L',wrist=b['ha'+lead].position,tuck=b['fa'+rear].position
+    m.ahead=side*(hand.x-knee.x);m.hang=Math.atan2(hypot(wrist.x-elbow.x,wrist.z-elbow.z),elbow.y-wrist.y)/rad;m.tuck=b['ha'+rear].position.z-tuck.z
+    // Seen by the bowler: elbow, gloves and toe of the bat hang in one line.
+    const drop=(elbow.y-hand.y)/(elbow.y-tip.y);m.line=hand.z-lerp(elbow.z,tip.z,drop)
+    m.elbow=elbow.y-hand.y;m.head=side*(crown.x-foot.x);m.headLine=s.strike.ball.z-crown.z
+    const blade=new THREE.Line3(hand,tip),near=new V()
+    for(let u=0;u<=1;u+=.05){const q=foot.clone().lerp(knee,u);blade.closestPointToPoint(q,true,near);m.pad=min(m.pad,near.distanceTo(q))}
+   }
+   if(hit){m.give=max(m.give,hand.distanceTo(hit.hand),tip.distanceTo(hit.tip));m.helmet=min(m.helmet,hand.distanceTo(crown))}
+   prior={tip,elbow}
+  }
+  m.gap=abs(inspect(0).gap)
+  m.hop=0;m.far=0
+  // It drops at his feet: a small hop, and it hardly rolls away in the first second.
+  for(let t=.12;t<=1;t+=.04){const v=sample(s,min(t,s.time),new V());m.hop=max(m.hop,v.y);m.far=max(m.far,s.impact.distanceTo(v))}
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='defend'||s.miss||m.gap>.005||m.plant>.01||m.give>.08||m.face<14||m.face>40||
+   m.elbow<.02||m.head<-.12||abs(m.headLine)>.22||m.pad<.10||m.pad>.36||m.helmet<.26||m.joint>177||m.tip>17||m.elbowStep>.07||m.hop>.75||m.far>4||m.ahead<0||m.hang>50||m.tuck<-.08||abs(m.line)>.23)fail('forward defence',[side,angle,ball,m])
+  defence.push(m)
+ }
+ // Any ball he may block: the front elbow never jumps, before or after it.
+ for(let k=0;k<60;k++){
+  const side=k%2?1:-1,ball={L:.6+(k*7%40)/10.5,x:-.2+(k*11%17)/35},s=load(8,side,{angle:-40+(k*13%80),mode:0,shot:'defend',ball,seed:k})
+  let q=null,m=0
+  for(let j=-60;j<=200&&!s.miss;j++){poseBatter(s.contact+j/240*(j<0?s.scale:1),0);const e=hitter.fig.b[side===1?'faL':'faR'].position.clone();if(q)m=max(m,e.distanceTo(q));q=e}
+  if(m>.075)fail('defence elbow',[side,ball,m])
+ }
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,legs,straightChecks,coverChecks,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

@@ -23,7 +23,7 @@ args.folder.mkdir(parents=True, exist_ok=True)
 
 # The same ball for every version of a shot: [name, delivery or reference stroke, choice of shot]
 BALL = {
-    'straight': 'Straight drive', 'cover': 'Cover drive', 'on': 'On drive', 'flick': 'Leg glance', 'defend': 'Yorker',
+    'straight': 'Straight drive', 'cover': 'Cover drive', 'on': 'On drive', 'flick': 'Leg glance', 'defend': 'Outswing',
     'loft': 'Big shot', 'inside': 'Charge', 'pickup': 'Off-cutter', 'sweep': 'Leg break 85', 'slog': 'Flighted 76', 'paddle': 'Paddle',
     'punch': 'Good length', 'block': 'Good length', 'cut': 'Square cut', 'late': 'Late cut', 'ramp': 'Quick spin', 'pull': 'Pull', 'hook': 'Bouncer'}
 HOLD = {'defend', 'block'}
@@ -51,7 +51,8 @@ def bar(size, colour, text, points=15, align='center', extra=''):
 
 
 SETUP = """([key,ball,hold])=>{const all=[...batLab.fixtures,...batLab.references],i=all.findIndex(x=>x[0]===ball),clip=i>=batLab.fixtures.length
- const o={shot:key};if(!clip)o.mode=hold?0:['sweep','paddle','punch','flick'].includes(key)?1:2
+ const o={shot:key};if(key==='defend')Object.assign(o,{angle:4,ball:{L:3.1,x:.02}})
+ if(!clip)o.mode=hold?0:['sweep','paddle','punch','flick'].includes(key)?1:2
  window.SHOT=batLab.load(i,1,o);return [shotBook[key].name,SHOT.shot,!!SHOT.miss]}"""
 PAINT = """([t,view])=>{const a=batLab.inspect(t),p=hitter.position,s=SHOT,c=new V(p.x+clamp(s.strike.ball.z*.48,-.1,.69),1.02,p.z-.35),th=[1.58,PI][view]
  setCamera(c.x+4.3*sin(th),c.y,c.z+4.3*cos(th),0,.5,1.02);camera.lookAt(c);camera.updateMatrixWorld()

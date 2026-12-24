@@ -209,7 +209,14 @@ function decide(fixture=null){
  let desired=pos(angle,cos(elevation*rad),sin(elevation*rad));desired.z-=9
  const slip=.52
  let normal=desired.clone().multiplyScalar(desiredSpeed).addScaledVector(vin,-slip).normalize()
- const idealSpeed=desiredSpeed*desired.dot(normal)
+ let idealSpeed=desiredSpeed*desired.dot(normal)
+ if(stroke==='defend'){
+  // A defence kills the ball: the hands are ahead of the blade, so the face
+  // looks down at the pitch, and they give way a little as the ball arrives.
+  const down=(17+19*clamp((impact.y-.14)/.20)+between(-2,2))*rad,flat=hypot(normal.x,normal.z)
+  normal.set(normal.x/flat*cos(down),-sin(down),normal.z/flat*cos(down))
+  idealSpeed=between(4,6.5)
+ }
  let batSpeed=vin.dot(normal)+(idealSpeed-vin.dot(normal))/1.255
  batSpeed*=1-.22*difficulty-(jam?(mode===2?.36:.16):0)
  batSpeed+=between(-1.3,1.3)
@@ -228,6 +235,7 @@ function decide(fixture=null){
  if(!miss){
   let impulse=transfer*relative
   velocity.multiplyScalar(slip).addScaledVector(normal,impulse+(1-slip)*vin.dot(normal))
+  if(stroke==='defend')velocity.multiplyScalar(.62)// soft hands take the rest out of it
   if(edge){
    // Thin edges preserve more forward momentum. Thicker ones deflect across the cordon.
    const thickness=clamp(1-(abs(across)-wideEdge)/radius)

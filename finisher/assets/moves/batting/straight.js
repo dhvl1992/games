@@ -25,7 +25,7 @@ const straightDrive={
 // out as if he drives straight, about the back foot, and then turned by
 // strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -50,7 +50,7 @@ function drivePhase(D,t){
 function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
- const across=grip[2]-.124
+ const across=grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
  const forward=ball[0]-D.sweet[0]
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
@@ -65,15 +65,17 @@ function driveBody(D,P,t,strike,step){
  const yaw=turn(D.hips,1.1,.8),chest=turn(D.chest,1.3,D.chestLead||.60)
  const [x,z]=mix(D.neck,i===1?u**1.35:ease(u))
  // The game has three spine links. Share lean between pelvis and trunk.
- const lean=Math.asin(hypot(x,z)/.52),side=Math.atan2(x,z)-yaw
+ const lean=Math.asin(hypot(x,z)/.52)*(1-(D.tall?.25*smooth(.50,.72,ball[1])*smooth(D.top,0,t):0)),side=Math.atan2(x,z)-yaw
  P.hip=hip
  // The knee is already bent on landing. Load the front leg during
  // the downswing, then let the remaining movement settle into the hold.
- const load=smooth(D.plant,0,t)
+ // To a ball that climbs he stands taller.
+ const tall=D.tall?smooth(.50,.72,ball[1]):0,bent=i=>tall?mixA(D.knees[i],D.tall[i-2],tall):D.knees[i]
+ const load=smooth(D.dead?D.lift:D.plant,D.dead?-.04:0,t)
  const follow=smooth(0,D.finish,t)
- if(t<D.plant)P.knees=mixA(D.knees[0],D.knees[1],shift)
- else if(t<0)P.knees=mixA(D.knees[1],D.knees[2],load)
- else P.knees=mixA(D.knees[2],D.knees[3],follow)
+ if(t<(D.dead?D.lift:D.plant))P.knees=mixA(D.knees[0],D.knees[1],shift)
+ else if(t<0)P.knees=mixA(D.knees[1],bent(2),load)
+ else P.knees=mixA(bent(2),bent(3),follow)
  // Keep the pelvis more level at impact. Giving this part of the lean to
  // the trunk lets standOn carry the hips forward over the planted shoe.
  const flex=lean*sin(side)*.72*smooth(D.top,0,t)*(1-follow)
@@ -122,26 +124,29 @@ function driveSwing(D,sw,t,stance){
  const d0=vec(s.d),n0=vec(s.n),grip=spot(s.grip),ball=spot(s.ball)
  const from=[aim.at(stance[0]),aim.into(stance[1]),aim.into(stance[2])]
  const before=t<0
- const mid=new V(...(before?D.down:D.through)).normalize()
- const end=new V(...(before?D.raised:D.stop?D.stop(s.turn):D.end)).normalize()
+ const mid=before?new V(...D.down).normalize():D.dead?d0.clone():new V(...D.through).normalize()
+ const end=!before&&D.dead?d0.clone():new V(...(before?D.raised:D.stop?D.stop(s.turn):D.end)).normalize()
  const u=before?clamp(1-t/D.top):clamp(t/D.finish)
  const a=d0.angleTo(mid),b=mid.angleTo(end)
- const arc=(a+b)*(before?1-u**1.13:1-(1-u)**5)
+ const arc=(a+b)*(before?D.dead?1-ease(u):1-u**1.13:1-(1-u)**5)
  const first=between3(d0,mid,clamp(arc/max(a,.001)))
  const d=arc<=a?first.clone():between3(mid,end,clamp((arc-a)/max(b,.001)))
  const n=n0.clone().applyQuaternion(new Q4().setFromUnitVectors(d0,first))
  n.applyQuaternion(new Q4().setFromUnitVectors(first,d))
  const shift=v=>{const q=new V(...v);q.x+=ball.x-D.sweet[0];q.z+=grip.z-.124;return q}
- const hand=shift(before?D.topHand:D.rest?D.rest(s.turn):D.finishHand)
+ const hand=!before&&D.dead?grip.clone().add(new V(...D.dead)):shift(before?D.topHand:D.rest?D.rest(s.turn):D.finishHand)
  if(before){
-  hand.lerp(grip,.9*ease(u)+.1*u)
+  hand.lerp(grip,D.dead?ease(clamp(u*1.35)):.9*ease(u)+.1*u)
   hand.z+=.045*sin(PI*u)**2
   if(D.dip)hand.y-=D.dip*sin(PI*u)**2
  }else{
   hand.lerp(grip,1-ease(u))
   // Take the handle around the outside of the peak, then hold it still.
-  hand.z+=.060*sin(PI*u)**2+.045*ease(u)
-  hand.x+=.036*sin(PI*u)**2
+  // A dead bat has nowhere to go: it only gives a little.
+  if(!D.dead){
+   hand.z+=.060*sin(PI*u)**2+.045*ease(u)
+   hand.x+=.036*sin(PI*u)**2
+  }
  }
  if(t<D.top){
   const lift=smooth(D.start,D.top,t)

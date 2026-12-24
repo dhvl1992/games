@@ -198,7 +198,7 @@ function solveBatter(t,dt){
    eye([.51,1.25-.5*s.strike.turn,0],focus)
   }
   const gone=(s.miss||s.edge)?-.5:PI/2-m*s.a*rad;
-  eye([(s.shot==='loft'||s.shot==='hook')&&!s.miss?-.24:.05,clamp(gone,-.8,2.6),0],ease(clamp((rel-.13)/.34)));
+  eye([(s.shot==='loft'||s.shot==='hook')&&!s.miss?-.24:drives[reference]?.dead&&!s.miss?.46:.05,clamp(gone,-.8,2.6),0],ease(clamp((rel-.13)/.34)));
   // After a six he holds the pose, then a short nod.   Caught: he watches it into the hands, and his head drops.   Hit on the pad: he looks up the pitch at the umpire.
   if(s.run===6)P.head[0]+=.20*sin(PI*clamp((rel-1.05)/.4))
   if(s.wicket==='Caught'){const g=ease(clamp((rel-s.duration-.12)/.4));P.head=mixA(P.head,[.62,P.head[1]*.6,0],g);P.spine[0]+=.14*g}
@@ -293,8 +293,8 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   if(clearance<.002)hand.y+=.002-clearance
   for(const s of [top,low]){
    const grip=hand.clone().addScaledVector(d,s===top?0:.125)
-   const follow=drive&&s===top?max(0,rel):0
-   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,step,crown,follow,drive?.aside)
+   const follow=drive&&s===top?max(0,rel+(drive.high||0)):0
+   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,drive?.dead&&rel>.02?0:step,crown,follow,drive?.aside)
    hold[s]=r.pole
    P[s+'H']=r.W.toArray()
    P[s+'E']=r.pole.toArray()

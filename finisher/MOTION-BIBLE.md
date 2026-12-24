@@ -228,3 +228,13 @@ Photographs guide this stroke: stance, top, contact, just after contact and four
 Photographs guide this stroke: stance, stride, downswing, contact and finish. Only the positions were taken. The point of the stroke is alignment: the front foot, the head and the bat are in line with the ball, so the bat comes straight past the front pad and never round it. `assets/moves/batting/on.js` turns the drive 4–22° to leg. He lands on the heel, keeps his hands low behind the back hip, and stops the bat in front of him. Seen by the bowler the front elbow, the gloves and the blade finish in one upright line. The front knee ends at 50° and the back knee at 24°, close to the straight drive.
 
 `tests/batting.js` plays six balls for each hand with the same checks as the cover drive. The helmet must also stay within 16 cm of the line of the ball.
+
+## Step 2 review — forward defence
+
+![Side views before, at and after contact](docs/forward-defence-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/forward-defence.webp)
+
+Photographs guide this stroke: stance, stride, the bat coming down, and contact from both ends. Only the positions were taken. `assets/moves/batting/defence.js` gives him a longer stride on to the heel, a front knee bent to about 60° and a back knee to about 45°, the back folded over and the head over the ball and a high front elbow. The gloves are 12–30 cm ahead of the front knee before the ball arrives, the front forearm hangs down to them and the back elbow is tucked in. Seen by the bowler the front elbow, the gloves and the blade hang close to the body in one line that ends at the pad. The hands lead the blade, so the face looks about 30–35° down at the pitch, and nothing swings on after the ball. To a ball that climbs he stands taller. The knees go past the 20–35° of the table above on purpose: the photographs show him getting down to the ball.
+
+`js/physics.js` plays it with soft hands: the ball goes into the ground at his feet and stays within a couple of metres. `tests/batting.js` plays six balls for each hand.
