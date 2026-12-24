@@ -173,6 +173,51 @@
  const inside=(k,lo,hi)=>legs[k][0]>=lo&&legs[k][1]<=hi
  if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||
     legs.hipLow<78||legs.hipSpeed>6||legs.sweepSpeed>13||legs.sweepHip<46)fail('legs',legs)
+ // The straight drive has a 186 ms downswing. Sample the rendered toe
+ // throughout it, since checking only the strike can miss an earlier spike.
+ const straightChecks=[]
+ for(const side of [1,-1]){
+  const s=load(fixtures.length+referenceNames.indexOf('straight'),side),f=hitter.fig
+  const front=f.b[side===1?'ftL':'ftR'],rear=f.b[side===1?'ftR':'ftL']
+  const yaw=b=>new THREE.Euler().setFromQuaternion(b.quaternion,'YXZ').y/rad
+  const m={plant:0,toe:0,hip:0,chest:0,hand:0,tip:0,split:0,joint:0,drift:0}
+  let prior,anchor,support,held
+  for(let j=-45;j<=223;j++){
+   const t=j/240
+   poseBatter(s.contact+t*(t<0?s.scale:1),0)
+   const hand=f.bat.position.clone(),tip=new V(0,-.85,0).applyQuaternion(f.bat.quaternion).add(hand)
+   const hip=yaw(f.b.hips),chest=yaw(f.b.chest)
+   m.split=max(m.split,abs(chest-hip))
+   for(const k of ['L','R'])for(const [a,b,c] of [['ua','fa','ha'],['th','sh','ft']]){
+    const v=key=>f.b[key+k].position
+    m.joint=max(m.joint,v(a).clone().sub(v(b)).angleTo(v(c).clone().sub(v(b)))/rad)
+   }
+   const toe=new V(0,-.085,.172).applyQuaternion(rear.quaternion).add(rear.position)
+   if(j===-13){anchor=front.position.clone();support=toe.clone()}
+   if(anchor){
+    m.plant=max(m.plant,anchor.distanceTo(front.position),abs(front.position.y-.085))
+    m.toe=max(m.toe,support.distanceTo(toe),abs(toe.y))
+   }
+   if(prior){
+    const rates={hand:hand.distanceTo(prior.hand)*240,tip:tip.distanceTo(prior.tip)*240,
+     hip:abs(hip-prior.hip)*240,chest:abs(chest-prior.chest)*240}
+    for(const k of Object.keys(rates))if(rates[k]>m[k]&&(j<=0||k==='tip')){
+     m[k]=rates[k];m[k+'Tick']=j
+    }
+    if(!j){m.atHit=rates.tip;m.gripAtHit=rates.hand}
+   }
+   if(j===56)held={hand,tip}
+   if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
+   prior={hip,chest,hand,tip}
+  }
+  const hit=inspect(0)
+  m.gap=abs(hit.gap)
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='straight'||s.miss||m.gap>.005||
+   m.plant>.01||m.toe>.01||m.drift>.01||m.split>35||m.joint>175||
+   m.hipTick>=m.chestTick||m.chestTick>=m.handTick||m.handTick>=m.tipTick||m.gripAtHit>=m.hand||
+   abs(m.atHit-19.2)>.2||m.tip>19.5||abs(m.tipTick)>1)fail('straight drive',[side,m])
+  straightChecks.push(m)
+ }
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,legs,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,straightChecks,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

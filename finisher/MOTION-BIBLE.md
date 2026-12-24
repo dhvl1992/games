@@ -46,7 +46,26 @@ Flat video has no depth, so a leg that points at the camera looks bent. From the
 
 `tests/batting.js` fails when any of these leave their range. Ducking under a bouncer and the walking steps down the pitch are outside this check: there the knees must bend more. Fixes 2 (wrists) and 3 (bat face) are open.
 
-## Step 2 revision — nine batting strokes
+## Step 2 review — straight drive
+
+![Straight drive from the side and the bowler's end, before on the left and revised on the right](docs/straight-drive.webp)
+
+Both columns use the same seeded ball and target angle. Each column is aligned to its own impact. The revised stroke meets the incoming ball earlier. In `?batlab` select **Reference strokes → Straight drive** with **Auto shot**. Review the front foot, leading elbow and space between the gloves and helmet in both views. The Action Lab recording is `lab/films/batter-straight.json`.
+
+The supplied clip at 11.7–13.5 s and the hand-estimated poses in `batting_shots.json` guide this stroke. In `assets/moves/batting/straight.js` the leg solver fits those poses to our player. The back shoe pivots on its toe. The hips start opening ahead of the chest and the hands slow before impact. The bat travels through two intermediate directions so the high backlift can unwind without reversing the blade. The toe stays down in the held finish.
+
+| Relative to impact | What to inspect |
+|---|---|
+| −186 ms | Raised blade, forward stride underway |
+| −58 ms | Front shoe planted, heel of the rear shoe rising |
+| 0 ms | Blade presented down the pitch, ball in front of the pad |
+| +230 to +930 ms | High leading elbow, gloves in front, steady handle and blade |
+
+The contact solver targets 94.2 cm in front of the batter's origin on bounced deliveries, subject to pitch timing. The controlled drive caps tip speed at 19.2 m/s at impact. This can change the outgoing ball. The timings and speed are targets for this example. Other deliveries can produce a softer strike.
+
+The other eight strokes still use the earlier system below. The previous nine-stroke preview includes the superseded straight drive. The reference off and on drives still need back-foot work. A passing contact test alone does not establish that a shot looks natural.
+
+## Earlier Step 2 revision — nine batting strokes
 
 ![Nine Finisher strokes synchronised at impact](docs/reference-strokes.webp)
 
