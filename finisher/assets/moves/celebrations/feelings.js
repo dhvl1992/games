@@ -61,7 +61,7 @@ function endGrief(){if(grief)for(const p of grief.men)if(p.was){p.position.copy(
 const grieving=t=>!!grief&&t>=grief.from&&t<grief.to;
 const griefSpot={out:new V(1.5,0,9.2),lost:new V(0,0,8.2),beaten:new V(0,0,-4.6)};
 function walkOff(p,at,dir,way,dt,shake=0){
- p.position.set(at.x+sin(dir)*way,0,at.z+cos(dir)*way);const P=sadWalkP(way);P.head[1]=shake;P.fly=true;feel(p,-1,0,.35);settleP(p,P,dir,dt,30);
+ p.position.set(at.x+sin(dir)*way,0,at.z+cos(dir)*way);const P=sadWalkP(way);P.head[1]=shake;P.fly=true;feel(p,-1,0,.35);p.now=['fielder-sad',0];settleP(p,P,dir,dt,30);
 }
 function poseGrief(T,dt){
  const g=grief,t=T-g.from,at=griefSpot[g.kind];

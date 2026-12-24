@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Action Lab · Finisher</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#101113,#f1f2f3);--soft:light-dark(#5c6066,#a2a6ad);--line:light-dark(#c3c6cb,#34373c);--key:light-dark(#fbfbfc,#212327);--hot:#ff4f00;--x:light-dark(#d92d20,#ff6a5e);--y:light-dark(#1c8a3f,#3fce6e);--z:light-dark(#2563eb,#6ea0ff);--path:light-dark(#008a55,#14b877);--hotink:light-dark(#b83800,#ff8a52);--floor:light-dark(#d5d7da,#1d1f22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.35 system-ui,sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:var(--key);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 13px;touch-action:manipulation}
+button[aria-pressed=true],button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.hot{background:var(--hot);border-color:var(--hot);color:#140600}
+button:disabled{opacity:.38}:focus-visible{outline:3px solid var(--hot);outline-offset:1px}[hidden]{display:none!important}
+.row{display:flex;gap:6px;align-items:center}.pull{overflow-x:auto;scrollbar-width:none;padding-inline:16px;margin-inline:-16px}.pull::-webkit-scrollbar{display:none}.pull>*{flex:none}.grow{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>header{padding:max(8px,env(safe-area-inset-top)) 16px 6px;display:flex;align-items:center;gap:6px}#close{padding:0 12px}select{font:inherit;font-weight:600;color:inherit;background:var(--key);border:1px solid var(--line);border-radius:8px;height:44px;padding:0 8px}#who{flex:none}#where{margin:0;font-size:12px;color:var(--soft);min-height:15px}.two{gap:0}.two button:first-child{border-radius:8px 0 0 8px}.two button:last-child{border-radius:0 8px 8px 0;border-left:0}</style>
+<header><button id="close" aria-label="Back to the game"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11.5 3 5.5 9l6 6"/></svg></button><select id="who" aria-label="Player"></select><select id="what" class="grow" aria-label="Action"></select></header>
+
+<style>#stage{position:relative;overflow:hidden;touch-action:none}#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#over{pointer-events:none}
+#views{position:absolute;left:16px;top:6px;display:flex;gap:4px}#views button{min-height:36px;padding:0 10px;font-size:13px;background:color-mix(in srgb,var(--key) 82%,transparent)}
+#cmp{position:absolute;left:16px;right:16px;bottom:8px;display:flex;gap:4px;align-items:end;pointer-events:none}#cmp button{pointer-events:auto;min-height:36px;padding:0 10px;font-size:13px}#cmp button:not([aria-pressed=true],.on){background:color-mix(in srgb,var(--key) 82%,transparent)}
+#say.off{visibility:hidden}
+#cmp #draw{background:var(--path);border-color:var(--path);color:light-dark(#fff,#04120b);min-height:44px;font-size:15px;padding:0 14px}#cmp #draw[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#read{position:absolute;right:16px;top:47px;text-align:right;font-size:13px;line-height:1.35;color:var(--soft);pointer-events:none}#read b{display:block;color:var(--ink);font-size:22px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
+#say{position:absolute;left:16px;right:16px;top:49px;pointer-events:none}#say span{display:inline-block;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.3}#say.warn span{background:var(--hot);color:#140600}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft)}</style>
+<main id="stage"><canvas id="view"></canvas><canvas id="over"></canvas>
+<div id="views"></div>
+<div id="say"><span id="hint">Getting the players ready</span></div><div id="cmp"><button id="draw" aria-pressed="false">Draw line</button><div class="row two" id="kinds" hidden><button id="kmove">Move</button><button id="kturn">Turn</button></div><button id="back" hidden>Reset part</button><span class="grow"></span><button id="ghost" aria-pressed="false">Ghost</button><button id="was">Hold for game move</button></div><div id="load">Loading the players</div></main>
+
+<style>header{grid-row:1}#stage{grid-row:2}#desk{grid-row:3;padding:0 16px max(10px,env(safe-area-inset-bottom));display:grid;gap:8px;border-top:1px solid var(--line)}#scale{width:calc(100% + 32px);margin-inline:-16px;height:66px;display:block;touch-action:none}
+#rates{min-width:62px}#prev,#next{padding:0 11px}.s{display:grid;grid-template-columns:104px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px;min-height:38px}output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:38px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:none}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ink) 2px,var(--line) 2px calc(50% - 1px),var(--ink) calc(50% - 1px) calc(50% + 1px),var(--line) calc(50% + 1px) calc(100% - 2px),var(--ink) calc(100% - 2px))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border-radius:50%;background:var(--hot);border:3px solid var(--key);box-shadow:0 1px 3px #0005}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--hot);border:3px solid var(--key)}
+#sliders{min-height:0;display:grid;align-content:start}#note{margin:0;font-size:14px;color:var(--soft);padding:8px 0}#ap{display:grid;gap:6px}#ap .row button{min-height:40px;padding:0 11px}#ap svg{display:block}#cmp #back{position:absolute;left:0;bottom:44px}#sliders label{white-space:nowrap}#sliders label::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:7px}#sliders input::-webkit-slider-thumb{background:var(--c)}#sliders input::-moz-range-thumb{background:var(--c)}input.flat::-webkit-slider-runnable-track{background:var(--line)}
+@media(min-width:900px){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 440px}header{grid-column:1/-1}#stage,#desk{grid-row:2}#desk{border-top:0;border-left:1px solid var(--line);align-content:start;overflow:auto}}
+@media(max-height:700px){#scale{height:58px}#sliders{min-height:0}.s{min-height:34px}}</style>
+<section id="desk"><canvas id="scale" role="slider" tabindex="0" aria-label="Time in the shot"></canvas>
+<div class="row"><div class="row two"><button id="simple" aria-pressed="true">Simple</button><button id="adv" aria-pressed="false">Advanced</button></div><button id="play" class="hot grow">Play</button><button id="rates" aria-label="Speed">0.25×</button></div>
+<div id="sp"><div class="s"><label for="power">Power</label><input type="range" id="power" min="0" max="100" value="50"><output></output></div></div>
+<div id="ap" hidden><div class="row pull" id="chips"></div><div id="sliders"></div>
+<div class="row"><div class="row two"><button id="all" aria-pressed="true">Whole move</button><button id="one" aria-pressed="false">Moment</button></div><span class="grow"></span><button data-do="undo" aria-label="Undo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3 2.5 6.5 6 10M3 6.5h7.5a4 4 0 0 1 0 8H7"/></svg></button><button data-do="redo" aria-label="Redo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 3.5 3.5L12 10m3-3.5H7.5a4 4 0 0 0 0 8H11"/></svg></button><button data-do="keep">Save</button></div></div>
+<div class="row" id="acts"><button data-do="undo">Undo</button><button data-do="redo">Redo</button><button id="keep" data-do="keep" class="grow">Save this move</button><button id="use" aria-pressed="false" hidden>Use in game</button></div>
+<div class="row pull" id="saves" aria-label="Saved moves"></div>
+<p id="where" role="status"></p>
+</section>
+<script>const VER='1224-2'</script>
+<script src="vendor/three.min.js?v=1224-2"></script>
+<script src="lab/stage.js?v=1224-2"></script>
+<script src="assets/gear/loft.js?v=1224-2"></script>
+<script src="assets/gear/bat.js?v=1224-2"></script>
+<script src="assets/players/sculpt.js?v=1224-2"></script>
+<script src="assets/players/shapes.js?v=1224-2"></script>
+<script src="assets/players/kitbag.js?v=1224-2"></script>
+<script src="assets/players/kits.js?v=1224-2"></script>
+<script src="assets/players/clothes.js?v=1224-2"></script>
+<script src="assets/players/figure.js?v=1224-2"></script>
+<script src="assets/moves/base.js?v=1224-2"></script>
+<script src="assets/players/detail.js?v=1224-2"></script>
+<script src="assets/players/faces-data.js?v=1224-2"></script>
+<script src="assets/players/faces.js?v=1224-2"></script>
+<script src="assets/moves/batting/grip.js?v=1224-2"></script>
+<script src="lab/catalogue.js?v=1224-2"></script>
+<script src="lab/core.js?v=1224-2"></script>
+<script src="lab/hand.js?v=1224-2"></script>
+<script src="lab/store.js?v=1224-2"></script>
+<script src="lab/lab.js?v=1224-2"></script>
+</body></html>
