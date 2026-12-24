@@ -50,7 +50,7 @@ function drivePhase(D,t){
 function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
- const across=grip[2]-.124+(D.close||0)
+ const across=grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
  const forward=ball[0]-D.sweet[0]
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))

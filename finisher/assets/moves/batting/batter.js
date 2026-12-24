@@ -294,7 +294,7 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   for(const s of [top,low]){
    const grip=hand.clone().addScaledVector(d,s===top?0:.125)
    const follow=drive&&s===top?max(0,rel+(drive.high||0)):0
-   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,step,crown,follow,drive?.aside)
+   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,drive?.dead&&rel>.02?0:step,crown,follow,drive?.aside)
    hold[s]=r.pole
    P[s+'H']=r.W.toArray()
    P[s+'E']=r.pole.toArray()

@@ -355,6 +355,8 @@
     // and the back elbow is tucked in: nearer the body than the gloves are.
     const rear=side===1?'R':'L',wrist=b['ha'+lead].position,tuck=b['fa'+rear].position
     m.ahead=side*(hand.x-knee.x);m.hang=Math.atan2(hypot(wrist.x-elbow.x,wrist.z-elbow.z),elbow.y-wrist.y)/rad;m.tuck=b['ha'+rear].position.z-tuck.z
+    // Seen by the bowler: elbow, gloves and toe of the bat hang in one line.
+    const drop=(elbow.y-hand.y)/(elbow.y-tip.y);m.line=hand.z-lerp(elbow.z,tip.z,drop)
     m.elbow=elbow.y-hand.y;m.head=side*(crown.x-foot.x);m.headLine=s.strike.ball.z-crown.z
     const blade=new THREE.Line3(hand,tip),near=new V()
     for(let u=0;u<=1;u+=.05){const q=foot.clone().lerp(knee,u);blade.closestPointToPoint(q,true,near);m.pad=min(m.pad,near.distanceTo(q))}
@@ -367,8 +369,15 @@
   // It drops at his feet: a small hop, and it hardly rolls away in the first second.
   for(let t=.12;t<=1;t+=.04){const v=sample(s,min(t,s.time),new V());m.hop=max(m.hop,v.y);m.far=max(m.far,s.impact.distanceTo(v))}
   if(!Object.values(m).every(Number.isFinite)||s.shot!=='defend'||s.miss||m.gap>.005||m.plant>.01||m.give>.08||m.face<14||m.face>40||
-   m.elbow<.02||m.head<-.12||abs(m.headLine)>.22||m.pad<.10||m.pad>.36||m.helmet<.26||m.joint>177||m.tip>17||m.elbowStep>.07||m.hop>.75||m.far>4||m.ahead<0||m.hang>50||m.tuck<0)fail('forward defence',[side,angle,ball,m])
+   m.elbow<.02||m.head<-.12||abs(m.headLine)>.22||m.pad<.10||m.pad>.36||m.helmet<.26||m.joint>177||m.tip>17||m.elbowStep>.07||m.hop>.75||m.far>4||m.ahead<0||m.hang>50||m.tuck<-.08||abs(m.line)>.23)fail('forward defence',[side,angle,ball,m])
   defence.push(m)
+ }
+ // Any ball he may block: the front elbow never jumps, before or after it.
+ for(let k=0;k<60;k++){
+  const side=k%2?1:-1,ball={L:.6+(k*7%40)/10.5,x:-.2+(k*11%17)/35},s=load(8,side,{angle:-40+(k*13%80),mode:0,shot:'defend',ball,seed:k})
+  let q=null,m=0
+  for(let j=-60;j<=200&&!s.miss;j++){poseBatter(s.contact+j/240*(j<0?s.scale:1),0);const e=hitter.fig.b[side===1?'faL':'faR'].position.clone();if(q)m=max(m,e.distanceTo(q));q=e}
+  if(m>.075)fail('defence elbow',[side,ball,m])
  }
  gaps.sort((a,b)=>a-b)
  return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
