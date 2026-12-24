@@ -54,9 +54,9 @@ function incomingPosition(s,u,out){
 const stumpTime3=.24// from the ball in his gloves to the bails
 // Swing across the ball in front of the pad. Use an earlier point on
 // the same flight, retaining the time basis for drift and spin.
-function meetInFront(s,impact,vin,reach){
+function meetInFront(s,impact,vin,reach,late=false){
  const time=max(s.first+.025,s.incoming-reach/vin.z)
- if(time>=s.incoming)return
+ if(time>=s.incoming&&!late)return// late: he lets it come on to him
  s.flightTime=s.incoming
  s.incoming=time
  incomingPosition(s,time,impact)
@@ -158,7 +158,7 @@ function decide(fixture=null){
   miss=abs(impact.x)<.3&&Math.random()<beaten+.26*max(0,trick.strange-.1)+.34*trap.shock*(1-.8*bad)
  }
  // Too high to play: he gets under it. Only a man full of himself takes it on.
- const duck=!fixture&&!toss&&impact.y>1.60&&(impact.y>1.88||Math.random()>.18+.55*belief.aggro+.25*calm3)
+ let duck=!fixture&&!toss&&impact.y>1.60&&(impact.y>1.88||Math.random()>.18+.55*belief.aggro+.25*calm3)
  if(duck)miss=true
  const wideEdge=.054+.008*min(0,calm3)-(type==='Anchor'?-.006:0)// a shaken man plays with hard hands
  let edge=!miss&&abs(across)>wideEdge
@@ -179,12 +179,14 @@ function decide(fixture=null){
  }
  if(fixture){angle=fixture.angle;mode=fixture.mode;miss=fixture.miss;edge=!!fixture.edge;across=fixture.across||0;offset=fixture.offset||0}
  const stroke=fixture?.shot||pickShot({angle,length,spin,height:impact.y,line:impact.x,power:mode,charge,type})
+ // Nobody blocks a ball at his head: he goes under it.
+ if(stroke==='block'&&!fixture&&!toss&&impact.y>1.35){duck=miss=true;edge=false}
  const intent=Object.freeze({shot:stroke,power:mode,angle,charge,side:m,lean:belief.lean,depth:belief.depth,
   rootX:m*(-.33+belief.lean*.245),rootZ:8.98-belief.depth*.30,meetZ:charge?meet+.38:8.98-belief.depth*.30})
  const sweep=shotBook[stroke].knee
  if(!toss&&drives[stroke]){
   // Meet a drive in front of the stride along the actual incoming flight.
-  meetInFront(incomingData,impact,vin,driveReach(stroke,angle,impact.x-intent.side*intent.rootX)-(intent.meetZ-impact.z))
+  meetInFront(incomingData,impact,vin,driveReach(stroke,angle,impact.x-intent.side*intent.rootX,impact.y)-(intent.meetZ-impact.z),!!drives[stroke].near)
   incoming=incomingData.incoming
  }
  if(!toss&&(sweep||stroke==='pull'||stroke==='hook')){
@@ -210,10 +212,10 @@ function decide(fixture=null){
  const slip=.52
  let normal=desired.clone().multiplyScalar(desiredSpeed).addScaledVector(vin,-slip).normalize()
  let idealSpeed=desiredSpeed*desired.dot(normal)
- if(stroke==='defend'){
+ if(drives[stroke]?.dead){
   // A defence kills the ball: the hands are ahead of the blade, so the face
   // looks down at the pitch, and they give way a little as the ball arrives.
-  const down=(17+19*clamp((impact.y-.14)/.20)+between(-2,2))*rad,flat=hypot(normal.x,normal.z)
+  const down=((stroke==='block'?35+18*smooth(.95,1.45,impact.y):17+19*clamp((impact.y-.14)/.20))+between(-2,2))*rad,flat=hypot(normal.x,normal.z)
   normal.set(normal.x/flat*cos(down),-sin(down),normal.z/flat*cos(down))
   idealSpeed=between(4,6.5)
  }
@@ -235,7 +237,7 @@ function decide(fixture=null){
  if(!miss){
   let impulse=transfer*relative
   velocity.multiplyScalar(slip).addScaledVector(normal,impulse+(1-slip)*vin.dot(normal))
-  if(stroke==='defend')velocity.multiplyScalar(.62)// soft hands take the rest out of it
+  if(drives[stroke]?.dead)velocity.multiplyScalar(.62)// soft hands take the rest out of it
   if(edge){
    // Thin edges preserve more forward momentum. Thicker ones deflect across the cordon.
    const thickness=clamp(1-(abs(across)-wideEdge)/radius)

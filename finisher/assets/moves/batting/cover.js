@@ -32,7 +32,8 @@ function driveTurn(shot,angle,z){
  return clamp(.35*angle*rad+.5*line,...range)
 }
 // How far in front of the stumps' line of his feet the bat meets the ball.
-function driveReach(shot,angle,z){
+function driveReach(shot,angle,z,y){
  const D=drives[shot],a=driveTurn(shot,angle,z)
+ if(D.near)return backReach(y)
  return a?clamp(drivePivot[0]+(D.sweet[0]-drivePivot[0]-(z-drivePivot[1])*sin(a))/cos(a),.55,.98):D.sweet[0]
 }

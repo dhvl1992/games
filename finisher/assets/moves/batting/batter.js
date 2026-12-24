@@ -195,7 +195,7 @@ function solveBatter(t,dt){
   if(drives[reference]){
    const focus=smooth(-.32,-.10,rel)
    P.neck=mixA(P.neck,[.016,.01,-.018],focus)
-   eye([.51,1.25-.5*s.strike.turn,0],focus)
+   eye([drives[reference].lookDown||.51,1.25-.5*s.strike.turn,0],focus)
   }
   const gone=(s.miss||s.edge)?-.5:PI/2-m*s.a*rad;
   eye([(s.shot==='loft'||s.shot==='hook')&&!s.miss?-.24:drives[reference]?.dead&&!s.miss?.46:.05,clamp(gone,-.8,2.6),0],ease(clamp((rel-.13)/.34)));

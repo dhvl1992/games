@@ -238,3 +238,13 @@ Photographs guide this stroke: stance, stride, downswing, contact and finish. On
 Photographs guide this stroke: stance, stride, the bat coming down, and contact from both ends. Only the positions were taken. `assets/moves/batting/defence.js` gives him a longer stride on to the heel, a front knee bent to about 60° and a back knee to about 45°, the back folded over and the head over the ball and a high front elbow. The gloves are 12–30 cm ahead of the front knee before the ball arrives, the front forearm hangs down to them and the back elbow is tucked in. Seen by the bowler the front elbow, the gloves and the blade hang close to the body in one line that ends at the pad. The hands lead the blade, so the face looks about 30–35° down at the pitch, and nothing swings on after the ball. To a ball that climbs he stands taller. The knees go past the 20–35° of the table above on purpose: the photographs show him getting down to the ball.
 
 `js/physics.js` plays it with soft hands: the ball goes into the ground at his feet and stays within a couple of metres. `tests/batting.js` plays six balls for each hand.
+
+## Step 2 review — back-foot defence
+
+![Side views before, at and after contact](docs/back-foot-defence-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/back-foot-defence.webp)
+
+The joints were read from nine photographs (stance, back foot going, top, just before and contact, from the side and the bowler’s end) and turned into metres with the length of the leg. Checked that way the bat measured 86 cm, against 85 cm in the game. `assets/moves/batting/back-defence.js` holds the numbers. The back foot goes first and the front foot follows. He stays tall, meets the ball late under his eyes with the front shoulder up and the back one down, and holds the bat dead with the face about 33° down.
+
+To a ball that climbs he goes up on his toes and takes it higher on the blade. Above 1.35 m he ducks: nobody blocks a ball at his head. `tests/batting.js` plays six set balls and sixty varied ones. For any new stroke, mark the joints on the photographs first: it shows what the eye misses, such as the lift of the front shoulder here.
