@@ -39,8 +39,9 @@ Flat video has no depth, so a leg that points at the camera looks bent. From the
 | Knees in the stance | 15-25 deg | 48-70 | 16-23 |
 | Front knee at the ball, drives and forward defence | 20-35 deg | 18-76 | 31-34 |
 | Back knee at the ball, drives and forward defence | 10-25 deg | 43-123 | 16-24 |
-| Any knee, any shot except the sweep | | 6-125 deg | 14-34 |
-| Lowest hips except the sweep | | 54 cm | 82 cm |
+| Knee bend outside sweeps and the straight-drive front knee after impact | 8-36 deg | 6-125 deg | 14-35 |
+| Straight drive, front knee after impact | 33-65 deg | 26-29 deg | 34-64 deg |
+| Lowest hips except the sweep | | 54 cm | 79 cm |
 | Fastest hip rise or fall in 0.1 s, except the sweep | a few cm | 13.7 cm | 5.5 cm |
 | Fastest in the sweep | | 22.7 cm | 11.0 cm |
 
@@ -48,11 +49,13 @@ Flat video has no depth, so a leg that points at the camera looks bent. From the
 
 ## Step 2 review — straight drive
 
-![Straight drive at 292 ms after contact, first version on the left and updated finish on the right](docs/straight-drive-finish.webp)
+![Straight drive from the side at 292 ms after contact, previous and updated finish](docs/straight-drive-side.webp)
+
+[Check the same moment from the bowler’s end](docs/straight-drive-finish.webp)
 
 [Watch the two versions in slow motion from the side and the bowler’s end](docs/straight-drive.webp)
 
-Both columns use the same seeded ball and target angle. Each column is aligned to its own impact. Both use the same contact timing. Compare the front pad, the angle of the forearm and the position of the helmet relative to the handle. In `?batlab` select **Reference strokes → Straight drive** with **Auto shot**. Review the front foot, leading elbow and space between the gloves and helmet in both views. The Action Lab recording is `lab/films/batter-straight.json`.
+Both columns use the same seeded ball and target angle. Each column is aligned to its own impact. Both use the same contact timing. Watch the hips move toward the planted foot while the back heel rises. In the front view check the angle of the forearm and the position of the helmet beside the handle. In `?batlab` select **Reference strokes → Straight drive** with **Auto shot**. Review the front foot, leading elbow and space between the gloves and helmet in both views. The Action Lab recording is `lab/films/batter-straight.json`.
 
 The supplied clip at 11.7–13.5 s and the hand-estimated poses in `batting_shots.json` guide this stroke. In `assets/moves/batting/straight.js` the leg solver fits those poses to our player. The back shoe pivots on its toe. The hips start opening ahead of the chest and the hands slow before impact. The bat travels through two intermediate directions so the high backlift can unwind without reversing the blade. The toe stays down in the held finish.
 
@@ -61,13 +64,16 @@ The supplied clip at 11.7–13.5 s and the hand-estimated poses in `batting_shot
 | −186 ms | Raised blade, forward stride underway |
 | −58 ms | Front shoe planted, heel of the rear shoe rising |
 | 0 ms | Blade presented down the pitch, ball in front of the pad |
+| 0 to +230 ms | Hips travel forward, front knee bends from 34° to 64°, back knee lowers and rear toe stays planted |
 | +230 to +930 ms | High leading elbow, gloves in front, steady handle and blade |
 
 The contact solver targets 94.2 cm in front of the batter's origin on bounced deliveries, subject to pitch timing. The controlled drive caps tip speed at 19.2 m/s at impact. This can change the outgoing ball. The timings and speed are targets for this example. Other deliveries can produce a softer strike.
 
 The updated finish uses the supplied front-view still as a visual guide. The front foot opens during the stride. The torso leans to the off side and the leading elbow rises above the top glove as the bat comes through. The grip solver searches close to the previous elbow angle to keep this movement smooth.
 
-In the held example, the front ankle is 9 cm across from the knee and the leading elbow is at least 20 cm higher than the wrist. These are measurements of the game rig. The camera angle and partial view of the reference do not establish exact joint coordinates. The browser checks these relationships for both batting sides along with head position, forearm clearance, blade direction and elbow movement.
+The side-view still guides the movement after impact. A shorter stride leaves room for the front knee to move over the foot. The existing contact limits still apply. In the reference delivery the hips advance 19.7 cm from impact to the hold, the back knee drops 10.4 cm and the heel rises another 9.1 cm. The front knee finishes 16.6 cm ahead of the ankle. These distances describe the pose. The game does not measure foot pressure.
+
+In the held example, the front ankle is 9 cm across from the knee and the leading elbow is at least 19 cm higher than the wrist. These are measurements of the game rig. The camera angle and partial view of the reference do not establish exact joint coordinates. The browser checks these relationships for both batting sides along with head position, forearm clearance, blade direction and elbow movement.
 
 The other eight strokes still use the earlier system below. The previous nine-stroke preview includes the superseded straight drive. The reference off and on drives still need back-foot work. A passing contact test alone does not establish that a shot looks natural.
 

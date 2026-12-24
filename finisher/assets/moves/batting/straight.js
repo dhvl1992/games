@@ -8,16 +8,16 @@ const straightDrive={
  start:-.440,lift:-.415,top:-.186,plant:-.058,finish:.230,hold:.930,
  sweet:[.942,.320,.085],tipSpeed:19.2,
  pelvis:[[.035,.906,-.319],[.195,.850,-.321],[.371,.832,-.336],[.419,.865,-.270]],
- neck:[[.014,.262],[.224,.186],[.359,.118],[.163,.305]],
- hips:[2.369,9.916,31.296,45.081],chest:[9.693,-16.678,48,53.522],
+ neck:[[.014,.262],[.224,.186],[.359,.118],[.154,.27]],
+ hips:[2.369,9.916,31.296,45.081],chest:[9.693,-16.678,48,65],
  tilt:[5.527,14.181,-15.019,-26],
- front:[[.19,-.22,0,15],[.66,-.105,.03,57],[.76,-.085,0,86],[.76,-.085,0,86]],
- rear:[[-.19,-.22,0,-3],[-.19,-.22,0,-3],[-.19,-.22,.05,15],[-.17,-.22,.12,35]],
+ front:[[.19,-.22,0,15],[.60,-.105,.03,57],[.69,-.085,0,86],[.69,-.085,0,86]],
+ rear:[[-.19,-.22,0,-3],[-.19,-.22,0,-3],[-.19,-.22,.08,27],[-.19,-.22,.26,71]],
  lead:[[.4,-.5,.3],[.8,-.4,.5],[.8,.8,.3],[.70,1.6,-.25]],
  trail:[[-1,-.3,-.3],[-1,.2,0],[-.5,-1,.3],[.2,-1,.4]],
- topHand:[.082,1.227,.077],finishHand:[.89,1.355,-.045],
+ topHand:[.082,1.227,.077],finishHand:[.975,1.35,-.041],
  raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.995,-.063],
- through:[.277,-.961,.02],end:[.50,-.865,-.008]
+ through:[.277,-.961,.02],end:[.59,-.81,-.008]
 }
 function drivePhase(t){
  t=min(t,straightDrive.hold)
@@ -53,13 +53,16 @@ function driveBody(P,t,strike,move){
  // The game has three spine links. Share lean between pelvis and trunk.
  const lean=Math.asin(hypot(x,z)/.52),side=Math.atan2(x,z)-yaw
  P.hip=hip
- P.knees=mix([[24,23],[29.9,25],[29.3,23.5],[26,24]])
+ // The front knee accepts the weight as the back heel rolls up.
+ // standOn solves the hips from these leg lengths and the two supports.
+ const transfer=smooth(0,straightDrive.finish,t)
+ P.knees=mix([[24,23],[29.9,25],[34,22],[64,35]])
  P.hipR=[lean*cos(side)*.66,yaw,-lean*sin(side)*.88]
  P.spine=[lean*.40,clamp(chest-yaw,-35*rad,35*rad),-turn(straightDrive.tilt,1)*.85]
  const advance=t<straightDrive.top?smooth(straightDrive.lift,straightDrive.top,t):smooth(straightDrive.top,straightDrive.plant,t)
  const front=t<straightDrive.top?mixA(straightDrive.front[0],straightDrive.front[1],advance):mixA(straightDrive.front[1],straightDrive.front[2],advance)
  const rear=t<0?mixA(straightDrive.rear[1],straightDrive.rear[2],smooth(straightDrive.top,straightDrive.plant,t)):
-  mixA(straightDrive.rear[2],straightDrive.rear[3],smooth(.055,straightDrive.finish,t))
+  mixA(straightDrive.rear[2],straightDrive.rear[3],transfer)
  for(const [leg,[x,z,rise,angle]] of [['L',front],['R',rear]]){
   const yaw=angle*rad,pitch=Math.atan2(rise,.155)
   const lift=leg==='L'&&t<straightDrive.top?.048*sin(PI*advance):0
@@ -74,7 +77,8 @@ function driveBody(P,t,strike,move){
   P[leg+'F'][0]+=dx
   P[leg+'F'][2]+=dz
   P[leg+'A']=[pitch,yaw]
-  P[leg+'K']=[sin(yaw),.15,cos(yaw)]
+  // Follow the planted foot while keeping the bent knee inside the bat path.
+  P[leg+'K']=[sin(yaw),.15,cos(yaw)-(leg==='L'?.16*transfer:0)]
  }
 }
 // Follow the two estimated arcs by angular distance. Each segment transports
