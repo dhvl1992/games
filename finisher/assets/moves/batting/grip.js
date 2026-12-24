@@ -19,7 +19,7 @@ function handOn(a,d,at,sg,out){
 const tryH={},bestH={},upA=new V(),axis=new V(),pa=new V(),pb=new V(),E1=new V(),aa=new V(),cq=new Q4(),loc=new V();
 // Find the elbow. want: where it would like to point.
 // low: he is only waiting, so the elbow hangs.
-function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0){
+function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08){
  const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26;cq.copy(f.b.chest.quaternion).invert();
  const spine0=f.b.hips.position,spine1=f.b.chest.position;let best=1e9,ang=0;
  // Transport the bend direction itself. A saved angle flips its elbow
@@ -52,7 +52,7 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0){
   // Prefer a steep forearm with the elbow above the top glove. These
   // offsets are in metres and mirror across the pitch for a left-hander.
   // Score the elbow candidates, leaving the handle and arm lengths fixed.
-  const shape=lift*(52*max(0,.21+o.W.y-E1.y)+12*abs(E1.z-o.W.z+.08)+6*abs(sg*(E1.x-o.W.x)+.12))
+  const shape=lift*(52*max(0,.21+o.W.y-E1.y)+(aside<.05?30:12)*abs(E1.z-o.W.z+aside)+6*abs(sg*(E1.x-o.W.x)+.12))
   const c=shape+max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
   if(c<best){best=c;ang=th}
  }

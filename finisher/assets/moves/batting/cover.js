@@ -5,7 +5,7 @@
 // the off side. Rows are setup, top, contact and finish. Metres and degrees.
 const coverDrive={
  knees:[[24,23],[28,25],[34,15],[34,19]],
- start:-.440,lift:-.415,top:-.186,plant:-.100,heelUp:.100,finish:.260,hold:.930,
+ range:[.10,.62],start:-.440,lift:-.415,top:-.186,plant:-.100,heelUp:.100,finish:.260,hold:.930,
  chestLead:.80,sweet:[.942,.320,.085],tipSpeed:19.2,
  pelvis:[[.035,.906,-.319],[.195,.850,-.321],[.371,.832,-.336],[.430,.850,-.300]],
  neck:[[.014,.262],[.224,.186],[.375,.155],[.365,.200]],
@@ -23,15 +23,16 @@ const coverDrive={
  // stays nearly upright. The squarer he drives, the further out it goes.
  stop(turn){const w=clamp((turn-.24)/.36);return [.42+.20*w,-.84,-.03+.22*w]}
 }
-// How far to the off side he turns: half from where he wants to hit it,
+// How far he turns to the line of the stroke: half from where he wants to hit it,
 // half from where the ball is. The front foot then goes beside the ball.
 function driveTurn(shot,angle,z){
- if(shot!=='cover')return 0
+ const range=drives[shot]?.range
+ if(!range)return 0
  const line=Math.atan2(z-drivePivot[1],.92)-.264
- return clamp(.35*angle*rad+.5*line,.10,.62)
+ return clamp(.35*angle*rad+.5*line,...range)
 }
 // How far in front of the stumps' line of his feet the bat meets the ball.
 function driveReach(shot,angle,z){
  const D=drives[shot],a=driveTurn(shot,angle,z)
- return a?clamp(drivePivot[0]+(D.sweet[0]-drivePivot[0]-(z-drivePivot[1])*sin(a))/cos(a),.55,.95):D.sweet[0]
+ return a?clamp(drivePivot[0]+(D.sweet[0]-drivePivot[0]-(z-drivePivot[1])*sin(a))/cos(a),.55,.98):D.sweet[0]
 }
