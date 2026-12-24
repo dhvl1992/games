@@ -5,6 +5,7 @@
 // The held pose follows the later front-view reference. The head goes
 // beside the bat and the front foot opens before it takes the weight.
 const straightDrive={
+ knees:[[24,23],[28,25],[34,17],[57,33]],
  start:-.440,lift:-.415,top:-.186,plant:-.100,heelUp:.100,finish:.230,hold:.930,
  sweet:[.942,.320,.085],tipSpeed:19.2,
  pelvis:[[.035,.906,-.319],[.195,.850,-.321],[.371,.832,-.336],[.419,.865,-.270]],
@@ -20,10 +21,21 @@ const straightDrive={
  raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.995,-.063],
  through:[.277,-.961,.02],end:[.59,-.81,-.008]
 }
-function drivePhase(t){
- t=min(t,straightDrive.hold)
- const i=t<straightDrive.top?0:t<0?1:2
- const u=i===0?clamp((t-straightDrive.start)/(straightDrive.top-straightDrive.start)):i===1?clamp(1-t/straightDrive.top):clamp(t/straightDrive.finish)
+// A cover drive is the same drive, aimed at cover. So the whole man is worked
+// out as if he drives straight, about the back foot, and then turned to the
+// off side by strike.turn. For the straight drive the turn is nought.
+const drivePivot=[-.19,.11]
+const drives={get straight(){return straightDrive},get cover(){return coverDrive}}
+function driveAxes(a){
+ const c=cos(a),s=sin(a),[ox,oz]=drivePivot
+ const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
+ const move=(f,v)=>{const q=f([v[0]-ox,v[1],v[2]-oz]);return [q[0]+ox,q[1],q[2]+oz]}
+ return {into,out,at:v=>move(into,v),back:v=>move(out,v)}
+}
+function drivePhase(D,t){
+ t=min(t,D.hold)
+ const i=t<D.top?0:t<0?1:2
+ const u=i===0?clamp((t-D.start)/(D.top-D.start)):i===1?clamp(1-t/D.top):clamp(t/D.finish)
  const mix=(rows,k=ease(u))=>mixA(rows[i],rows[i+1],k)
  // Give the hips and then the chest a head start on the hands.
  // The shift vanishes at the top and at contact, preserving both poses.
@@ -35,50 +47,51 @@ function drivePhase(t){
 }
 // Fit the reference stance to the solved handle. Allow movement across
 // the crease before planting. Keep both supports fixed through contact.
-function driveBody(P,t,strike,move){
- const {i,u,mix,turn}=drivePhase(t)
- const across=strike.grip.z-.124
- const forward=strike.ball.x-straightDrive.sweet[0]
- const shift=smooth(straightDrive.start,straightDrive.top,t)
- const hip=mix(straightDrive.pelvis,i===1?u**1.15:ease(u))
+function driveBody(D,P,t,strike,step){
+ const {i,u,mix,turn}=drivePhase(D,t)
+ const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
+ const across=grip[2]-.124
+ const forward=ball[0]-D.sweet[0]
+ const shift=smooth(D.start,D.top,t)
+ const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift
  hip[1]-=.021*shift
- hip[1]+=clamp((strike.grip.y-.937)*.52,-.09,.055)*shift
+ hip[1]+=clamp((grip[1]-.937)*.52,-.09,.055)*shift
  hip[2]+=.33+(across-.33)*shift
  // Like the main leg solver, apply a reach adjustment to the whole base.
  const dx=clamp(move[0],-.06,.06)*shift,dz=clamp(move[2],-.06,.06)*shift
  hip[0]+=dx
  hip[2]+=dz
- const yaw=turn(straightDrive.hips,1.1,.8),chest=turn(straightDrive.chest,1.3,.60)
- const [x,z]=mix(straightDrive.neck,i===1?u**1.35:ease(u))
+ const yaw=turn(D.hips,1.1,.8),chest=turn(D.chest,1.3,D.chestLead||.60)
+ const [x,z]=mix(D.neck,i===1?u**1.35:ease(u))
  // The game has three spine links. Share lean between pelvis and trunk.
  const lean=Math.asin(hypot(x,z)/.52),side=Math.atan2(x,z)-yaw
  P.hip=hip
  // The knee is already bent on landing. Load the front leg during
  // the downswing, then let the remaining movement settle into the hold.
- const load=smooth(straightDrive.plant,0,t)
- const follow=smooth(0,straightDrive.finish,t)
- if(t<straightDrive.plant)P.knees=mixA([24,23],[28,25],shift)
- else if(t<0)P.knees=mixA([28,25],[34,17],load)
- else P.knees=mixA([34,17],[57,33],follow)
+ const load=smooth(D.plant,0,t)
+ const follow=smooth(0,D.finish,t)
+ if(t<D.plant)P.knees=mixA(D.knees[0],D.knees[1],shift)
+ else if(t<0)P.knees=mixA(D.knees[1],D.knees[2],load)
+ else P.knees=mixA(D.knees[2],D.knees[3],follow)
  // Keep the pelvis more level at impact. Giving this part of the lean to
  // the trunk lets standOn carry the hips forward over the planted shoe.
- const flex=lean*sin(side)*.72*smooth(straightDrive.top,0,t)*(1-follow)
+ const flex=lean*sin(side)*.72*smooth(D.top,0,t)*(1-follow)
  P.hipR=[lean*cos(side)*.66,yaw,-lean*sin(side)*.88+flex]
- P.spine=[lean*.40,clamp(chest-yaw,-35*rad,35*rad),-turn(straightDrive.tilt,1)*.85-flex]
- const advance=t<straightDrive.top?smooth(straightDrive.lift,straightDrive.top,t):smooth(straightDrive.top,straightDrive.plant,t)
- const front=t<straightDrive.top?mixA(straightDrive.front[0],straightDrive.front[1],advance):mixA(straightDrive.front[1],straightDrive.front[2],advance)
- const roll=smooth(straightDrive.top,straightDrive.heelUp,t)
- const rear=mixA(straightDrive.rearStart,straightDrive.rearEnd,roll)
+ P.spine=[lean*.40,clamp(chest-yaw,-35*rad,35*rad),-turn(D.tilt,1)*.85-flex]
+ const advance=t<D.top?smooth(D.lift,D.top,t):smooth(D.top,D.plant,t)
+ const front=t<D.top?mixA(D.front[0],D.front[1],advance):mixA(D.front[1],D.front[2],advance)
+ const roll=smooth(D.top,D.heelUp,t)
+ const rear=mixA(D.rearStart,D.rearEnd,roll)
  for(const [leg,[x,z,rise,angle]] of [['L',front],['R',rear]]){
   const yaw=angle*rad,pitch=Math.atan2(rise,.155)
-  const lift=leg==='L'&&t<straightDrive.top?.048*sin(PI*advance):0
+  const lift=leg==='L'&&t<D.top?.048*sin(PI*advance):0
   if(leg==='R'){
    // Rotate about the tip of the sole. Changing just ankle height makes
    // the back shoe float. This point is 17.2 cm ahead of the ankle.
    const reach=.172*cos(pitch)-.085*sin(pitch)
-   const toeX=straightDrive.rearStart[0]+.073+.172*sin(straightDrive.rearStart[3]*rad)
-   const toeZ=straightDrive.rearStart[1]+.172*cos(straightDrive.rearStart[3]*rad)
+   const toeX=D.rearStart[0]+.073+.172*sin(D.rearStart[3]*rad)
+   const toeZ=D.rearStart[1]+.172*cos(D.rearStart[3]*rad)
    P.RF=[toeX-reach*sin(yaw)+forward*shift,.085*cos(pitch)+.172*sin(pitch),toeZ-reach*cos(yaw)+.33+(across-.33)*shift]
   }else P.LF=[x+forward*shift,.085+rise+lift,z+.33+(across-.33)*shift]
   P[leg+'F'][0]+=dx
@@ -87,34 +100,45 @@ function driveBody(P,t,strike,move){
   // Follow the planted foot while keeping the bent knee inside the bat path.
   P[leg+'K']=[sin(yaw),.15,cos(yaw)-(leg==='L'?.16*follow:0)]
  }
+ // Turn him to the line of the stroke while the front foot goes there.
+ const a=strike.turn*smooth(D.start,D.top,t)
+ if(!a)return
+ const line=driveAxes(a)
+ for(const k of ['hip','LF','RF'])P[k]=line.back(P[k])
+ for(const k of ['LK','RK'])P[k]=line.out(P[k])
+ for(const k of ['hipR','LA','RA'])P[k][1]-=a
 }
-// Follow the two estimated arcs by angular distance. Each segment transports
+// Follow the estimated arcs by angular distance. Each segment transports
 // the face from impact so the blade never flips during the high backlift.
-function driveSwing(sw,t,from){
+function driveSwing(D,sw,t,stance){
  const s=sw.strike
  if(abs(t)<=.006)return strikeAt(s,t)
+ const aim=driveAxes(s.turn),vec=v=>new V(...aim.into(v.toArray())),spot=v=>new V(...aim.at(v.toArray()))
+ const d0=vec(s.d),n0=vec(s.n),grip=spot(s.grip),ball=spot(s.ball)
+ const from=[aim.at(stance[0]),aim.into(stance[1]),aim.into(stance[2])]
  const before=t<0
- const mid=new V(...(before?straightDrive.down:straightDrive.through)).normalize()
- const end=new V(...(before?straightDrive.raised:straightDrive.end)).normalize()
- const u=before?clamp(1-t/straightDrive.top):clamp(t/straightDrive.finish)
- const a=s.d.angleTo(mid),b=mid.angleTo(end)
+ const mid=new V(...(before?D.down:D.through)).normalize()
+ const end=new V(...(before?D.raised:D.stop?D.stop(s.turn):D.end)).normalize()
+ const u=before?clamp(1-t/D.top):clamp(t/D.finish)
+ const a=d0.angleTo(mid),b=mid.angleTo(end)
  const arc=(a+b)*(before?1-u**1.13:1-(1-u)**5)
- const first=between3(s.d,mid,clamp(arc/max(a,.001)))
+ const first=between3(d0,mid,clamp(arc/max(a,.001)))
  const d=arc<=a?first.clone():between3(mid,end,clamp((arc-a)/max(b,.001)))
- const n=s.n.clone().applyQuaternion(new Q4().setFromUnitVectors(s.d,first))
+ const n=n0.clone().applyQuaternion(new Q4().setFromUnitVectors(d0,first))
  n.applyQuaternion(new Q4().setFromUnitVectors(first,d))
- const hand=new V(...(before?straightDrive.topHand:straightDrive.finishHand))
- hand.x+=s.ball.x-straightDrive.sweet[0]
- hand.z+=s.grip.z-.124
- hand.lerp(s.grip,before?.9*ease(u)+.1*u:1-ease(u))
- if(before)hand.z+=.045*sin(PI*u)**2
- else{
+ const shift=v=>{const q=new V(...v);q.x+=ball.x-D.sweet[0];q.z+=grip.z-.124;return q}
+ const hand=shift(before?D.topHand:D.finishHand)
+ if(before){
+  hand.lerp(grip,.9*ease(u)+.1*u)
+  hand.z+=.045*sin(PI*u)**2
+ }else{
+  hand.lerp(grip,1-ease(u))
   // Take the handle around the outside of the peak, then hold it still.
   hand.z+=.060*sin(PI*u)**2+.045*ease(u)
   hand.x+=.036*sin(PI*u)**2
  }
- if(t<straightDrive.top){
-  const lift=smooth(straightDrive.start,straightDrive.top,t)
+ if(t<D.top){
+  const lift=smooth(D.start,D.top,t)
   hand.lerp(new V(...from[0]),1-lift)
   const idle=new V(...from[1]).normalize(),face=new V(...from[2])
   const turn=new Q4().setFromUnitVectors(d,idle),start=n.clone().applyQuaternion(turn)
@@ -125,7 +149,7 @@ function driveSwing(sw,t,from){
  }
  if(abs(t)<.036){
   const q=strikeAt(s,t),w=1-smooth(.006,before?.036:.018,abs(t))
-  hand.lerp(q.hand,w);d.lerp(q.d,w).normalize();n.lerp(q.n,w).normalize()
+  hand.lerp(spot(q.hand),w);d.lerp(vec(q.d),w).normalize();n.lerp(vec(q.n),w).normalize()
  }
- return {hand,d,n}
+ return {hand:new V(...aim.back(hand.toArray())),d:new V(...aim.out(d.toArray())),n:new V(...aim.out(n.toArray()))}
 }

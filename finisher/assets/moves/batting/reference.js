@@ -10,12 +10,6 @@ const strokePoses={
  cut:[ // 124, 128, 136, 145, 162. Extend wide, then fold high.
   [-.18,.02,.32,-.57,.78,.23], [.02,.03,.43,-.88,.15,.46],
   [.36,.01,.27,.62,.15,.77], [.37,.19,.21,.51,.78,-.36], [.35,.19,.04,.36,-.07,-.93]],
- cover:[ // 201, 205, 209, 215, 241. Reach over the front pad.
-  [-.24,-.12,.26,-.25,.95,.17], [.04,-.22,.36,-.88,.18,.43],
-  [.42,-.09,.22,.78,-.39,.49], [.39,.16,.23,.84,.02,.55], [.35,.05,.21,.48,.79,.36]],
- off:[ // 278, 280, 284, 288, 304. Straighter through extra cover.
-  [-.24,-.10,.25,-.29,.94,.12], [.04,-.21,.32,-.92,.12,.36],
-  [.43,-.10,.15,.87,-.37,.31], [.42,.14,.12,.90,.41,.16], [.39,.12,.08,.74,.56,-.38]],
  on:[ // 437, 441, 445, 452, 475. Pivot on the back toe.
   [-.21,-.11,.28,-.21,.97,.13], [.04,-.22,.32,-.92,.20,.30],
   [.45,-.06,.04,.80,-.29,-.52], [.40,.13,-.19,.48,.77,-.42], [.36,.13,-.18,-.35,.18,-.92]],
@@ -30,8 +24,7 @@ const strokePoses={
   [.43,-.02,.06,.62,-.38,-.69], [.39,.09,-.09,.45,.54,-.71], [.35,.03,-.13,.15,.95,-.24]]
 }
 function referenceStroke(key,intent){
- if(key==='straight')return key
- if(key==='cover'&&intent.angle<30)return 'off'
+ if(drives[key])return key
  if(key==='cut'&&intent.power<2)return null
  return strokePoses[key]?key:null
 }
@@ -59,7 +52,7 @@ function poseTrack(sw,name){
  return rows.sort((a,b)=>a[0]-b[0])
 }
 function referenceAt(sw,t,C,from){
- if(sw.reference==='straight')return driveSwing(sw,t,from)
+ if(drives[sw.reference])return driveSwing(drives[sw.reference],sw,t,from)
  if(abs(t)<=.008)return strikeAt(sw.strike,t)
  const rows=sw.path??=poseTrack(sw,sw.reference)
  const T=-rows[0][0]
@@ -118,10 +111,9 @@ function referenceFeet(P,key,grip,t){
   return
  }
  if(key==='loft')return
- const across=key==='cover'||key==='off'
  const short=key==='flick'
- const x=short?.24:.43,z=clamp(grip.z-(across?.28:.46),-.42,.38)
+ const x=short?.24:.43,z=clamp(grip.z-.46,-.42,.38)
  foot('L',x,z,key==='on'?1.04:.65,0,plant)
- foot('R',short?-.23:-.38,z+(across?-.23:.07),.56,heel*(short?.32:.75),plant)
+ foot('R',short?-.23:-.38,z+.07,.56,heel*(short?.32:.75),plant)
  P.LK=mixA(P.LK,[.85,.04,.54],plant)
 }

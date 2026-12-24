@@ -62,7 +62,8 @@
   if(pose.some((v,k)=>v.distanceTo(finish[k])>.001))fail('finish seek',[id,side])
  }
  if(arms.grip<.29||arms.forearm<.245||arms.forward<.25||arms.separation<.18||arms.step>.11)fail('sweep arms',arms)
- const feet=()=>['ftL','ftR'].map(k=>joint(hitter,k))
+ // In a drive the back foot rolls up on its toe, so there the tip of the shoe must stay.
+ const feet=s=>['ftL','ftR'].map((k,n)=>drives[s.shot]&&(n===1)===(batSide()===1)?new V(0,-.085,.172).applyQuaternion(hitter.fig.b[k].quaternion).add(hitter.fig.b[k].position):joint(hitter,k))
  for(const [i,row] of fixtures.entries())for(const side of [-1,1]){
   const s=load(i,side),b=hitter.fig.bat
   if(side>0)times.push([row[0],round(s.incoming*1000),round(s.impact.y*100)])
@@ -71,8 +72,8 @@
   let plant,hit,rotation
   for(let j=-36;j<=36;j++){
    const a=inspect(j/120)
-   if(j===-6)plant=feet()
-   if(j>=-6&&j<=6)feet().forEach((x,n)=>maxSlide=max(maxSlide,x.distanceTo(plant[n])))
+   if(j===-6)plant=feet(s)
+   if(j>=-6&&j<=6)feet(s).forEach((x,n)=>maxSlide=max(maxSlide,x.distanceTo(plant[n])))
    if(j<0)minPre=min(minPre,a.gap)
    for(const k of ['L','R']){
     const bone=key=>hitter.fig.b[key+k].position
@@ -109,7 +110,7 @@
  // Measure the rendered glove relative to its moving forearm. Comparing
  // endpoints alone cannot distinguish a full spin from a stationary hand.
  const wrists={poses:0,span:0,step:0,turn:0,grip:0,arm:0,seek:0}
- const referenceNames=['late','cut','cover','off','straight','on','loft','pull','flick']
+ const referenceNames=['late','cut','cover','cover','straight','on','loft','pull','flick']
  const reviews=batLab.references.map((_,i)=>[fixtures.length+i,null,referenceNames[i]])
  for(const [key,i] of Object.entries(cases))reviews.push([i,key,null])
  for(const [i,key,expected] of reviews)for(const side of [-1,1]){
@@ -151,7 +152,7 @@
  // The sweep goes down on one knee. A man coming down the pitch is walking until just before the ball.
  const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],driveFinish:[180,0],hipLow:Infinity,hipSpeed:0,sweepSpeed:0,sweepHip:Infinity,poses:0}
  const span=(k,v)=>{legs[k][0]=min(legs[k][0],v);legs[k][1]=max(legs[k][1],v)}
- const drives=['straight','cover','on','loft','inside','defend']
+ const frontFoot=['straight','cover','on','loft','inside','defend']
  const legCases=[...fixtures.keys(),...batLab.references.map((_,i)=>fixtures.length+i)].map(i=>[i,{}])
  for(const [name,i] of Object.entries(cases))for(let k=0;k<6;k++)legCases.push([i,{shot:name,seed:k,stance:{lean:sin(k*2)*.37,depth:cos(k*2)*.32,aggro:.3+.13*k}}])
  for(const [i,options] of legCases)for(const side of [-1,1]){
@@ -169,7 +170,7 @@
    span(s.shot==='straight'&&j>0?'driveFinish':'any',F)
    span('any',B)
    if(j===-90&&!s.charge){span('stance',F);span('stance',B)}
-   if(j===0&&drives.includes(s.shot)){span('driveFront',F);span('driveBack',B)}
+   if(j===0&&frontFoot.includes(s.shot)){span('driveFront',F);span('driveBack',B)}
   }
  }
  const inside=(k,lo,hi)=>legs[k][0]>=lo&&legs[k][1]<=hi
@@ -274,6 +275,51 @@
    abs(m.atHit-19.2)>.2||m.tip>19.5||abs(m.tipTick)>1)fail('straight drive',[side,m])
   straightChecks.push(m)
  }
+ // The cover drive over its whole range of directions, both hands. Same order of
+ // work as the straight drive: foot, weight, hips, chest, hands, bat.
+ const coverChecks=[]
+ for(const side of [1,-1])for(const [angle,ball] of [[18,{x:.12}],[24,{}],[42,{}],[42,{x:.28}],[42,{L:3.1}],[62,{x:.30}]]){
+  const s=load(fixtures.length+2,side,{angle,shot:'cover',ball}),f=hitter.fig,b=f.b
+  const lead=side===1?'L':'R',rear=side===1?'R':'L',a=driveAxes(s.strike.turn)
+  const line=v=>a.into([v.z,v.y,side*v.x])[0]// how far along the line of the stroke
+  const own=v=>new V(side*v.x,v.y,v.z)
+  const yaw=q=>new THREE.Euler().setFromQuaternion(q.quaternion,'YXZ').y/rad
+  const m={turn:s.strike.turn/rad,plant:0,hip:0,chest:0,hand:0,tip:0,jump:0,elbowStep:0,helmet:Infinity,joint:0,drift:0,atHit:0}
+  let prior,anchor,planted,held
+  for(let j=-60;j<=223;j++){
+   const t=j/240
+   poseBatter(s.contact+t*(t<0?s.scale:1),0)
+   const hand=f.bat.position.clone(),tip=new V(0,-.85,0).applyQuaternion(f.bat.quaternion).add(hand)
+   const elbow=b['fa'+lead].position.clone(),hip=yaw(b.hips),chest=yaw(b.chest)
+   const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position)
+   if(j>-24)m.helmet=min(m.helmet,new THREE.Line3(hand,tip).closestPointToPoint(crown,true,new V()).distanceTo(crown))
+   for(const k of ['L','R'])for(const [x,y,z] of [['ua','fa','ha'],['th','sh','ft']]){
+    const v=key=>b[key+k].position
+    m.joint=max(m.joint,v(x).clone().sub(v(y)).angleTo(v(z).clone().sub(v(y)))/rad)
+   }
+   if(j===-24){anchor=b['ft'+lead].position.clone();planted=line(b.hips.position)}
+   if(anchor)m.plant=max(m.plant,anchor.distanceTo(b['ft'+lead].position))
+   if(prior){
+    const rates={hip:abs(hip-prior.hip)*240,chest:abs(chest-prior.chest)*240,hand:hand.distanceTo(prior.hand)*240,tip:tip.distanceTo(prior.tip)*240}
+    if(j>-44)for(const k of Object.keys(rates))if(rates[k]>m[k]&&(j<=0||k==='tip')){m[k]=rates[k];m[k+'Tick']=j}
+    if(!j)m.atHit=rates.tip
+    m.jump=max(m.jump,hand.distanceTo(prior.hand))
+    m.elbowStep=max(m.elbowStep,elbow.distanceTo(prior.elbow))
+   }
+   if(!j)m.weight=line(b.hips.position)-planted
+   if(j===120){held={hand,tip};const w=tip.clone().sub(hand);m.lean=Math.atan2(w.z,-w.y)/rad;m.ahead=Math.atan2(side*w.x,-w.y)/rad;m.front=line(hand)-line(crown);m.elbow=elbow.y-hand.y}
+   if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
+   prior={hip,chest,hand,tip,elbow}
+  }
+  m.gap=abs(inspect(0).gap)
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='cover'||s.miss||m.gap>.005||m.plant>.01||m.weight<.05||
+   m.hipTick>=m.chestTick||m.chestTick>=m.handTick||m.handTick>=m.tipTick||abs(m.tipTick)>4||m.tip>21||
+   m.jump>.05||m.elbowStep>.06||m.helmet<.16||m.joint>177||m.drift>.012||
+   m.lean<0||m.lean>45||m.ahead<0||m.ahead>45||m.front<.1||m.elbow<0)fail('cover drive',[side,angle,ball,m])
+  // The squarer he drives, the further out the blade stops.
+  if(angle===62&&m.lean<=coverChecks.at(-5).lean+8)fail('cover finish',[side,m])
+  coverChecks.push(m)
+ }
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,legs,straightChecks,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,straightChecks,coverChecks,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

@@ -208,3 +208,13 @@ Reading depth from flat video gave wrong hand paths. The feet and legs still com
 He moves over for the angle of the bowler (over or around the wicket), and the slips stand in line with him.
 Against spin a batter who wants to attack comes down the pitch: two steps, and he meets the ball 1.3 m earlier. A flighted ball tempts him most. If he misses, he is stumped.
 Win odds after this step: 47-51 % for seven kinds of player, 200 matches each.
+
+## Step 2 review — cover drive
+
+![Side views before, at and after contact](docs/cover-drive-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/cover-drive.webp)
+
+Photographs guide this stroke: stance, top, contact, just after contact and four finishes. Only the positions were taken. `assets/moves/batting/cover.js` writes it as a straight drive along its own line and `straight.js` turns the whole man to the off side, 15–35° depending on the ball and the target. The finish is checked: the bat stops in front of him with the hands beside the grille, the front elbow high and the toe down. The blade stops about 6° from upright through mid-off and about 31° out when he drives square.
+
+`tests/batting.js` plays six balls for each hand: the front foot stays still from 100 ms before contact, the hips move at least 5 cm along the line of the stroke, the order is hips, chest, hands, bat, the toe of the bat is fastest at the ball, and the bat stops in front of the helmet with the toe down. Make the same film for any stroke with `python tests/shotfilm.py cover`.

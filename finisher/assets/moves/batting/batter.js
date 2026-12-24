@@ -86,9 +86,9 @@ function solveBatter(t,dt){
   const clear=key==='loft'||key==='inside'?1-smooth(.19,.57,I.y):0
   const fx=I.x-S3.ball[0],fz=I.z-S3.ball[1],sx=clamp(fx*.8,B.back?-.34:-.14,.30),sz=clamp(fz*.8,-.46,.50);
   const bodyAt=(rel,at,sw)=>{
-   if(reference==='straight'){
+   if(drives[reference]){
     const pose={}
-    driveBody(pose,rel,s.strike,sw.move)
+    driveBody(drives[reference],pose,rel,s.strike,sw.move)
     return pose
    }
    const r=track(rows,at),go=ease(clamp((rel+.50)/.34)),front=[(sx+.24*stretch)*go,(sz+.24*stretch)*go],rear=B.back?front:[sx*go*.35,sz*go*.45],body=[lerp(rear[0],front[0],.62),lerp(rear[1],front[1],.62)],P={};
@@ -126,14 +126,6 @@ function solveBatter(t,dt){
     }
    }
    if(reference)referenceFeet(P,reference,s.strike.grip,rel)
-   if(reference==='cover'||reference==='off'){
-    // Stay over the front knee through the high elbow and hold the line.
-    const w=smooth(.005,.17,rel)*(1-smooth(.28,.59,rel))
-    P.hipR[0]+=w*.11
-    P.spine[0]+=w*.10
-    P.spine[2]-=w*.14
-    P.hip[0]+=.075*w
-   }
    if(clear){
     const safe=clear*smooth(-.42,-.15,rel)
     P.RK=mixA(P.RK,[-.94,-.35,.65],safe)
@@ -180,7 +172,7 @@ function solveBatter(t,dt){
     move[1]=clamp(move[1]-need.y*1.5,least,most)
     move[2]=clamp(move[2]+need.z*.9,-.50,.55)
    }
-   if(key==='straight'){
+   if(drives[key]){
     move[1]=0
     new V(...move).clampLength(0,.06).toArray(move)
    }
@@ -200,10 +192,10 @@ function solveBatter(t,dt){
   const tilt=Math.atan2(P.hip[1]+.57-look.y,hypot(forward,across))
   eye([clamp(tilt,-.22,.8),clamp(Math.atan2(forward,across),.53,2.1),0],smooth(-.55,-.14,rel));
   const over=ease(clamp((rel+.30)/.26))*(1-ease(clamp((rel-.14)/.26)));P.neck=mixA(P.neck,[.045,-.035,.045],over);
-  if(reference==='straight'){
+  if(drives[reference]){
    const focus=smooth(-.32,-.10,rel)
    P.neck=mixA(P.neck,[.016,.01,-.018],focus)
-   eye([.51,1.25,0],focus)
+   eye([.51,1.25-.5*s.strike.turn,0],focus)
   }
   const gone=(s.miss||s.edge)?-.5:PI/2-m*s.a*rad;
   eye([(s.shot==='loft'||s.shot==='hook')&&!s.miss?-.24:.05,clamp(gone,-.8,2.6),0],ease(clamp((rel-.13)/.34)));
@@ -252,10 +244,11 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
  // The lead arm opens to leg, the trailing elbow stays below the grip.
  // Blend out of the waiting pose before starting the downswing.
  const sweep=bat&&shotBook[bat.sw.key].knee?smooth(-.48,-.22,rel):0
- if(bat?.sw.reference==='straight'){
-  const {mix}=drivePhase(rel)
-  wantT.set(...X(mix(straightDrive.lead))).normalize()
-  wantL.set(...X(mix(straightDrive.trail))).normalize()
+ const drive=drives[bat?.sw.reference]
+ if(drive){
+  const {mix}=drivePhase(drive,rel),aim=driveAxes(bat.sw.strike.turn)
+  wantT.set(...X(aim.out(mix(drive.lead)))).normalize()
+  wantL.set(...X(aim.out(mix(drive.trail)))).normalize()
  }else if(bat?.sw.reference){
   const raised=smooth(-.27,-.06,rel)*(1-smooth(.14,.39,rel))
   wantT.lerp(new V(...byChest([.22,.33,.93])),raised).normalize()
@@ -278,7 +271,7 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   for(let i=0;i<4;i++){
    for(const depth of [0,.125]){
     const away=hand.clone().addScaledVector(d,depth).sub(crown)
-    const gap=away.length(),space=bat?.sw.reference==='straight' ? .298 : bat?.sw.reference ? .365 : .32
+    const gap=away.length(),space=drive ? .298 : bat?.sw.reference ? .365 : .32
     if(gap<space){
      away.x=m*max(.16,m*away.x)
      hand.addScaledVector(away.normalize(),(space-gap)*constrained)
@@ -300,7 +293,6 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   if(clearance<.002)hand.y+=.002-clearance
   for(const s of [top,low]){
    const grip=hand.clone().addScaledVector(d,s===top?0:.125)
-   const drive=bat?.sw.reference==='straight'
    const follow=drive&&s===top?max(0,rel):0
    const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,step,crown,follow)
    hold[s]=r.pole
@@ -315,9 +307,9 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   for(let i=0;i<4;i++){
    const old=d.clone();
    // Wrists: the handle never lines up with the forearm, and never folds back over it.
-   // In a straight drive the reference arc controls the shaft. Steering
+   // In a drive the reference arc controls the shaft. Steering
    // the blade from each wrist here can reverse a correction in one tick.
-   if(bat?.sw.reference!=='straight')for(const s of [top,low]){u.copy(f.b['ha'+s].position).sub(f.b['fa'+s].position).normalize();
+   if(!drive)for(const s of [top,low]){u.copy(f.b['ha'+s].position).sub(f.b['fa'+s].position).normalize();
     const a=u.angleTo(d),lo=.55,hi=2.2;if(a<lo||a>hi){const side=d.clone().addScaledVector(u,-d.dot(u));if(side.lengthSq()<1e-4)side.set(0,1,0).addScaledVector(u,-u.y);side.normalize();const b=a<lo?lo:hi;d.lerp(u.clone().multiplyScalar(cos(b)).addScaledVector(side,sin(b)),.6*free).normalize()}}
    // The blade goes round the head and the trunk, never through them.
    head.set(0,.12,0).applyQuaternion(f.b.head.quaternion).add(f.b.head.position);
