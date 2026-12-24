@@ -201,16 +201,22 @@ function decide(fixture=null){
  let batMass=.40+.54*solid
  let restitution=(.16+.34*solid)*(1-.14*clamp(abs(along)/.22)**2)
  let transfer=(1+restitution)/(1+.156/batMass)
- const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(seam&&good?.76:1)*(type==='Anchor'?.93:1)*(charge?1.06:1)*(stroke==='defend'?.55:1)// soft hands
+ const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(seam&&good?.76:1)*(type==='Anchor'?.93:1)*(charge?1.06:1)
  let elevation=[-6,1,31][mode]+between(-2.4,2.4)+offset*52
  if(mode===2&&jam)elevation-=14
- if(stroke==='defend')elevation=min(elevation,-24)// the face looks down: into the ground at his feet
  if(stroke==='paddle')elevation=min(3,elevation)
  if(stroke==='ramp')elevation=clamp(elevation+8,24,52)
  let desired=pos(angle,cos(elevation*rad),sin(elevation*rad));desired.z-=9
  const slip=.52
  let normal=desired.clone().multiplyScalar(desiredSpeed).addScaledVector(vin,-slip).normalize()
- const idealSpeed=desiredSpeed*desired.dot(normal)
+ let idealSpeed=desiredSpeed*desired.dot(normal)
+ if(stroke==='defend'){
+  // A defence kills the ball: the hands are ahead of the blade, so the face
+  // looks down at the pitch, and they give way a little as the ball arrives.
+  const down=(17+15*clamp((impact.y-.14)/.20)+between(-2,2))*rad,flat=hypot(normal.x,normal.z)
+  normal.set(normal.x/flat*cos(down),-sin(down),normal.z/flat*cos(down))
+  idealSpeed=between(4,6.5)
+ }
  let batSpeed=vin.dot(normal)+(idealSpeed-vin.dot(normal))/1.255
  batSpeed*=1-.22*difficulty-(jam?(mode===2?.36:.16):0)
  batSpeed+=between(-1.3,1.3)
@@ -229,6 +235,7 @@ function decide(fixture=null){
  if(!miss){
   let impulse=transfer*relative
   velocity.multiplyScalar(slip).addScaledVector(normal,impulse+(1-slip)*vin.dot(normal))
+  if(stroke==='defend')velocity.multiplyScalar(.62)// soft hands take the rest out of it
   if(edge){
    // Thin edges preserve more forward momentum. Thicker ones deflect across the cordon.
    const thickness=clamp(1-(abs(across)-wideEdge)/radius)

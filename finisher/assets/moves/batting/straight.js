@@ -65,15 +65,15 @@ function driveBody(D,P,t,strike,step){
  const yaw=turn(D.hips,1.1,.8),chest=turn(D.chest,1.3,D.chestLead||.60)
  const [x,z]=mix(D.neck,i===1?u**1.35:ease(u))
  // The game has three spine links. Share lean between pelvis and trunk.
- const lean=Math.asin(hypot(x,z)/.52)*(1-(D.tall?.30*smooth(.42,.62,ball[1])*smooth(D.top,0,t):0)),side=Math.atan2(x,z)-yaw
+ const lean=Math.asin(hypot(x,z)/.52)*(1-(D.tall?.25*smooth(.50,.72,ball[1])*smooth(D.top,0,t):0)),side=Math.atan2(x,z)-yaw
  P.hip=hip
  // The knee is already bent on landing. Load the front leg during
  // the downswing, then let the remaining movement settle into the hold.
  // To a ball that climbs he stands taller.
- const tall=D.tall?smooth(.42,.62,ball[1]):0,bent=i=>tall?mixA(D.knees[i],D.tall[i-2],tall):D.knees[i]
- const load=smooth(D.dead?D.top:D.plant,0,t)
+ const tall=D.tall?smooth(.50,.72,ball[1]):0,bent=i=>tall?mixA(D.knees[i],D.tall[i-2],tall):D.knees[i]
+ const load=smooth(D.dead?D.lift:D.plant,D.dead?-.04:0,t)
  const follow=smooth(0,D.finish,t)
- if(t<(D.dead?D.top:D.plant))P.knees=mixA(D.knees[0],D.knees[1],shift)
+ if(t<(D.dead?D.lift:D.plant))P.knees=mixA(D.knees[0],D.knees[1],shift)
  else if(t<0)P.knees=mixA(D.knees[1],bent(2),load)
  else P.knees=mixA(bent(2),bent(3),follow)
  // Keep the pelvis more level at impact. Giving this part of the lean to

@@ -235,6 +235,6 @@ Photographs guide this stroke: stance, stride, downswing, contact and finish. On
 
 [Watch the two versions in slow motion from the side and the bowler’s end](docs/forward-defence.webp)
 
-Photographs guide this stroke: stance, stride, the bat coming down, and contact from both ends. Only the positions were taken. `assets/moves/batting/defence.js` gives him a longer stride on to the heel, a front knee bent to about 45°, the head over the ball and a high front elbow. The hands lead the blade, so the face looks down, and nothing swings on after the ball. To a ball that climbs he stands taller. The knees go past the 20–35° of the table above on purpose: the photographs show him getting down to the ball.
+Photographs guide this stroke: stance, stride, the bat coming down, and contact from both ends. Only the positions were taken. `assets/moves/batting/defence.js` gives him a longer stride on to the heel, a front knee bent to about 60° and a back knee to about 45°, the back folded over and the head over the ball and a high front elbow. The hands lead the blade, so the face looks about 30° down at the pitch, and nothing swings on after the ball. To a ball that climbs he stands taller. The knees go past the 20–35° of the table above on purpose: the photographs show him getting down to the ball.
 
-`js/physics.js` plays it with soft hands: the ball goes down and comes off the bat at about half its earlier speed. `tests/batting.js` plays six balls for each hand.
+`js/physics.js` plays it with soft hands: the ball goes into the ground at his feet and stays within a couple of metres. `tests/batting.js` plays six balls for each hand.

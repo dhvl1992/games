@@ -150,7 +150,7 @@
     wrists.turn>36||wrists.grip>.001||wrists.arm>.021||wrists.seek>.1)fail('wrist motion',wrists)
  // Legs: knees by rule, hips on top of them, no spring. Degrees and centimetres.
  // The sweep goes down on one knee. A man coming down the pitch is walking until just before the ball.
- const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],driveFinish:[180,0],defendFront:[180,0],defendBack:[180,0],hipLow:Infinity,hipSpeed:0,defendHip:0,sweepSpeed:0,sweepHip:Infinity,poses:0}
+ const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],driveFinish:[180,0],defendFront:[180,0],defendBack:[180,0],hipLow:Infinity,hipSpeed:0,defendHip:0,defendLow:Infinity,sweepSpeed:0,sweepHip:Infinity,poses:0}
  const span=(k,v)=>{legs[k][0]=min(legs[k][0],v);legs[k][1]=max(legs[k][1],v)}
  const frontFoot=['straight','cover','on','loft','inside']
  const legCases=[...fixtures.keys(),...batLab.references.map((_,i)=>fixtures.length+i)].map(i=>[i,{}])
@@ -164,11 +164,11 @@
    const F=knee(front),B=knee(back),hip=b.hips.position.y*100,walking=s.charge&&t<-.05
    past.push(hip);const speed=past.length>12?abs(hip-past[past.length-13]):0
    if(low){legs.sweepSpeed=max(legs.sweepSpeed,speed);legs.sweepHip=min(legs.sweepHip,hip);continue}
-   const pace=s.shot==='defend'?'defendHip':'hipSpeed';legs[pace]=max(legs[pace],speed);legs.hipLow=min(legs.hipLow,hip)
+   const pace=s.shot==='defend'?'defendHip':'hipSpeed';legs[pace]=max(legs[pace],speed);const depth=s.shot==='defend'?'defendLow':'hipLow';legs[depth]=min(legs[depth],hip)
    if(walking)continue
    // Only the front knee of a straight or an on drive bends deeply after impact.
    // Playing the forward defence both knees bend more: he gets down to the ball.
-   if(s.shot==='defend'&&j>-32){span('defendFront',F);span('defendBack',B);continue}
+   if(s.shot==='defend'&&j>-70){span('defendFront',F);span('defendBack',B);continue}
    span((s.shot==='straight'||s.shot==='on')&&j>0?'driveFinish':'any',F)
    span('any',B)
    if(j===-90&&!s.charge){span('stance',F);span('stance',B)}
@@ -176,8 +176,8 @@
   }
  }
  const inside=(k,lo,hi)=>legs[k][0]>=lo&&legs[k][1]<=hi
- if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||!inside('driveFinish',33,65)||!inside('defendFront',24,50)||!inside('defendBack',22,36)||
-    legs.hipLow<78||legs.hipSpeed>6||legs.defendHip>7||legs.sweepSpeed>13||legs.sweepHip<46)fail('legs',legs)
+ if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||!inside('driveFinish',33,65)||!inside('defendFront',15,62)||!inside('defendBack',15,48)||
+    legs.hipLow<78||legs.hipSpeed>6||legs.defendHip>11||legs.defendLow<66||legs.sweepSpeed>13||legs.sweepHip<46)fail('legs',legs)
  // The straight drive has a 186 ms downswing. Sample the rendered toe
  // throughout it, since checking only the strike can miss an earlier spike.
  const straightChecks=[]
@@ -358,9 +358,11 @@
    prior={tip,elbow}
   }
   m.gap=abs(inspect(0).gap)
-  m.lands=s.time>.4?sample(s,.4,new V()).y:0
-  if(!Object.values(m).every(Number.isFinite)||s.shot!=='defend'||s.miss||m.gap>.005||m.plant>.01||m.give>.07||m.face<4||m.face>35||
-   m.elbow<.02||m.head<-.12||abs(m.headLine)>.22||m.pad<.10||m.pad>.30||m.helmet<.26||m.joint>177||m.tip>17||m.elbowStep>.07||m.lands>.6)fail('forward defence',[side,angle,ball,m])
+  m.hop=0;m.far=0
+  // It drops at his feet: a small hop, and it hardly rolls away in the first second.
+  for(let t=.12;t<=1;t+=.04){const v=sample(s,min(t,s.time),new V());m.hop=max(m.hop,v.y);m.far=max(m.far,s.impact.distanceTo(v))}
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='defend'||s.miss||m.gap>.005||m.plant>.01||m.give>.08||m.face<14||m.face>40||
+   m.elbow<.02||m.head<-.12||abs(m.headLine)>.22||m.pad<.10||m.pad>.36||m.helmet<.26||m.joint>177||m.tip>17||m.elbowStep>.07||m.hop>.75||m.far>4)fail('forward defence',[side,angle,ball,m])
   defence.push(m)
  }
  gaps.sort((a,b)=>a-b)
