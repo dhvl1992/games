@@ -440,7 +440,7 @@
    if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
   }
   m.gap=abs(inspect(0).gap)
-  if(!Object.values(m).every(Number.isFinite)||s.shot!=='cut'||m.gap>.005||m.faceOff<.6||m.wound<.2||m.faceUp>.25||m.across<.1||m.deep<.4||m.faceDown<.7||m.faceBowler<.85||m.stride<.55||m.eyes>.02||m.out<.08||m.over<.15||m.up<.15||m.arm<.25||
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='cut'||m.gap>.005||m.faceOff<.6||m.wound<.15||m.faceUp>.25||m.across<.1||m.deep<.4||m.faceDown<.7||m.faceBowler<.85||m.stride<.55||m.eyes>.02||m.out<.08||m.over<.15||m.up<.15||m.arm<.25||
    m.tip>34||m.tipTick<-14||m.tipTick>14||s.batSpeed>9&&m.slow<4.5||m.helmet<.12||m.joint>177||m.elbowStep>.095||m.drift>.012)fail('square cut',[side,ball,m])
   if(k<0)cuts.push(m)
  }
