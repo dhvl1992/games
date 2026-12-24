@@ -147,6 +147,32 @@
  }
  if(!Object.values(wrists).every(Number.isFinite)||wrists.span>180||wrists.step>15||
     wrists.turn>36||wrists.grip>.001||wrists.arm>.021||wrists.seek>.1)fail('wrist motion',wrists)
+ // Legs: knees by rule, hips on top of them, no spring. Degrees and centimetres.
+ // The sweep goes down on one knee. A man coming down the pitch is walking until just before the ball.
+ const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],hipLow:Infinity,hipSpeed:0,sweepSpeed:0,sweepHip:Infinity,poses:0}
+ const span=(k,v)=>{legs[k][0]=min(legs[k][0],v);legs[k][1]=max(legs[k][1],v)}
+ const drives=['straight','cover','on','loft','inside','defend']
+ const legCases=[...fixtures.keys(),...batLab.references.map((_,i)=>fixtures.length+i)].map(i=>[i,{}])
+ for(const [name,i] of Object.entries(cases))for(let k=0;k<6;k++)legCases.push([i,{shot:name,seed:k,stance:{lean:sin(k*2)*.37,depth:cos(k*2)*.32,aggro:.3+.13*k}}])
+ for(const [i,options] of legCases)for(const side of [-1,1]){
+  const s=load(i,side,options),b=hitter.fig.b,front=side>0?'L':'R',back=side>0?'R':'L',low=!!shotBook[s.shot].knee,past=[]
+  const knee=k=>180-b['th'+k].position.clone().sub(b['sh'+k].position).angleTo(b['ft'+k].position.clone().sub(b['sh'+k].position))/rad
+  if(s.duck||s.leave)continue
+  for(let j=-90;j<=96;j++){
+   const t=j/120;poseBatter(s.contact+(t<0?t*s.scale:t),0);legs.poses++
+   const F=knee(front),B=knee(back),hip=b.hips.position.y*100,walking=s.charge&&t<-.05
+   past.push(hip);const speed=past.length>12?abs(hip-past[past.length-13]):0
+   if(low){legs.sweepSpeed=max(legs.sweepSpeed,speed);legs.sweepHip=min(legs.sweepHip,hip);continue}
+   legs.hipSpeed=max(legs.hipSpeed,speed);legs.hipLow=min(legs.hipLow,hip)
+   if(walking)continue
+   span('any',F);span('any',B)
+   if(j===-90&&!s.charge){span('stance',F);span('stance',B)}
+   if(j===0&&drives.includes(s.shot)){span('driveFront',F);span('driveBack',B)}
+  }
+ }
+ const inside=(k,lo,hi)=>legs[k][0]>=lo&&legs[k][1]<=hi
+ if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||
+    legs.hipLow<78||legs.hipSpeed>6||legs.sweepSpeed>13||legs.sweepHip<46)fail('legs',legs)
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

@@ -37,6 +37,7 @@
 | `js/tricks.js` | The five balls of each bowler, the set-up (`trapFor`), the kinds of batters and their nerve | change a ball, or how much a set-up is worth |
 | `MOTION-BIBLE.md` | The rules for how everybody moves, and what is done | after every step |
 | `assets/moves/batting/motion.js` | Ten real batting strokes, read frame by frame from video: body, feet, hands and bat | do not edit by hand; each row is one moment |
+| `assets/moves/batting/legs.js` | The batter's knees by rule (degrees per shot); the hips follow | change how much a knee bends in a shot |
 | `assets/moves/batting/contact.js` | Curved blade contact and strike velocity | check hand, blade and ball alignment |
 | `js/bat-lab.js` | Open `?batlab` to inspect 17 repeatable deliveries in slow motion | compare both hands and camera views |
 | `tests/check.py` | Browser checks for contact, posture, replay and optional match simulation | see the Motion Bible for the command |
