@@ -5,7 +5,9 @@ const dirs={up:[-.52,.84,.10],half:[-.97,-.22,.10]};
 // Everything below is worked out for a right-hander. For a left-hander the finished pose is mirrored.
 // The elbow solver has memory. Integrate bend directions on contact-relative
 // ticks so frame rate and replay speed cannot pick different elbow branches.
-function poseBatter(t,dt){
+// The game's own move first, then what was changed in the Action Lab on top of it (js/moves-live.js).
+function poseBatter(t,dt){tickBatter(t,dt);editBatter(t)}
+function tickBatter(t,dt){
  const p=hitter,f=p.fig,s=shot,rel=s?(t-s.contact)/(t<s.contact?s.scale||1:1):-9
  if(!s?.decided||t<=0||p.moving||rel<-.6-1e-7||rel>1.08){
   f.armClock=null
@@ -210,6 +212,7 @@ function solveBatter(t,dt){
  const M=m<0?mirrorP(P):P;f.root.position.set(p.position.x,0,p.position.z);f.root.rotation.y=p.face;f.root.visible=!p.hidden;
  f.pose({...M,rel:true,LH:[.1,-.4,.2],RH:[-.1,-.4,.2]});
  swingArms(f,M,m,bat,rel,[hand,dir,face],dt);
+ f.baseP={...M};f.baseG=f.bat.position.clone();f.baseQ=f.bat.quaternion.clone()
  const S=f.shoulder;p.P={...M,rel:true,LH:[M.LH[0]-S.L.x,M.LH[1]-S.L.y,M.LH[2]-S.L.z],RH:[M.RH[0]-S.R.x,M.RH[1]-S.R.y,M.RH[2]-S.R.z]};p.snap=false;// from here he can go into the run without a jump
 }
 const elbowFront=[[-.62,[.12,-.95,.30]],[-.34,[.20,-.65,.80]],[-.08,[.25,-.38,.86]],[0,[.30,-.12,.86]],[.12,[.28,-.36,.80]],[.24,[.20,-.52,.78]],[4,[.20,-.52,.78]]];

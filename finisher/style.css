@@ -197,3 +197,7 @@ body.inspecting>*:not(#view,#batlab){display:none!important}
 #batlab section{top:8px;display:flex;flex-wrap:wrap;gap:5px}
 #batlab select,#batlab button{background:#234451;color:white;font:14px sans-serif;border-radius:6px;padding:7px;border:none}
 #batlab input{width:100%;accent-color:#9fe4c2}
+
+/* Action Lab: a page of its own (lab.html) over the paused game */
+#lab{position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;padding:0;background:#141517;overflow:hidden}#lab iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0}
+#menu .openLab{width:100%;min-height:46px;margin-top:6px;color:var(--white);font:19px Bar}

@@ -1,6 +1,7 @@
 "use strict";
 // ---------- celebrations: who does what, and when ----------
 // After a wicket: the bowler alone first, then the team.   After the match: the winners.
+const joyKey={roar:26/60,sky:34/60,wide:27/60,ear:40/60,jump:31/60,wings:30/60,leap:27/60}// the high point of each, for the Action Lab
 let party=null,lastSolo='',lastGroup='';
 const choices=(list,last)=>{const q=list.filter(x=>x!==last);return q[floor(Math.random()*q.length)]};
 function planParty(who,men,big=false){
@@ -34,7 +35,7 @@ function poseParty(p,t,dt){
   else if(p===keeper){P.LH=[.20,.46+.03*sin(t*9),.10];P.RH=[-.20,.46-.03*sin(t*9),.10]}// both gloves in the air
   else if(i%2===0){P.LH=[.30,.24+.06*sin(t*9),.12];P.RH=[-.30,.24-.06*sin(t*9),.12]}
   P.LE=[.8,-.4,-.3];P.RE=[-.8,-.4,-.3];P.head=[-.15,0,0];face=i===0?0:Math.atan2(q.c.x-p.position.x,q.c.z-p.position.z);
- }else if(i===0&&t<q.close-.30){P=q.solo==='leap'?joyLeapP(t-q.run):soloP(q.solo,t-q.run);face=0;p.fig.palms(q.solo==='ear'&&t>q.run+.15)}
+ }else if(i===0&&t<q.close-.30){P=q.solo==='leap'?joyLeapP(t-q.run):soloP(q.solo,t-q.run);face=0;p.now=['bowler-joy-'+q.solo,t-q.run-joyKey[q.solo],q];p.fig.palms(q.solo==='ear'&&t>q.run+.15)}
  else{
   if(i===0)face=0;p.fig.root.position.set(p.position.x,0,p.position.z);p.face=lerp(p.face,face,.5);
   P=fromShoulders(p,groupP(p,i,max(0,t-q.close),q.group,q.c,q.men));P.fly=true;

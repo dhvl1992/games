@@ -50,6 +50,7 @@
 | `js/review.js` | Every ball remembered, the line after a ball, best ball, playing the same match again | change the words |
 | `js/mind.js` | How batters learn your habits, bluff, and match difficulty | change the opponent |
 | `js/sync.js` | Saving, two devices, backup file | |
+| `lab.html`, `lab/`, `js/moves-live.js` | The Action Lab: change any move by hand and use it in the game. See `ACTION-LAB.md` | add an action |
 | `js/game.js` | Match flow, screens, cameras, sound | |
 
 Files share one space and load in the order listed at the end of `index.html`.
@@ -88,4 +89,4 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 - Logged in to MyBrain on both phones: the account copy is made when a new match is about to start or when you leave the game. Both sides are joined by time, so nothing is lost.
 - One-time setup: run `supabase-game-saves.sql` (repo root) in Supabase → SQL Editor.
 
-**After every change:** give all files in `index.html` a new `?v=` number (find and replace the old one). Phones keep old files for a while; a new number makes them fetch the new ones at once.
+**After every change:** give all files in `index.html` and `lab.html` a new `?v=` number (find and replace the old one). Phones keep old files for a while; a new number makes them fetch the new ones at once.

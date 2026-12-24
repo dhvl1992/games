@@ -78,7 +78,7 @@ class Figure{
    if(P[s+'W'])b['ha'+s].quaternion.multiply(turnBy(tq2,wristTurn(P[s+'W'],sg)));
    const K=va.copy(Jv['th'+s]).sub(Jv.hips).applyQuaternion(Qh).add(hip).clone(),A=vb.set(...P[s+'F']),R=P[s+'A'];
    this.limb(b['th'+s],b['sh'+s],b['ft'+s],K,A,.421,.431,vc.set(...(P[s+'K']||[sin(R[1])+sg*.12,.05,cos(R[1])])),vd.set(0,-1,0),-1,.24);
-   turnBy(b['ft'+s].quaternion,[R[0],R[1],0]);
+   turnBy(b['ft'+s].quaternion,[R[0],R[1],R[2]||0]);
    // An ankle in the air: the toes point down at most 50 degrees and pull up 25.
    if(A.y>.20||P[s+'F'][1]>.20){
     const q=b['ft'+s].quaternion,shin=nf.copy(b['ft'+s].position).sub(b['sh'+s].position).normalize(),toe=cf.set(0,0,1).applyQuaternion(q),a=toe.angleTo(shin),ok=clamp2(a,.70,2.0),free=clamp((P[s+'F'][1]-.20)/.10);

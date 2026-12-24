@@ -37,6 +37,7 @@ Live: https://dhvl1992.github.io/games/
 
 ## Files
 - `supabase-game-saves.sql` — run once in Supabase so a game can continue on another device (Finisher uses it).
+- `supabase-game-actions.sql` — run once in Supabase so moves made in Finisher's Action Lab are kept in the account.
 - `index.html` — the chooser. Add a game = add a folder + one line in its `GAMES` list.
 - `baghchal/index.html` — the whole Bagh-Chal game (plain HTML/CSS/JS).
 - `untangle3d/index.html` — the 3D game; `untangle3d/vendor/three.min.js` is the 3D library.
