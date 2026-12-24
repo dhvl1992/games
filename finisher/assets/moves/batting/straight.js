@@ -51,7 +51,7 @@ function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
  const across=D.room?clamp(grip[2]-.124-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
- const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])
+ const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])+(D.track?bodyAlong(grip[0]):0)
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift

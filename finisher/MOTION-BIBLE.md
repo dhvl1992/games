@@ -257,4 +257,6 @@ To a ball that climbs he goes up on his toes and takes it higher on the blade. A
 
 The joints were read from photographs of a square cut at both ends. `assets/moves/batting/square-cut.js` holds them. He goes back and across, makes room so that the arms reach out, and meets the ball late, about 10 cm behind the hips, with the bat pointing back and out. The blade then whips round through point in about 70 ms and finishes over the front shoulder with the weight on a bent front knee.
 
+The face of the bat has its own row, because the wrists roll over: it looks to the off side until the ball, at the ground 60 ms later, and at the bowler once the back hand has come through and the bat is up. So the ball is hit down. Only a chest-high cut goes in the air.
+
 A cut does not swing in one plane like a drive, so the bat follows timed rows instead (`track`, played by `flow`, which does not slow down at each row). The pull, hook and late cut can use the same thing. `tests/batting.js` plays six set balls and sixty varied ones.
