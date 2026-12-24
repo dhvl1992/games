@@ -16,9 +16,6 @@ const strokePoses={
  off:[ // 278, 280, 284, 288, 304. Straighter through extra cover.
   [-.24,-.10,.25,-.29,.94,.12], [.04,-.21,.32,-.92,.12,.36],
   [.43,-.10,.15,.87,-.37,.31], [.42,.14,.12,.90,.41,.16], [.39,.12,.08,.74,.56,-.38]],
- straight:[ // 356, 360, 366, 373, 397. Present the full face down the pitch.
-  [-.22,-.11,.27,-.13,.98,.13], [.02,-.23,.33,-.94,.18,.24],
-  [.44,-.09,.12,.90,-.43,.06], [.43,.17,.11,.99,.04,.02], [.39,.11,.09,.88,.44,-.18]],
  on:[ // 437, 441, 445, 452, 475. Pivot on the back toe.
   [-.21,-.11,.28,-.21,.97,.13], [.04,-.22,.32,-.92,.20,.30],
   [.45,-.06,.04,.80,-.29,-.52], [.40,.13,-.19,.48,.77,-.42], [.36,.13,-.18,-.35,.18,-.92]],
@@ -33,6 +30,7 @@ const strokePoses={
   [.43,-.02,.06,.62,-.38,-.69], [.39,.09,-.09,.45,.54,-.71], [.35,.03,-.13,.15,.95,-.24]]
 }
 function referenceStroke(key,intent){
+ if(key==='straight')return key
  if(key==='cover'&&intent.angle<30)return 'off'
  if(key==='cut'&&intent.power<2)return null
  return strokePoses[key]?key:null
@@ -61,6 +59,7 @@ function poseTrack(sw,name){
  return rows.sort((a,b)=>a[0]-b[0])
 }
 function referenceAt(sw,t,C,from){
+ if(sw.reference==='straight')return driveSwing(sw,t,from)
  if(abs(t)<=.008)return strikeAt(sw.strike,t)
  const rows=sw.path??=poseTrack(sw,sw.reference)
  const T=-rows[0][0]

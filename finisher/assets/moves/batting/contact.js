@@ -47,14 +47,15 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const S=swings[intent.shot],sweep=shotBook[intent.shot].knee
  const ball=new V(intent.meetZ-impact.z,impact.y,impact.x-intent.side*intent.rootX)
  const n=new V(-normal.z,normal.y,normal.x).normalize()
- const preferred=V3(...S.d).normalize()
+ const straight=intent.shot==='straight'
+ const preferred=V3(...(straight?straightDrive.hit:S.d)).normalize()
  const base=preferred.clone().addScaledVector(n,-preferred.dot(n)).normalize()
  const width=(miss?.16:edge?clamp(abs(across),.057,.083):min(.052,abs(across)))*Math.sign(across||1)
  // A yorker must meet the toe. The width, bow and back also need clearance.
  const length=strikeLength(ball.y,offset)
  const hit=miss?null:bladeDepth(width,length)
  const depth=hit?.depth??.055
- const shoulder=new V(.10,sweep?.96:1.23,ball.z*.63+.08)
+ const shoulder=straight?new V(ball.x-.30,1.18,ball.z-.24):new V(.10,sweep?.96:1.23,ball.z*.63+.08)
  let best=Infinity,choice
  for(let i=-32;i<=32;i++){
   const d=base.clone().applyAxisAngle(n,i*.056),x=n.clone().cross(d)
@@ -69,7 +70,12 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const valid=!!hit&&floorY>=0
  const point=hit?x.clone().multiplyScalar(hit.point.x).addScaledVector(d,-hit.point.y).addScaledVector(n,hit.point.z):d.clone().multiplyScalar(length)
  const axis=d.clone().cross(n).normalize(),rate=clamp(batSpeed,-3,32)
- const omega=axis.clone().multiplyScalar(rate*.72/max(.50,length)),translation=n.clone().multiplyScalar(rate*.28)
+ // A controlled straight drive slows the grip and releases the blade.
+ // Limit the actual 85 cm toe speed, retaining softer and missed strokes.
+ const lever=max(.50,length)
+ const speed=straight?min(rate,straightDrive.tipSpeed/(.10+.85*.90/lever)):rate
+ const omega=axis.clone().multiplyScalar(speed*(straight?.90:.72)/lever)
+ const translation=n.clone().multiplyScalar(speed*(straight?.10:.28))
  const velocity=omega.clone().cross(point).add(translation)
  return {ball,grip,d,n,x,point,length,width,axis,omega,translation,velocity,valid}
 }

@@ -149,7 +149,7 @@
     wrists.turn>36||wrists.grip>.001||wrists.arm>.021||wrists.seek>.1)fail('wrist motion',wrists)
  // Legs: knees by rule, hips on top of them, no spring. Degrees and centimetres.
  // The sweep goes down on one knee. A man coming down the pitch is walking until just before the ball.
- const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],hipLow:Infinity,hipSpeed:0,sweepSpeed:0,sweepHip:Infinity,poses:0}
+ const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],driveFinish:[180,0],hipLow:Infinity,hipSpeed:0,sweepSpeed:0,sweepHip:Infinity,poses:0}
  const span=(k,v)=>{legs[k][0]=min(legs[k][0],v);legs[k][1]=max(legs[k][1],v)}
  const drives=['straight','cover','on','loft','inside','defend']
  const legCases=[...fixtures.keys(),...batLab.references.map((_,i)=>fixtures.length+i)].map(i=>[i,{}])
@@ -165,14 +165,96 @@
    if(low){legs.sweepSpeed=max(legs.sweepSpeed,speed);legs.sweepHip=min(legs.sweepHip,hip);continue}
    legs.hipSpeed=max(legs.hipSpeed,speed);legs.hipLow=min(legs.hipLow,hip)
    if(walking)continue
-   span('any',F);span('any',B)
+   // Only the front knee of a straight drive bends deeply after impact.
+   span(s.shot==='straight'&&j>0?'driveFinish':'any',F)
+   span('any',B)
    if(j===-90&&!s.charge){span('stance',F);span('stance',B)}
    if(j===0&&drives.includes(s.shot)){span('driveFront',F);span('driveBack',B)}
   }
  }
  const inside=(k,lo,hi)=>legs[k][0]>=lo&&legs[k][1]<=hi
- if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||
+ if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||!inside('driveFinish',33,65)||
     legs.hipLow<78||legs.hipSpeed>6||legs.sweepSpeed>13||legs.sweepHip<46)fail('legs',legs)
+ // The straight drive has a 186 ms downswing. Sample the rendered toe
+ // throughout it, since checking only the strike can miss an earlier spike.
+ const straightChecks=[]
+ for(const side of [1,-1]){
+  const s=load(fixtures.length+referenceNames.indexOf('straight'),side),f=hitter.fig
+  const front=f.b[side===1?'ftL':'ftR'],rear=f.b[side===1?'ftR':'ftL']
+  const yaw=b=>new THREE.Euler().setFromQuaternion(b.quaternion,'YXZ').y/rad
+  const m={plant:0,toe:0,hip:0,chest:0,hand:0,tip:0,split:0,joint:0,drift:0}
+  const lead=side===1?'L':'R'
+  Object.assign(m,{elbowRise:Infinity,shinSlope:Infinity,headSide:Infinity,armClearance:Infinity,elbowStep:0,bladeLean:0})
+  let prior,anchor,support,held,impactLegs
+  const rearSide=side===1?'R':'L'
+  Object.assign(m,{advance:Infinity,kneeLead:Infinity,rearDrop:Infinity,heelRise:Infinity,retreat:0})
+  for(let j=-45;j<=223;j++){
+   const t=j/240
+   poseBatter(s.contact+t*(t<0?s.scale:1),0)
+   const hand=f.bat.position.clone(),tip=new V(0,-.85,0).applyQuaternion(f.bat.quaternion).add(hand)
+   const hip=yaw(f.b.hips),chest=yaw(f.b.chest)
+   m.split=max(m.split,abs(chest-hip))
+   for(const k of ['L','R'])for(const [a,b,c] of [['ua','fa','ha'],['th','sh','ft']]){
+    const v=key=>f.b[key+k].position
+    m.joint=max(m.joint,v(a).clone().sub(v(b)).angleTo(v(c).clone().sub(v(b)))/rad)
+   }
+   const toe=new V(0,-.085,.172).applyQuaternion(rear.quaternion).add(rear.position)
+   if(j===-13){anchor=front.position.clone();support=toe.clone()}
+   if(anchor){
+    m.plant=max(m.plant,anchor.distanceTo(front.position),abs(front.position.y-.085))
+    m.toe=max(m.toe,support.distanceTo(toe),abs(toe.y))
+   }
+   if(prior){
+    const rates={hand:hand.distanceTo(prior.hand)*240,tip:tip.distanceTo(prior.tip)*240,
+     hip:abs(hip-prior.hip)*240,chest:abs(chest-prior.chest)*240}
+    for(const k of Object.keys(rates))if(rates[k]>m[k]&&(j<=0||k==='tip')){
+     m[k]=rates[k];m[k+'Tick']=j
+    }
+    if(!j){m.atHit=rates.tip;m.gripAtHit=rates.hand}
+   }
+   // Judge the held front view from the actual bones. A correct grip
+   // alone also allows the forearm to lie horizontally across the face.
+   const elbow=f.b['fa'+lead].position,wrist=f.b['ha'+lead].position
+   const helmet=new V(0,.12,0).applyQuaternion(f.b.head.quaternion).add(f.b.head.position)
+   const near=new THREE.Line3(elbow,wrist).closestPointToPoint(helmet,true,new V())
+   if(j>=0)m.armClearance=min(m.armClearance,near.distanceTo(helmet))
+   if(j>0)m.elbowStep=max(m.elbowStep,elbow.distanceTo(prior.elbow))
+   if(j>=56){
+    m.elbowRise=min(m.elbowRise,elbow.y-wrist.y)
+    m.shinSlope=min(m.shinSlope,front.position.z-f.b['sh'+lead].position.z)
+    m.headSide=min(m.headSide,helmet.z-hand.z)
+    m.bladeLean=max(m.bladeLean,abs(hand.z-tip.z))
+   }
+   // Measure the transfer in the direction of play for either hand.
+   // Support points alone cannot tell a balanced finish from a stiff one.
+   const pelvis=side*f.b.hips.position.x,backKnee=f.b['sh'+rearSide].position.y
+   const heel=new V(0,-.085,-.055).applyQuaternion(rear.quaternion).add(rear.position)
+   if(!j)impactLegs={pelvis,backKnee,heel:heel.y,furthest:pelvis}
+   if(j>0){
+    impactLegs.furthest=max(impactLegs.furthest,pelvis)
+    m.retreat=max(m.retreat,impactLegs.furthest-pelvis)
+   }
+   if(j>=56){
+    m.advance=min(m.advance,pelvis-impactLegs.pelvis)
+    m.kneeLead=min(m.kneeLead,side*(f.b['sh'+lead].position.x-front.position.x))
+    m.rearDrop=min(m.rearDrop,impactLegs.backKnee-backKnee)
+    m.heelRise=min(m.heelRise,heel.y-impactLegs.heel)
+   }
+   if(j===56)held={hand,tip}
+   if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
+   prior={hip,chest,hand,tip,elbow:elbow.clone()}
+  }
+  const hit=inspect(0)
+  m.gap=abs(hit.gap)
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='straight'||s.miss||m.gap>.005||
+   m.plant>.01||m.toe>.01||m.drift>.01||m.split>35||m.joint>175||
+   m.elbowRise<.16||m.shinSlope<.075||m.headSide<.10||m.bladeLean>.045||
+   m.advance<.16||m.kneeLead<.13||m.rearDrop<.08||m.heelRise<.06||m.retreat>.01||
+   m.armClearance<.24||m.elbowStep>.035||
+   m.hipTick>=m.chestTick||m.chestTick>=m.handTick||m.handTick>=m.tipTick||m.gripAtHit>=m.hand||
+   abs(m.atHit-19.2)>.2||m.tip>19.5||abs(m.tipTick)>1)fail('straight drive',[side,m])
+  straightChecks.push(m)
+ }
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,legs,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,straightChecks,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

@@ -182,6 +182,11 @@ function decide(fixture=null){
  const intent=Object.freeze({shot:stroke,power:mode,angle,charge,side:m,lean:belief.lean,depth:belief.depth,
   rootX:m*(-.33+belief.lean*.245),rootZ:8.98-belief.depth*.30,meetZ:charge?meet+.38:8.98-belief.depth*.30})
  const sweep=shotBook[stroke].knee
+ if(!toss&&stroke==='straight'){
+  // Meet a drive in front of the stride along the actual incoming flight.
+  meetInFront(incomingData,impact,vin,straightDrive.sweet[0]-(intent.meetZ-impact.z))
+  incoming=incomingData.incoming
+ }
  if(!toss&&(sweep||stroke==='pull'||stroke==='hook')){
   const advance=swings[stroke].ball[0]-(intent.meetZ-impact.z)
   meetInFront(incomingData,impact,vin,sweep?clamp(advance,.36,.87):clamp(advance,.32,.82))
