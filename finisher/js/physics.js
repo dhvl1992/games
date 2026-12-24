@@ -213,7 +213,7 @@ function decide(fixture=null){
  if(stroke==='defend'){
   // A defence kills the ball: the hands are ahead of the blade, so the face
   // looks down at the pitch, and they give way a little as the ball arrives.
-  const down=(17+15*clamp((impact.y-.14)/.20)+between(-2,2))*rad,flat=hypot(normal.x,normal.z)
+  const down=(17+19*clamp((impact.y-.14)/.20)+between(-2,2))*rad,flat=hypot(normal.x,normal.z)
   normal.set(normal.x/flat*cos(down),-sin(down),normal.z/flat*cos(down))
   idealSpeed=between(4,6.5)
  }

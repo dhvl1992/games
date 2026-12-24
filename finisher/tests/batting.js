@@ -347,9 +347,14 @@
    }
    if(j===-31)anchor=foot
    if(anchor)m.plant=max(m.plant,anchor.distanceTo(foot))
+   if(j===-14)m.early=side*(hand.x-knee.x)// 60 ms before the ball
    if(prior){m.tip=max(m.tip,tip.distanceTo(prior.tip)*240);m.elbowStep=max(m.elbowStep,elbow.distanceTo(prior.elbow))}
    if(!j){
     hit={hand,tip};m.face=Math.atan2(side*(hand.x-tip.x),hand.y-tip.y)/rad
+    // The gloves are ahead of the front knee, the front forearm hangs down to them
+    // and the back elbow is tucked in: nearer the body than the gloves are.
+    const rear=side===1?'R':'L',wrist=b['ha'+lead].position,tuck=b['fa'+rear].position
+    m.ahead=side*(hand.x-knee.x);m.hang=Math.atan2(hypot(wrist.x-elbow.x,wrist.z-elbow.z),elbow.y-wrist.y)/rad;m.tuck=b['ha'+rear].position.z-tuck.z
     m.elbow=elbow.y-hand.y;m.head=side*(crown.x-foot.x);m.headLine=s.strike.ball.z-crown.z
     const blade=new THREE.Line3(hand,tip),near=new V()
     for(let u=0;u<=1;u+=.05){const q=foot.clone().lerp(knee,u);blade.closestPointToPoint(q,true,near);m.pad=min(m.pad,near.distanceTo(q))}
@@ -362,7 +367,7 @@
   // It drops at his feet: a small hop, and it hardly rolls away in the first second.
   for(let t=.12;t<=1;t+=.04){const v=sample(s,min(t,s.time),new V());m.hop=max(m.hop,v.y);m.far=max(m.far,s.impact.distanceTo(v))}
   if(!Object.values(m).every(Number.isFinite)||s.shot!=='defend'||s.miss||m.gap>.005||m.plant>.01||m.give>.08||m.face<14||m.face>40||
-   m.elbow<.02||m.head<-.12||abs(m.headLine)>.22||m.pad<.10||m.pad>.36||m.helmet<.26||m.joint>177||m.tip>17||m.elbowStep>.07||m.hop>.75||m.far>4)fail('forward defence',[side,angle,ball,m])
+   m.elbow<.02||m.head<-.12||abs(m.headLine)>.22||m.pad<.10||m.pad>.36||m.helmet<.26||m.joint>177||m.tip>17||m.elbowStep>.07||m.hop>.75||m.far>4||m.ahead<0||m.hang>50||m.tuck<0)fail('forward defence',[side,angle,ball,m])
   defence.push(m)
  }
  gaps.sort((a,b)=>a-b)

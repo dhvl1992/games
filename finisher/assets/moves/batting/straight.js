@@ -136,7 +136,7 @@ function driveSwing(D,sw,t,stance){
  const shift=v=>{const q=new V(...v);q.x+=ball.x-D.sweet[0];q.z+=grip.z-.124;return q}
  const hand=!before&&D.dead?grip.clone().add(new V(...D.dead)):shift(before?D.topHand:D.rest?D.rest(s.turn):D.finishHand)
  if(before){
-  hand.lerp(grip,D.dead?ease(u):.9*ease(u)+.1*u)
+  hand.lerp(grip,D.dead?ease(clamp(u*1.35)):.9*ease(u)+.1*u)
   hand.z+=.045*sin(PI*u)**2
   if(D.dip)hand.y-=D.dip*sin(PI*u)**2
  }else{
