@@ -201,9 +201,10 @@ function decide(fixture=null){
  let batMass=.40+.54*solid
  let restitution=(.16+.34*solid)*(1-.14*clamp(abs(along)/.22)**2)
  let transfer=(1+restitution)/(1+.156/batMass)
- const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(seam&&good?.76:1)*(type==='Anchor'?.93:1)*(charge?1.06:1)
+ const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(seam&&good?.76:1)*(type==='Anchor'?.93:1)*(charge?1.06:1)*(stroke==='defend'?.55:1)// soft hands
  let elevation=[-6,1,31][mode]+between(-2.4,2.4)+offset*52
  if(mode===2&&jam)elevation-=14
+ if(stroke==='defend')elevation=min(elevation,-24)// the face looks down: into the ground at his feet
  if(stroke==='paddle')elevation=min(3,elevation)
  if(stroke==='ramp')elevation=clamp(elevation+8,24,52)
  let desired=pos(angle,cos(elevation*rad),sin(elevation*rad));desired.z-=9
