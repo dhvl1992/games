@@ -1,28 +1,28 @@
 "use strict"
 // ---------- a shot from a video ----------
-// You ask ChatGPT or Claude to read five pictures of a shot. Its answer is a few points in each picture. Here they become the line of the bat.
-// A picture is flat: what it cannot show (how far to the camera) is taken from the shot of ours that looks most like it.
-const askVideo=`Look at this cricket shot. I will give you 5 pictures from one video, in this order:
-1 start: bat at the top of the back-lift
-2 down: bat halfway down
-3 hit: bat meets ball
-4 through: bat halfway up after the hit
-5 finish: bat at the end of the follow-through
-(If you can read a video, take these 5 moments from it yourself.)
+// You give ChatGPT or Claude the video and this prompt. Its answer, pasted in the lab, becomes the line of the bat.
+// A picture is flat: what it cannot show (how far to the camera) is taken from our own shot of the same name.
+const askVideo=()=>`Watch this cricket batting video (or these pictures of it). Find 5 moments:
+start = bat at the top of the back-lift
+down = bat halfway down
+hit = bat meets ball
+through = bat halfway up after the hit
+finish = bat at the end of the follow-through
 
-For each picture measure in pixels. x goes right, y goes DOWN from the top left corner.
-grip: the top hand on the bat handle
-toe: the bottom end of the bat
-feet: the point on the ground midway between his two feet
-height: how many pixels tall he would be in this picture if he stood upright (feet to top of helmet)
+In the frame of each moment measure in pixels. x goes right, y goes DOWN from the top left corner:
+grip = the top hand on the bat handle
+toe = the bottom end of the bat
+feet = the point on the ground midway between his two feet
+height = how many pixels tall he would be in this frame if he stood upright, feet to top of helmet
 
-Also say:
-hand: "right" or "left" (how he bats)
-bowler: where the bowler is as seen in the picture: "right", "left", "camera" (the bowler's end is near the camera, he faces us) or "away" (we look from behind the wicketkeeper)
-shot: the name of the shot
+Also decide:
+hand = "right" or "left" (how he bats)
+bowler = where the bowler is, seen in the frame: "right", "left", "camera" (near the camera, the batter faces us) or "away" (we look from behind the wicketkeeper)
+shot = the nearest one from this list, spelled exactly like this: ${Object.values(actions.batter.list).map(v=>v[0]).join(', ')}
 
-Look carefully at each picture. If something is hidden, give your best estimate. Answer ONLY with this JSON, no other words:
-{"shot":"","hand":"right","bowler":"right","pictures":[
+Look at the real frames, do not guess from the name of the shot. If something is hidden, give your best estimate.
+Answer ONLY with this JSON in one code block, no other words:
+{"shot":"Pull","hand":"right","bowler":"right","pictures":[
 {"moment":"start","grip":[0,0],"toe":[0,0],"feet":[0,0],"height":0},
 {"moment":"down","grip":[0,0],"toe":[0,0],"feet":[0,0],"height":0},
 {"moment":"hit","grip":[0,0],"toe":[0,0],"feet":[0,0],"height":0},
@@ -32,10 +32,10 @@ Look carefully at each picture. If something is hidden, give your best estimate.
 const TALL=1.84,BLADE=.85// metres
 // The answer as text -> five places of the middle of the bat, from between the feet: [right in the picture, up]
 function readAnswer(text){
- const a=text.indexOf('{'),b=text.lastIndexOf('}');let o;try{o=JSON.parse(text.slice(a,b+1).replace(/[“”]/g,'"').replace(/,\s*([}\]])/g,'$1'))}catch{throw Error('I cannot find the points in this text. Copy the whole answer, from { to }')}
+ const a=text.indexOf('{'),b=text.lastIndexOf('}');let o;try{o=JSON.parse(text.slice(a,b+1).replace(/[“”]/g,'"').replace(/,\s*([}\]])/g,'$1'))}catch{throw Error('That is not a move. Copy the whole answer')}
  const pt=v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite),names5=['start','down','hit','through','finish'],P=Array.isArray(o.pictures)?o.pictures:[]
  const five=names5.map((n,i)=>P.find(p=>p?.moment===n)||P[i])
- five.forEach((p,i)=>{if(!p||!pt(p.grip)||!pt(p.toe)||!pt(p.feet)||!(p.height>5))throw Error(`Picture “${names5[i]}” is not complete. Ask again for all five`)})
+ five.forEach((p,i)=>{if(!p||!pt(p.grip)||!pt(p.toe)||!pt(p.feet)||!(p.height>5))throw Error(`Picture “${names5[i]}” is missing in the answer. Ask again`)})
  const view={right:'right',left:'left',camera:'camera',away:'away'}[String(o.bowler||'').toLowerCase()];if(!view)throw Error('The answer does not say where the bowler is')
  return {name:String(o.shot||'').slice(0,40),view,left:String(o.hand).toLowerCase()==='left',flat:five.map(p=>{const m=TALL/p.height,k=.64/BLADE,x=p.grip[0]+(p.toe[0]-p.grip[0])*k,y=p.grip[1]+(p.toe[1]-p.grip[1])*k;return [(x-p.feet[0])*m,(p.feet[1]-y)*m]})}
 }
@@ -58,3 +58,4 @@ function unlike(read,key,ours){
  const P=inSpace(read,ours),w=[.8,1,1.3,1.2,1.1],d=P.map((p,i)=>p.distanceTo(ours[i].at)),said=read.name.toLowerCase(),label=actions.batter.list[key][0].toLowerCase(),main=label.split(' ')[0].replace('-',' ')
  return sqrt(d.reduce((s,x,i)=>s+w[i]*x*x,0)/5.4)-(said===label?.14:said.includes(main)&&main.length>2?.07:0)
 }
+const shotNamed=name=>{const n=name.trim().toLowerCase();return Object.keys(actions.batter.list).find(k=>k===n||actions.batter.list[k][0].toLowerCase()===n)}

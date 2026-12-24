@@ -18,8 +18,8 @@ Standing and running have no line: only Advanced.
 ## Adding a shot
 
 - **From one of ours:** open the shot that is nearest, change it, **Save as new**, **Use in game**.
-- **From a video:** batter → **From a video**. Copy the question, send it to ChatGPT or Claude with five screenshots, paste the answer. The lab says which of our shots it looks like; you choose where the game uses it (`lab/video.js`).
-- A flat picture does not show depth. That part comes from the shot it is matched with. Check the result from two sides.
+- **From a video:** batter → **Copy prompt**. Give it to ChatGPT or Claude with the video. Copy the answer, then **Paste** in the lab. The answer names the shot, so the lab knows where the game uses it (`lab/video.js`).
+- A flat picture does not show depth. That part comes from our own shot of that name. Check the result from two sides.
 
 ## How it works
 

@@ -77,7 +77,7 @@ addEventListener('load',()=>{if(!/[?&](batlab|test|nolive)/.test(location.search
 const labAt=()=>shot?.decided&&shotBook[shot.shot]&&!shot.duck&&!shot.leave?'batter-'+shot.shot:'batter-cover'
 document.addEventListener('click',e=>{
  if(!e.target.closest?.('.openLab'))return
- const f=document.createElement('iframe');f.title='Action Lab';f.allow='clipboard-write';f.src='lab.html?v='+(document.currentScript?.src||document.querySelector('script[src*="moves-live"]').src).split('v=')[1]+'#'+labAt()
+ const f=document.createElement('iframe');f.title='Action Lab';f.allow='clipboard-write; clipboard-read';f.src='lab.html?v='+(document.currentScript?.src||document.querySelector('script[src*="moves-live"]').src).split('v=')[1]+'#'+labAt()
  $('lab').replaceChildren(f);$('lab').showModal()
 })
 const shutLab=()=>{if($('lab').open)$('lab').close();$('lab').replaceChildren();liveMoves.local()}
