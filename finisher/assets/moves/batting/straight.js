@@ -5,14 +5,15 @@
 // The held pose follows the later front-view reference. The head goes
 // beside the bat and the front foot opens before it takes the weight.
 const straightDrive={
- start:-.440,lift:-.415,top:-.186,plant:-.058,finish:.230,hold:.930,
+ start:-.440,lift:-.415,top:-.186,plant:-.100,heelUp:.100,finish:.230,hold:.930,
  sweet:[.942,.320,.085],tipSpeed:19.2,
  pelvis:[[.035,.906,-.319],[.195,.850,-.321],[.371,.832,-.336],[.419,.865,-.270]],
  neck:[[.014,.262],[.224,.186],[.359,.118],[.154,.27]],
  hips:[2.369,9.916,31.296,45.081],chest:[9.693,-16.678,48,65],
  tilt:[5.527,14.181,-15.019,-26],
  front:[[.19,-.22,0,15],[.60,-.105,.03,57],[.69,-.085,0,86],[.69,-.085,0,86]],
- rear:[[-.19,-.22,0,-3],[-.19,-.22,0,-3],[-.19,-.22,.08,27],[-.19,-.22,.26,71]],
+ // Rear shoe rolls continuously from the top through contact.
+ rearStart:[-.19,-.22,0,-3],rearEnd:[-.19,-.22,.26,71],
  lead:[[.4,-.5,.3],[.8,-.4,.5],[.8,.8,.3],[.70,1.6,-.25]],
  trail:[[-1,-.3,-.3],[-1,.2,0],[-.5,-1,.3],[.2,-1,.4]],
  topHand:[.082,1.227,.077],finishHand:[.975,1.35,-.041],
@@ -53,16 +54,22 @@ function driveBody(P,t,strike,move){
  // The game has three spine links. Share lean between pelvis and trunk.
  const lean=Math.asin(hypot(x,z)/.52),side=Math.atan2(x,z)-yaw
  P.hip=hip
- // The front knee accepts the weight as the back heel rolls up.
- // standOn solves the hips from these leg lengths and the two supports.
- const transfer=smooth(0,straightDrive.finish,t)
- P.knees=mix([[24,23],[29.9,25],[34,22],[64,35]])
- P.hipR=[lean*cos(side)*.66,yaw,-lean*sin(side)*.88]
- P.spine=[lean*.40,clamp(chest-yaw,-35*rad,35*rad),-turn(straightDrive.tilt,1)*.85]
+ // The knee is already bent on landing. Load the front leg during
+ // the downswing, then let the remaining movement settle into the hold.
+ const load=smooth(straightDrive.plant,0,t)
+ const follow=smooth(0,straightDrive.finish,t)
+ if(t<straightDrive.plant)P.knees=mixA([24,23],[28,25],shift)
+ else if(t<0)P.knees=mixA([28,25],[34,17],load)
+ else P.knees=mixA([34,17],[57,33],follow)
+ // Keep the pelvis more level at impact. Giving this part of the lean to
+ // the trunk lets standOn carry the hips forward over the planted shoe.
+ const flex=lean*sin(side)*.72*smooth(straightDrive.top,0,t)*(1-follow)
+ P.hipR=[lean*cos(side)*.66,yaw,-lean*sin(side)*.88+flex]
+ P.spine=[lean*.40,clamp(chest-yaw,-35*rad,35*rad),-turn(straightDrive.tilt,1)*.85-flex]
  const advance=t<straightDrive.top?smooth(straightDrive.lift,straightDrive.top,t):smooth(straightDrive.top,straightDrive.plant,t)
  const front=t<straightDrive.top?mixA(straightDrive.front[0],straightDrive.front[1],advance):mixA(straightDrive.front[1],straightDrive.front[2],advance)
- const rear=t<0?mixA(straightDrive.rear[1],straightDrive.rear[2],smooth(straightDrive.top,straightDrive.plant,t)):
-  mixA(straightDrive.rear[2],straightDrive.rear[3],transfer)
+ const roll=smooth(straightDrive.top,straightDrive.heelUp,t)
+ const rear=mixA(straightDrive.rearStart,straightDrive.rearEnd,roll)
  for(const [leg,[x,z,rise,angle]] of [['L',front],['R',rear]]){
   const yaw=angle*rad,pitch=Math.atan2(rise,.155)
   const lift=leg==='L'&&t<straightDrive.top?.048*sin(PI*advance):0
@@ -70,15 +77,15 @@ function driveBody(P,t,strike,move){
    // Rotate about the tip of the sole. Changing just ankle height makes
    // the back shoe float. This point is 17.2 cm ahead of the ankle.
    const reach=.172*cos(pitch)-.085*sin(pitch)
-   const toeX=straightDrive.rear[0][0]+.073+.172*sin(straightDrive.rear[0][3]*rad)
-   const toeZ=straightDrive.rear[0][1]+.172*cos(straightDrive.rear[0][3]*rad)
+   const toeX=straightDrive.rearStart[0]+.073+.172*sin(straightDrive.rearStart[3]*rad)
+   const toeZ=straightDrive.rearStart[1]+.172*cos(straightDrive.rearStart[3]*rad)
    P.RF=[toeX-reach*sin(yaw)+forward*shift,.085*cos(pitch)+.172*sin(pitch),toeZ-reach*cos(yaw)+.33+(across-.33)*shift]
   }else P.LF=[x+forward*shift,.085+rise+lift,z+.33+(across-.33)*shift]
   P[leg+'F'][0]+=dx
   P[leg+'F'][2]+=dz
   P[leg+'A']=[pitch,yaw]
   // Follow the planted foot while keeping the bent knee inside the bat path.
-  P[leg+'K']=[sin(yaw),.15,cos(yaw)-(leg==='L'?.16*transfer:0)]
+  P[leg+'K']=[sin(yaw),.15,cos(yaw)-(leg==='L'?.16*follow:0)]
  }
 }
 // Follow the two estimated arcs by angular distance. Each segment transports

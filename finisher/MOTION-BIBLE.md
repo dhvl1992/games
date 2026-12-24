@@ -39,9 +39,9 @@ Flat video has no depth, so a leg that points at the camera looks bent. From the
 | Knees in the stance | 15-25 deg | 48-70 | 16-23 |
 | Front knee at the ball, drives and forward defence | 20-35 deg | 18-76 | 31-34 |
 | Back knee at the ball, drives and forward defence | 10-25 deg | 43-123 | 16-24 |
-| Knee bend outside sweeps and the straight-drive front knee after impact | 8-36 deg | 6-125 deg | 14-35 |
-| Straight drive, front knee after impact | 33-65 deg | 26-29 deg | 34-64 deg |
-| Lowest hips except the sweep | | 54 cm | 79 cm |
+| Knee bend outside sweeps and the straight-drive front knee after impact | 8-36 deg | 6-125 deg | 14-34.5 |
+| Straight drive, front knee after impact | 33-65 deg | 34-64 deg | 34-57 deg |
+| Lowest hips except the sweep | | 54 cm | 82 cm |
 | Fastest hip rise or fall in 0.1 s, except the sweep | a few cm | 13.7 cm | 5.5 cm |
 | Fastest in the sweep | | 22.7 cm | 11.0 cm |
 
@@ -49,9 +49,9 @@ Flat video has no depth, so a leg that points at the camera looks bent. From the
 
 ## Step 2 review — straight drive
 
-![Straight drive from the side at 292 ms after contact, previous and updated finish](docs/straight-drive-side.webp)
+![Side views of PR 50 and the earlier transfer before, at and after contact](docs/straight-drive-side.webp)
 
-[Check the same moment from the bowler’s end](docs/straight-drive-finish.webp)
+[Check the held finish from the bowler’s end](docs/straight-drive-finish.webp)
 
 [Watch the two versions in slow motion from the side and the bowler’s end](docs/straight-drive.webp)
 
@@ -62,18 +62,20 @@ The supplied clip at 11.7–13.5 s and the hand-estimated poses in `batting_shot
 | Relative to impact | What to inspect |
 |---|---|
 | −186 ms | Raised blade, forward stride underway |
-| −58 ms | Front shoe planted, heel of the rear shoe rising |
-| 0 ms | Blade presented down the pitch, ball in front of the pad |
-| 0 to +230 ms | Hips travel forward, front knee bends from 34° to 64°, back knee lowers and rear toe stays planted |
+| −100 ms | Front shoe planted, front knee bent 28°, rear heel rising |
+| 0 ms | Front knee bent 34°, hips and head forward, ball in front of the pad |
+| 0 to +230 ms | Hips travel forward, front knee continues to 57°, back knee lowers and rear toe stays planted |
 | +230 to +930 ms | High leading elbow, gloves in front, steady handle and blade |
 
 The contact solver targets 94.2 cm in front of the batter's origin on bounced deliveries, subject to pitch timing. The controlled drive caps tip speed at 19.2 m/s at impact. This can change the outgoing ball. The timings and speed are targets for this example. Other deliveries can produce a softer strike.
 
 The updated finish uses the supplied front-view still as a visual guide. The front foot opens during the stride. The torso leans to the off side and the leading elbow rises above the top glove as the bat comes through. The grip solver searches close to the previous elbow angle to keep this movement smooth.
 
-The side-view still guides the movement after impact. A shorter stride leaves room for the front knee to move over the foot. The existing contact limits still apply. In the reference delivery the hips advance 19.7 cm from impact to the hold, the back knee drops 10.4 cm and the heel rises another 9.1 cm. The front knee finishes 16.6 cm ahead of the ankle. These distances describe the pose. The game does not measure foot pressure.
+The front foot lands during the downswing. From landing to contact, the pelvis moves 8.0 cm toward the bowler, the head advances 8.9 cm, the knee travels 6.4 cm forward relative to the ankle and the rear heel rises 9.7 cm. The front sole and rear toe stay planted. The earlier version allowed the pelvis to move back by 1 cm in this interval.
 
-In the held example, the front ankle is 9 cm across from the knee and the leading elbow is at least 19 cm higher than the wrist. These are measurements of the game rig. The camera angle and partial view of the reference do not establish exact joint coordinates. The browser checks these relationships for both batting sides along with head position, forearm clearance, blade direction and elbow movement.
+The measured pelvis travel is 23.1 cm from the top of the backlift to impact and 8.3 cm from impact to the held finish. These are game distances. The animation does not simulate pressure under each foot. The browser tests both batting sides and checks for a late lunge even if the finish looks right. It also checks arm clearance, grip, head position, forearm slope and blade direction.
+
+The 100 ms plant and knee angles are animation choices for this example. [Stretch et al.](https://pubmed.ncbi.nlm.nih.gov/10189076/) and [Penn and Spratford](https://researchsystem.canberra.edu.au/ws/files/5520362/Are_current_coaching_recommendations_for_cricket_batting_technique_supported_by_biomechanical_research.pdf) describe front-foot timing and knee flexion. [Stuelcken et al.](https://pubmed.ncbi.nlm.nih.gov/15807374/) describe coordination in match drives. The timing can vary with the stroke and delivery.
 
 The other eight strokes still use the earlier system below. The previous nine-stroke preview includes the superseded straight drive. The reference off and on drives still need back-foot work. A passing contact test alone does not establish that a shot looks natural.
 
