@@ -6,7 +6,7 @@ const dirs={up:[-.52,.84,.10],half:[-.97,-.22,.10]};
 // The elbow solver has memory. Integrate bend directions on contact-relative
 // ticks so frame rate and replay speed cannot pick different elbow branches.
 // The game's own move first, then what was changed in the Action Lab on top of it (js/moves-live.js).
-function poseBatter(t,dt){tickBatter(t,dt);editBatter(t)}
+function poseBatter(t,dt){tickBatter(batterTime(t),dt);editBatter(t)}
 function tickBatter(t,dt){
  const p=hitter,f=p.fig,s=shot,rel=s?(t-s.contact)/(t<s.contact?s.scale||1:1):-9
  if(!s?.decided||t<=0||p.moving||rel<-.6-1e-7||rel>1.08){

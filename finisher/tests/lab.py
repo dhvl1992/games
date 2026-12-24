@@ -25,6 +25,9 @@ CHECK = """async()=>{const bad=[];let n=0
   const L=line0();L.E=[L.E[0]-.04,L.E[1]+.08,L.E[2]];L.A=[L.A[0],L.A[1]+.04,L.A[2]];const f=buildShot(plan(L),curves({chest:{all:[.1,.1,0]}}))
   if(!fine(f))bad.push([w,a,'changed']);if(bat&&missBy(f,L)>.03)bad.push([w,a,'changed line misses',missBy(f,L)])
   if(lock)for(const s of toolHands()){const d=vec(f[HIT].P[s+'H']).distanceTo(vec(RAW[HIT][s+'H']));if(d>.03)bad.push([w,a,'hand off the ball',d])}
+  if(bat){// stop at the ball: the whole man stands still soon after
+   const Q=line0();Q.follow=0;const z=buildShot(plan(Q),curves({}));if(!fine(z)||missBy(z,Q)>.03)bad.push([w,a,'stop']);const go=vec(z[N-1].mid).distanceTo(vec(z[HIT].mid));if(go>.16||z[N-1].p.some((v,b)=>vec(v).distanceTo(vec(z[HIT+24].p[b]))>.05))bad.push([w,a,'does not stop',go])
+  }
  }
  return [n,bad]}"""
 with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=str(root))) as server, sync_playwright() as p:

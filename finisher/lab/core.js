@@ -20,16 +20,18 @@ const mixQ=t=>{const i=clamp(floor(t),0,N-2);return qua(RAW[i].q).slerp(qua(RAW[
 // A start, m1 bend, S middle of the bat at the ball, m2 bend, E finish. The bends are kept relative to the straight line between their
 // neighbours, so when you move the start or the finish the whole curve goes with it and keeps its shape.
 const safe=c=>c.lengthSq()<1e-6?c.set(0,.001,0):c
-const bendAt=(a,b,r,c0)=>{if(c0.length()<.2)return a.clone().add(b).multiplyScalar(.5).add(r);const c=safe(b.clone().sub(a)),q=new Q4().setFromUnitVectors(c0.clone().normalize(),c.clone().normalize());return a.clone().add(b).multiplyScalar(.5).add(r.clone().applyQuaternion(q).multiplyScalar(c.length()/c0.length()))}
-const bendOf=(a,b,m,c0)=>{if(c0.length()<.2)return m.clone().sub(a.clone().add(b).multiplyScalar(.5));const c=safe(b.clone().sub(a)),q=new Q4().setFromUnitVectors(c.clone().normalize(),c0.clone().normalize());return m.clone().sub(a.clone().add(b).multiplyScalar(.5)).applyQuaternion(q).multiplyScalar(c0.length()/c.length())}
-function spline(P){
+// u: how far along the straight line between its two ends a point belongs
+const bendAt=(a,b,r,c0,u=.5)=>{if(c0.length()<.2)return a.clone().lerp(b,u).add(r);const c=safe(b.clone().sub(a)),q=new Q4().setFromUnitVectors(c0.clone().normalize(),c.clone().normalize());return a.clone().lerp(b,u).add(r.clone().applyQuaternion(q).multiplyScalar(c.length()/c0.length()))}
+const bendOf=(a,b,m,c0,u=.5)=>{if(c0.length()<.2)return m.clone().sub(a.clone().lerp(b,u));const c=safe(b.clone().sub(a)),q=new Q4().setFromUnitVectors(c.clone().normalize(),c0.clone().normalize());return m.clone().sub(a.clone().lerp(b,u)).applyQuaternion(q).multiplyScalar(c0.length()/c.length())}
+// ib: which point is the ball
+function spline(P,ib=P.ib??(P.length-1)/2){
  const n=P.length,t=[0];for(let i=1;i<n;i++)t.push(t[i-1]+max(.02,sqrt(P[i].distanceTo(P[i-1]))))
  // natural cubic: no corner and no sudden change of bend anywhere
  const M=['x','y','z'].map(c=>{const a=[],b=[],d=[],r=[];for(let i=1;i<n-1;i++){a.push(t[i]-t[i-1]);b.push(2*(t[i+1]-t[i-1]));d.push(t[i+1]-t[i]);r.push(6*((P[i+1][c]-P[i][c])/(t[i+1]-t[i])-(P[i][c]-P[i-1][c])/(t[i]-t[i-1])))}
   for(let i=1;i<b.length;i++){const w=a[i]/b[i-1];b[i]-=w*d[i-1];r[i]-=w*r[i-1]}const m=Array(b.length);for(let i=b.length-1;i>=0;i--)m[i]=(r[i]-(i<b.length-1?d[i]*m[i+1]:0))/b[i];return [0,...m,0]})
  const at=u=>{let i=0;while(i<n-2&&t[i+1]<u)i++;const h=t[i+1]-t[i],A=(t[i+1]-u)/h,B=1-A;return new V(...['x','y','z'].map((c,k)=>A*P[i][c]+B*P[i+1][c]+((A**3-A)*M[k][i]+(B**3-B)*M[k][i+1])*h*h/6))}
  const leg=(i,j)=>{const K=70,p=Array.from({length:K+1},(_,k)=>at(lerp(t[i],t[j],k/K))),L=[0];for(let k=1;k<=K;k++)L.push(L[k-1]+p[k].distanceTo(p[k-1]));return {p,L,all:L[K],at:s=>{const d=clamp(s)*L[K];let k=0;while(k<K-1&&L[k+1]<d)k++;return p[k].clone().lerp(p[k+1],clamp((d-L[k])/max(1e-6,L[k+1]-L[k])))}}}
- return [leg(0,2),leg(2,4)]
+ return Object.assign([leg(0,ib),leg(ib,n-1)],{t,at})
 }
 // The original shot as five points: the two bends that fit it best.
 function findOrigin(){
@@ -38,8 +40,21 @@ function findOrigin(){
  let best=cost(m1,m2);if(bat)for(let step=.12;step>.006;step*=.6)for(let r=0;r<3;r++)for(const which of [0,1])for(const c of ['x','y','z'])for(const g of [-1,1]){const x=m1.clone(),y=m2.clone();(which?y:x)[c]+=g*step;const e=cost(x,y);if(e<best){best=e;m1=x;m2=y}}
  return {A,B,E,m1,m2,c1:safe(B.clone().sub(A)),c2:safe(E.clone().sub(B)),fit:sqrt(best/(END-TOP+1))}
 }
-const line0=()=>still?{}:({A:origin.A.toArray(),ball:(bat?ball0:origin.B).toArray(),E:origin.E.toArray(),m1:bendOf(origin.A,origin.B,origin.m1,origin.c1).toArray(),m2:bendOf(origin.B,origin.E,origin.m2,origin.c2).toArray(),foot:[0,0],power:.5})
-const pointsOf=(L,off=faceOff)=>{const A=vec(L.A),S=bat?vec(L.ball).sub(off):vec(L.ball),E=vec(L.E);return [A,bendAt(A,S,vec(L.m1),origin.c1),S,bendAt(S,E,vec(L.m2),origin.c2),E]}
+const line0=()=>still?{}:({A:origin.A.toArray(),ball:(bat?ball0:origin.B).toArray(),E:origin.E.toArray(),pre:[[.5,...bendOf(origin.A,origin.B,origin.m1,origin.c1).toArray()]],post:[[.5,...bendOf(origin.B,origin.E,origin.m2,origin.c2).toArray()]],follow:1,foot:[0,0],power:.5})
+const pointsOf=(L,off=faceOff)=>{const A=vec(L.A),S=bat?vec(L.ball).sub(off):vec(L.ball),E=vec(L.E);return Object.assign([A,...L.pre.map(([u,...r])=>bendAt(A,S,vec(r),origin.c1,u)),S,...L.post.map(([u,...r])=>bendAt(S,E,vec(r),origin.c2,u)),E],{ib:L.pre.length+1})}
+// The other way: places of points -> a line. An old line had one point on each side, m1 and m2.
+function lineFrom(L,P,ib){
+ const S=P[ib],E=P.at(-1),put=(a,b,p,c0)=>{const c=b.clone().sub(a),u=clamp(p.clone().sub(a).dot(c)/max(1e-6,c.lengthSq()),.05,.95);return [u,...bendOf(a,b,p,c0,u).toArray()]}
+ return {...L,A:P[0].toArray(),E:E.toArray(),pre:P.slice(1,ib).map(p=>put(P[0],S,p,origin.c1)),post:P.slice(ib+1,-1).map(p=>put(S,E,p,origin.c2))}
+}
+const newLine=L=>{if(!L||L.pre)return L;const {m1,m2,...o}=L;return {...o,pre:[[.5,...m1]],post:[[.5,...m2]]}}
+// Move the points between until the curve is as close as it can be to another one.   want: [25 places before the ball or null, 25 after it or null]
+function refit(P,ib,want,free){
+ const cost=()=>{const c=spline(P,ib);let s=0;want.forEach((w,n)=>w&&w.forEach((p,i)=>s+=p.distanceToSquared(c[n].at(i/24))));return s}
+ let best=cost();for(let step=.08;step>.004;step*=.6)for(let r=0;r<2;r++)for(const n of free)for(const k of ['x','y','z'])for(const g of [-1,1]){P[n][k]+=g*step;const e=cost();if(e<best)best=e;else P[n][k]-=g*step}
+ return best
+}
+const samples=leg=>Array.from({length:25},(_,i)=>leg.at(i/24))
 const fresh=()=>({v:2,line:line0(),tune:{}})
 
 // ---------- parts for the advanced mode ----------
@@ -92,8 +107,12 @@ const socket=(P,k)=>Jv['th'+k].clone().sub(Jv.hips).applyQuaternion(turnBy(new Q
 // Wanted: the hands in front of the chest as in the real shot, arms that reach, wrists in their range, hips that follow the chest,
 // legs that reach, and as little change as possible from the moment before.
 const eyes=h=>{const a=new V(0,1,0).cross(h);if(a.lengthSq()<1e-3)a.set(1,0,0);a.normalize();return [a,h.clone().cross(a).normalize()]}
+// When the bat stops early the whole man stops: from the ball on his own time runs out softly, after K pictures.
+let baseTime=[]
+const rowOf=(A,t)=>{const i=min(N-1,floor(t)),q=t-i;if(q<1e-6||i>=N-1)return A[i];const a=A[i],b=A[i+1],o={};for(const k in a)o[k]=k==='q'?qua(a.q).slerp(qua(b.q),q).toArray():mixA(a[k],b[k],q);return o}
+const outOfTime=K=>Array.from({length:N},(_,i)=>i<=HIT||!K?i:HIT+K*(1-Math.exp(-(i-HIT)/K)))
 function bodyKey(i,j,S,h0,start,prev,want,coil){
- const F=FR[i],[e1,e2]=eyes(h0),q0=mixQ(j),d0=down(q0),jr=clamp(round(j),0,N-1),off={L:vec(RAW[jr].LH).sub(vec(RAW[jr].g)).applyQuaternion(qua(RAW[jr].q).invert()),R:vec(RAW[jr].RH).sub(vec(RAW[jr].g)).applyQuaternion(qua(RAW[jr].q).invert())}
+ const F=rowOf(FR,baseTime[i]),[e1,e2]=eyes(h0),q0=mixQ(j),d0=down(q0),jr=clamp(round(j),0,N-1),off={L:vec(RAW[jr].LH).sub(vec(RAW[jr].g)).applyQuaternion(qua(RAW[jr].q).invert()),R:vec(RAW[jr].RH).sub(vec(RAW[jr].g)).applyQuaternion(qua(RAW[jr].q).invert())}
  const C0=chestOf(FR[jr]),g0=vec(RAW[jr].g).sub(C0.at).applyQuaternion(C0.q.clone().invert()),feet={L:vec(F.LF).add(want.L),R:vec(F.RF).add(want.R)}
  const w0=off.L.clone().applyQuaternion(qua(RAW[jr].q)).add(vec(RAW[jr].g)).sub(armRoot.L.clone().applyQuaternion(C0.q).add(C0.at)).angleTo(d0)
  const res=p=>{
@@ -135,12 +154,16 @@ function plan(L){
  if(still)return planStill();if(!bat)return planHand(L)
  let off=faceOff.clone(),R
  for(let turn=0;turn<2;turn++){
-  const pts=pointsOf(L,off),[dn,up]=spline(pts),T1=(HIT-TOP)/FPS,T2=(END-HIT)/FPS,hit=clamp(lerp(FILM.hold?2:9,FILM.hold?10:27,L.power),max(dn.all/T1,up.all/T2)/hill.top,min(dn.all/T1,up.all/T2)/hill.low),fall=climbed(hill.steep(dn.all/T1/hit)),rise=climbed(hill.steep(up.all/T2/hit))
+  const pts=pointsOf(L,off),[dn,up]=spline(pts),T1=(HIT-TOP)/FPS,T2=(END-HIT)/FPS,early=(L.follow??1)<.995,push=lerp(FILM.hold?2:9,FILM.hold?10:27,L.power)
+  // Stopping early: how far the bat still goes (at least 12 cm: it gives with the ball), and how long that takes.
+  const far=early?min(up.all,max(.12,L.follow*up.all)):up.all,Ts=early?clamp(far/(push*.3),.05,T2):T2,part=far/max(1e-6,up.all)
+  const hit=early?clamp(push,dn.all/T1/hill.top,max(dn.all/T1/hill.top,min(dn.all/T1/hill.low,far/Ts/.2))):clamp(push,max(dn.all/T1,up.all/T2)/hill.top,min(dn.all/T1,up.all/T2)/hill.low),fall=climbed(hill.steep(dn.all/T1/hit)),rise=climbed(hill.steep(far/Ts/hit)),K=early?(Ts+.05)*FPS:0;baseTime=outOfTime(K)
   // Where the middle of the bat is, frame by frame. It gathers speed down to the ball and gives it away after it: one push, no second one.
   const t0=max(0,min(6,TOP-8)),S=[],J=[],D=vec(L.A).sub(S0[TOP]),D2=vec(L.E).sub(S0[END])
   for(let i=0;i<N;i++){
    if(i<TOP){S.push(S0[i].clone().addScaledVector(D,ease(clamp((i-t0)/(TOP-t0)))));J.push(i)}
    else if(i<=HIT){const s=fall((i-TOP)/(HIT-TOP));S.push(dn.at(s));J.push(i===HIT?HIT:lookup(part1,s,TOP))}
+   else if(early){const s=part*(1-rise(1-clamp((i-HIT)/(Ts*FPS))));S.push(up.at(s));J.push(lookup(part2,s,HIT))}
    else if(i<=END){const s=1-rise(1-(i-HIT)/(END-HIT));S.push(up.at(s));J.push(i===END?END:lookup(part2,s,HIT))}
    else{S.push(S0[i].clone().add(D2));J.push(i)}}
   {const a=J.map(x=>[x]);soft(i=>a[i],(i,v)=>J[i]=v[0],2.5);const e=J[HIT]-HIT;for(let i=0;i<N;i++)J[i]-=e*Math.exp(-(((i-HIT)/6)**2))}// the bat turns as calmly as it moves
@@ -156,7 +179,7 @@ function plan(L){
   const sol={},mid=marks0.indexOf(HIT);sol[HIT]=bodyKey(HIT,HIT,S[HIT],H[HIT],zero(9),null,want(HIT),0)
   for(const dir of [1,-1])for(let k=mid+dir;k>=0&&k<marks0.length;k+=dir){const i=marks0[k],b=sol[marks0[k-dir]];sol[i]=bodyKey(i,J[i],S[i],H[i],b,b,want(i),coil(i))}
   const body=through([[max(0,TOP-19),zero(9)],[max(1,TOP-13),zero(9)],...marks0.map(i=>[i,sol[i]]),[N-1,sol[END]]]);soft(i=>body[i].slice(),(i,a)=>body[i]=a,1.6)
-  R={ball:L.ball,S,H,J,body,step,back,pts,dn,up,hit}
+  R={ball:L.ball,B:baseTime,stop:K/FPS,S,H,J,body,step,back,pts,dn,up,hit}
   // The ball must sit on the face: where the face looks at the hit moves the middle of the bat a little.
   const q1=batTurn(R,HIT).q;off=new V(home.x,0,home.z).applyQuaternion(q1)
  }
@@ -183,7 +206,7 @@ function bendElbow(pole,m,ax,l){
 // One frame.  R: the plan from the line.  D: the advanced numbers of this frame.
 function poseFrame(i,R,D,mem){
  if(!bat)return poseHand(i,R,D)
- const F=FR[i],P={rel:false,fly:true},over={},b=R.body[i],j=R.J[i],d=k=>D[k]||zero(parts[k]?.size||9),h=d('hip'),c=d('chest'),e=d('head'),say=(n,x)=>{if(x>.002)over[n]=max(over[n]||0,x)}
+ const F=rowOf(FR,R.B[i]),P={rel:false,fly:true},over={},b=R.body[i],j=R.J[i],d=k=>D[k]||zero(parts[k]?.size||9),h=d('hip'),c=d('chest'),e=d('head'),say=(n,x)=>{if(x>.002)over[n]=max(over[n]||0,x)}
  for(const k of ['hip','hipR','spine','head','neck','LF','RF','LA','RA','LK','RK'])P[k]=F[k].slice()
  for(let n=0;n<3;n++){P.hip[n]+=b[4+n]+h[n];P.hipR[n]+=h[3+n];P.spine[n]+=b[n]+c[n];P.head[n]+=e[n]}P.hipR[1]+=b[3]
  P.head[1]+=clamp(b[1]+b[3],-.5,.5)*.35*(i>HIT+4?1:0)*clamp((i-HIT-4)/14)
@@ -302,9 +325,9 @@ function openFilm(w,film,figure){
 const bodyCols=['hip','hipR','spine','head','LF','RF','LA','RA','LK','RK','LE','RE']
 function difference(line,tune){
  // The ball point in the lab is only for trying: in the game the ball comes where it comes.
- const L=bat?{...line,ball:ball0.toArray()}:line,f=buildShot(plan(L),curves(tune)),unit=a=>vec(a).normalize().toArray()
+ const L=bat?{...line,ball:ball0.toArray()}:line,R=plan(L),f=buildShot(R,curves(tune)),unit=a=>vec(a).normalize().toArray()
  const rows=f.map((x,i)=>{
-  const g=gameFilm[i],B=RAW[i],row=[]
+  const g=gameFilm[i],B=bat?rowOf(RAW,R.B[i]):RAW[i],row=[]
   for(const k of bodyCols){const way=k[1]==='E'||k[1]==='K',a=way?unit(x.P[k]):x.P[k];let b=way?unit(B[k]):B[k];if(k[1]==='E'&&!bat){const ax=vec(B[k[0]+'H']).sub(vec(g.sh[k[0]])).normalize(),v=vec(b);b=v.addScaledVector(ax,-v.dot(ax)).normalize().toArray()}for(let n=0;n<3;n++)row.push((a[n]||0)-(b[n]||0))}
   if(bat){
    const dq=qua(x.bq).multiply(qua(B.q).invert());if(dq.w<0)dq.set(-dq.x,-dq.y,-dq.z,-dq.w)
@@ -313,5 +336,5 @@ function difference(line,tune){
   }else for(const s of ['L','R'])for(let n=0;n<3;n++)row.push(x.P[s+'H'][n]-x.sh[s][n]-(B[s+'H'][n]-g.sh[s][n]))
   return row.map(v=>round(v*1000)||0)})
  const cols=rows[0].map((_,c)=>c).filter(c=>rows.some(r=>r[c]))
- return {v:1,bat:bat?1:0,key:HIT,n:N,still:still?1:0,cols,rows:rows.map(r=>cols.map(c=>r[c]))}
+ return {v:1,bat:bat?1:0,...(R.stop?{stop:+R.stop.toFixed(4)}:{}),key:HIT,n:N,still:still?1:0,cols,rows:rows.map(r=>cols.map(c=>r[c]))}
 }

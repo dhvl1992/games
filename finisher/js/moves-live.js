@@ -47,12 +47,17 @@ function editPose(p,P){
  Q.fly=true;for(const s of ['L','R'])Q[s+'F'][1]=max(min(.085,P[(w[3]?(s==='L'?'R':'L'):s)+'F'][1]),Q[s+'F'][1])
  return w[3]?mirrorP(Q):Q
 }
+// A move that stops early (d.stop): from the ball on the batter's own time runs out softly, so body and bat stop together.
+// Not when he misses or is bowled: then the game's own move and his reaction are shown.
+const stopMove=()=>{const s=shot;if(!s?.decided||hitter.moving||s.duck||s.leave||s.miss||s.edge||s.wicket==='Bowled'||s.wicket==='Stumped')return null;const d=moveFor(s,'batter-'+s.shot);return d?.stop>0?d:null}
+function batterTime(t){const d=t>(shot?.contact??1e9)&&stopMove();return d?shot.contact+d.stop*(1-Math.exp((shot.contact-t)/d.stop)):t}
 // The batter: body, bat and both gloves. The bat stays where the game put it at the ball, whatever the move does.
 function editBatter(t){
  const s=shot,f=hitter.fig;if(!s?.decided||t<=0||hitter.moving||s.duck||s.leave||hitter.hidden||!f.baseP)return
- const d=moveFor(s,'batter-'+s.shot);if(!d)return
- const rel=(t-s.contact)/(t<s.contact?s.scale||1:1),R=moveRow(d,rel,.7);if(!R)return
+ const d=moveFor(s,'batter-'+s.shot);if(!d||d.stop&&!stopMove())return
+ const rel=(t-s.contact)/(t<s.contact?s.scale||1:1),R=moveRow(d,rel,d.stop?600:.7);if(!R)return
  const m=batSide(),flip=v=>m<0?new V(-v.x,v.y,v.z):v,B=m<0?mirrorP(f.baseP):f.baseP,P=movedBody(B,R)
+ if(d.stop&&rel>.1)P.head=mixA(P.head,[.05,clamp(PI/2-m*s.a*rad,-.8,2.6),0],ease(clamp((rel-.1)/.34)))// he stands still, his eyes follow the ball
  const spin=new V(R[39],R[40],R[41]),a=spin.length(),dq=a>1e-6?new Q4().setFromAxisAngle(spin.divideScalar(a),a):new Q4()
  const at=q=>new V(...q),g0=flip(f.baseG.clone()),g=g0.clone().add(at([R[36],R[37],R[38]]))
  const blade=new V(0,-1,0).applyQuaternion(f.baseQ),look=new V(0,0,1).applyQuaternion(f.baseQ),dir=flip(blade).applyQuaternion(dq),face=flip(look).applyQuaternion(dq)
