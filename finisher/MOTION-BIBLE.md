@@ -30,6 +30,22 @@ Source: the doc "Cricket motion bible for Finisher". One character per step, the
 
 Just outside the doc: the back knee bends 47 degrees as he lands (doc 20-40), the slinger lets go at 1.94 m, two actions have 19 degrees between hips and shoulders.
 
+## Batter fix 1 of 3 — legs by rule (`batting/legs.js`)
+
+Flat video has no depth, so a leg that points at the camera looks bent. From the video we keep only where the feet go and when. The knees come from a table per shot, and the hips sit where two legs with those knees meet. If the arms cannot reach the ball he steps closer or bends his back. He never drops his hips for it.
+
+| Measured at 120 Hz, 27 lab balls and 18 shots with 6 stances each, both hands | Rule | Before | Now |
+|---|---|---|---|
+| Knees in the stance | 15-25 deg | 48-70 | 16-23 |
+| Front knee at the ball, drives and forward defence | 20-35 deg | 18-76 | 31-34 |
+| Back knee at the ball, drives and forward defence | 10-25 deg | 43-123 | 16-24 |
+| Any knee, any shot except the sweep | | 6-125 deg | 14-34 |
+| Lowest hips except the sweep | | 54 cm | 82 cm |
+| Fastest hip rise or fall in 0.1 s, except the sweep | a few cm | 13.7 cm | 5.5 cm |
+| Fastest in the sweep | | 22.7 cm | 11.0 cm |
+
+`tests/batting.js` fails when any of these leave their range. Ducking under a bouncer and the walking steps down the pitch are outside this check: there the knees must bend more. Fixes 2 (wrists) and 3 (bat face) are open.
+
 ## Step 2 revision — nine batting strokes
 
 ![Nine Finisher strokes synchronised at impact](docs/reference-strokes.webp)

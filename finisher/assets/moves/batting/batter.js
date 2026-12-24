@@ -48,22 +48,24 @@ function solveBatter(t,dt){
  const k=s?(s.from==null?1:min(1,s.from+t/.6)):ease(clamp(elapsed/.95)),rel=live?hurry(s,(t-s.contact)/(t<s.contact?s.scale:1)):-9,idle=ease(clamp((-.62-rel)/.2));
  const out=showing(),L=stance.lean*k*out,Dp=stance.depth*k*out,A=(.32+(stance.aggro-.32)*out)*k;
  const tap=idle*max(0,sin(now*(2.6+5.4*A)))*(sin(now*(.6+1.2*A))>-.4?1:0),sway=idle*(stance.fake?sin(now*3.3)*.022:sin(now*1.3)*.012),breath=idle*sin(now*2.4)*.006;
- const W=standingOf(s?.batter||striker),P={rel:false,hip:[.02+.075*Dp+sway,.872+W.low*.7-.03*A+breath-.02*abs(Dp),-.06],hipR:[.25+W.bend*.4,.12-.18*L,0],spine:[.27+W.bend,.12,0],head:[.16,1.36,0],neck:[.022,-.012,.024],// he pushes his head out over the line of the ball
+ const W=standingOf(s?.batter||striker),P={rel:false,hip:[.02+.075*Dp+sway,.92,-.03],hipR:[.25+W.bend*.4,.12-.18*L,0],spine:[.27+W.bend,.12,0],head:[.16,1.36,0],neck:[.022,-.012,.024],// he pushes his head out over the line of the ball
   LF:[.23+W.wide+.05*Dp,.085,.03+.15*L],RF:[-.21-W.wide+.03*Dp,.085,-.02],LA:[0,.38-.35*L],RA:[0,.02],LK:[.25,0,1],RK:[-.12,0,1]};
+ // Knees in degrees [front, back]: about 20 when he waits, a little more when he is keen or stands low. The hips follow (legs.js).
+ let knees=[19-W.low*70+3*A+sway*180+breath*150+6*Dp,19-W.low*70+3*A-sway*180+breath*150-6*Dp].map(k=>clamp(k,15,25)),low=0;
  // He waits with his hands at the belt and the bat behind him. The keener he is to hit, the higher it is.
  let hand=[-.02+.03*Dp,.785+W.low*.9-W.bend*.35+.14*A-.02*abs(Dp)+.012*tap,.235-W.bend*.1],dir=new V(-.86+.10*A,-.46+1.05*A+.16*tap*(.5+A),.20).normalize().toArray(),face=[.25-.45*A,-.80+.55*A,.50+.35*A];// lifted straight back from the ground, the hitting face looks down and a little to the off side
  // The trigger: as you come into your action he takes a small step back and across, and the bat starts to rise. Everybody does it, so it tells you nothing.
  const cue=shot&&(phase==='live'||phase==='replay')?(t-shot.release+.36)/.24:-1,trig=ease(clamp(cue)),hop=sin(PI*clamp(cue));
- if(trig>0){P.RF=[P.RF[0]-.07*trig,P.RF[1]+.05*hop,P.RF[2]+.08*trig];P.hip=[P.hip[0]-.02*trig,P.hip[1]-.018*trig-.012*hop,P.hip[2]+.045*trig];hand=[hand[0]-.02*trig,hand[1]+.07*trig,hand[2]];dir=new V(...dir).lerp(new V(-.62,.62,.30),.45*trig).normalize().toArray()}
+ if(trig>0){P.RF=[P.RF[0]-.07*trig,P.RF[1]+.05*hop,P.RF[2]+.08*trig];P.hip=[P.hip[0]-.02*trig,P.hip[1],P.hip[2]+.045*trig];knees=[knees[0]+2*trig,knees[1]+3*trig];hand=[hand[0]-.02*trig,hand[1]+.07*trig,hand[2]];dir=new V(...dir).lerp(new V(-.62,.62,.30),.45*trig).normalize().toArray()}
  let bat=null;
  if(live&&s.duck){// under it: knees and head go down, the bat drops out of the way, and then he looks up at you
   const d=ease(clamp((rel+.30)/.22)),up=ease(clamp((rel-.42)/.55)),q=d*(1-up*.85)
-  P.hip=mixA(P.hip,[-.06,.47,-.10],q);P.hipR=mixA(P.hipR,[.62,.25,0],q);P.spine=mixA(P.spine,[.86,.10,0],q);P.head=mixA(P.head,[.72,.55,.12],q);P.neck=mixA(P.neck,[.03,-.05,.02],q)
+  low=q;P.hip=mixA(P.hip,[-.06,.47,-.10],q);P.hipR=mixA(P.hipR,[.62,.25,0],q);P.spine=mixA(P.spine,[.86,.10,0],q);P.head=mixA(P.head,[.72,.55,.12],q);P.neck=mixA(P.neck,[.03,-.05,.02],q)
   P.LF=mixA(P.LF,[.27,.085,.04],q);P.RF=mixA(P.RF,[-.25,.085,-.04],q);P.head=mixA(P.head,[.05,1.42,0],up)
   hand=mixA(hand,[.13,.42,.36],q);dir=new V(...mixA(dir,[-.90,-.20,.34],q)).normalize().toArray()
  }else if(live&&s.leave){// nothing to hit: he steps across, and the bat goes up out of the way. His eyes follow it into the gloves
   const d=ease(clamp((rel+.34)/.26)),down=ease(clamp((rel-.55)/.5)),q=d*(1-.75*down),wideOff=s.impact.x*m>0
-  P.LF=mixA(P.LF,[.30,.085,.10],q);P.hip=mixA(P.hip,[.07,.90,.02],q);P.hipR=mixA(P.hipR,[.10,.10,0],q);P.spine=mixA(P.spine,[.10,wideOff?-.12:.25,0],q)
+  P.LF=mixA(P.LF,[.30,.085,.10],q);P.hip=mixA(P.hip,[.07,.90,.02],q);knees=mixA(knees,[16,18],q);P.hipR=mixA(P.hipR,[.10,.10,0],q);P.spine=mixA(P.spine,[.10,wideOff?-.12:.25,0],q)
   const after3=ease(clamp((rel+.02)/.22))*(1-down);P.head=mixA(P.head,[.24,lerp(1.1,wideOff?-.75:2.2,after3),0],d)
   hand=mixA(hand,[-.04,1.56,.20],q);dir=new V(...mixA(dir,[-.42,.88,.12],q)).normalize().toArray();face=mixA(face,[.2,-.2,.95],q)
  }else if(live){
@@ -84,14 +86,13 @@ function solveBatter(t,dt){
   const bodyAt=(rel,at,sw)=>{
    const r=track(rows,at),go=ease(clamp((rel+.50)/.34)),front=[(sx+.24*stretch)*go,(sz+.24*stretch)*go],rear=B.back?front:[sx*go*.35,sz*go*.45],body=[lerp(rear[0],front[0],.62),lerp(rear[1],front[1],.62)],P={};
    P.hip=[r[0]+body[0],r[1],r[2]+body[1]];P.hipR=r.slice(3,6);P.spine=r.slice(6,9);
-   P.LF=[r[9]+front[0],r[10],r[11]+front[1]];P.RF=[r[12]+rear[0],r[13],r[14]+rear[1]];P.LA=r.slice(15,17);P.RA=r.slice(17,19);P.LK=r.slice(19,22);P.RK=r.slice(22,25);
+   P.LF=[r[9]+front[0],r[10],r[11]+front[1]];P.RF=[r[12]+rear[0],r[13],r[14]+rear[1]];P.LA=r.slice(15,17);P.RA=r.slice(17,19);P.LK=[.25,0,1];P.RK=[-.12,0,1];// only the feet come from the video, never the knees (legs.js)
    const turn=sw?turnAt(sw,at,S3.hips):S3.hips[1],chest=sw?turnAt(sw,at,S3.chest):S3.chest[1];P.hipR[1]=turn;P.spine[1]=clamp(chest-turn,-.78,.78);
    const lean=sw?leanAt(sw,at,S3.lean):S3.lean[1],side=sw?leanAt(sw,at,S3.side):S3.side[1];P.hipR[0]=lean*.55;P.spine[0]=lean*.45;P.hipR[2]=side*.4;P.spine[2]=side*.6;
-   if(sw){const w=ease(clamp((rel+.42)/.34))*(1-.6*ease(clamp((rel-.04)/.4)));for(let i=0;i<3;i++)P.hip[i]+=sw.move[i]*w}
    if(B.knee){
     // A sweep needs room *beside* the front pad. The back toe bears
     // weight while the knee lowers. Keep the knee pole on the bowler side.
-    const plant=smooth(-.41,-.12,rel),down=smooth(-.34,-.06,rel),up=smooth(.24,.62,rel)
+    const plant=smooth(-.46,-.14,rel),down=lerp(clamp((rel+.76)/.70),smooth(-.78,-.03,rel),.4),up=smooth(.24,.80,rel)
     const grip=s.strike.grip
     const z=clamp(grip.z-.36,-.62,.16),shift=clamp(grip.x-.365,-.21,.22)
     const wide=key==='slog'?.06:0
@@ -101,9 +102,9 @@ function solveBatter(t,dt){
     P.RF[1]+=.058*sin(PI*down)
     P.LA=[0,lerp(.38,1.18,plant)];P.RA=[.62*down,lerp(.04,1.38,down)]
     P.RK=mixA([0,0,1],[1,-.65,.12],down);P.LK=mixA([.25,0,1],[.86,.28,.23],plant)
-    const pelvis=[-.24+shift,clamp(grip.y-.24,.48,.61)+.08*up,z]
+    const pelvis=[-.24+shift,clamp(grip.y-.30,.50,.53)+.08*up,z]
     P.hip=mixA([0,.85,-.02],pelvis,down)
-    if(sw)for(let i=0;i<3;i++)P.hip[i]+=sw.move[i]*down*(1-.7*up)
+    P.low=down
    }else{
     // Lock the supporting feet through impact. Transition out only as the
     // body starts to recover. Heel and knee direction come from the same frame.
@@ -132,44 +133,51 @@ function solveBatter(t,dt){
     P.RF[0]-=.13*safe
     P.RF[2]-=.18*safe
    }
-   // Project the pelvis into the intersection of the two leg reach spheres.
-   // Neither ankle is pulled along the pitch by the hand solver.
-   const hipQ=turnBy(new Q4(),P.hipR),hip=new V(...P.hip)
-   for(let i=0;i<3;i++)for(const side of ['L','R']){
-    const socket=Jv['th'+side].clone().sub(Jv.hips).applyQuaternion(hipQ)
-    const delta=new V(...P[side+'F']).sub(socket).sub(hip),r=delta.length()
-    if(r>.842)hip.addScaledVector(delta,1-.842/r)
+   // What the arms still miss: he steps closer with both feet, and bends or straightens his back. Never by dropping the hips.
+   if(sw){
+    const [dx,bend,dz]=sw.move,w=smooth(-.52,-.15,rel),b=smooth(-.40,-.06,rel)*(1-.6*smooth(.05,.45,rel))
+    for(const F of ['LF','RF','hip'])P[F]=[P[F][0]+dx*w,P[F][1],P[F][2]+dz*w]
+    P.hipR[0]+=bend*.45*b;P.spine[0]+=bend*.55*b
    }
-   P.hip=hip.toArray()
+   let [front3,back3,heel]=B.knee?[31,16,0]:kneesAt(key,rel)
+   // Digging out a yorker: a longer stride and a little more knee, before he bends his back.
+   const dig=B.back||B.knee?0:(1-smooth(.12,.48,I.y))*smooth(-.56,-.08,rel)
+   if(dig){front3=lerp(front3,34.5,dig);back3=lerp(back3,24.5,dig);P.RF=[P.RF[0]-.20*dig,P.RF[1],P.RF[2]]}
+   P.knees=[front3,back3]
+   if(!B.knee){
+    P.RF[1]=max(P.RF[1],.085+heel);P.RA=[max(P.RA[0],heel*5.2),P.RA[1]]
+    P.LK=kneeOver(P.LA[1],.12);if(!clear)P.RK=kneeOver(P.RA[1],-.06);else P.RK=mixA(kneeOver(P.RA[1],-.06),P.RK,clear)
+    strideLimit(P,.80+.18*dig)
+   }
    return P;
   };
   let sw=s.swing;
   if(!sw||sw.key!==key||sw.m!==m){
    // The incoming physics uses canonical world axes. In the local rig +x is forward.
    const n=s.strike.n,go=V3(...S3.v).normalize().lerp(n,.45).normalize(),C=new V();
-   const mids=mv3=>{const q=bodyAt(0,0,{S:S3,T:.2,move:mv3}),M=m<0?mirrorP(Object.assign(stand(),q)):Object.assign(stand(),q);f.pose({...M,rel:true,fly:true,LH:[.1,-.4,.2],RH:[-.1,-.4,.2]});C.copy(f.shoulder.L).add(f.shoulder.R).multiplyScalar(.5);C.x*=m;return C};
-   // Too far or too near for his arms: the hips take him there.
-   const move=[0,0,0];for(let i=0;i<(B.knee||stretch?0:4);i++){const u=aim.clone().sub(mids(move)),l=u.length(),e=l-clamp(l,.62,1.04);if(abs(e)<.004)break;u.multiplyScalar(e/l);move[0]=clamp(move[0]+u.x,-.22,.26);move[1]=clamp(move[1]+u.y,-.16,.05);move[2]=clamp(move[2]+u.z,-.26,.30)}
-   // Leave room for the hands under the peak. Start the reach
-   // solver with the shoulders behind the grip instead of underneath it.
-   if(!B.knee){
-    const delta=s.strike.grip.clone().sub(mids(move))
-    move[0]=clamp(move[0]+min(0,delta.x-(B.back?.34:.38)),-.37,.26)
-   }
+   const mids=mv3=>{const q=bodyAt(0,0,{S:S3,T:.2,move:mv3});standOn(q,q.knees,q.low||0);const M=m<0?mirrorP(Object.assign(stand(),q)):Object.assign(stand(),q);f.pose({...M,rel:true,fly:true,LH:[.1,-.4,.2],RH:[-.1,-.4,.2]});C.copy(f.shoulder.L).add(f.shoulder.R).multiplyScalar(.5);C.x*=m;return C};
+   const move=[0,0,0]// [closer to the bowler, back bent more, to the off side]
    // Keep a small elbow bend on high hooks, where the bottom wrist
    // has to reach above the shoulder as well as across the body.
    const highHook=key==='hook'&&I.y>1.5
    const armLimit=(highHook||reference) ? .535 : .554
    const speed=clamp(s.batSpeed||18,6,31);let plan;
-   for(let i=0;i<6;i++){// both hands must reach the handle at the ball: what is missing comes from the hips
-    mids(move);const need=new V();
+   // Both hands must reach the handle at the ball. He steps to it, and bends his back for a low one.
+   const straight=S3.lean[1],least=-.10-straight,most=max(.10,1.12-straight)
+   for(let i=0;i<14;i++){
+    const C=mids(move),need=new V(),room=s.strike.grip.x-C.x-(B.back?.30:.34)
     for(const [k,at] of [[m>0?'L':'R',0],[m>0?'R':'L',.125]]){const S=f.shoulder[k].clone();S.x*=m;const g=s.strike.grip.clone().addScaledVector(s.strike.d,at).sub(S),r=g.length(),e=r-clamp(r,.245,armLimit);if(abs(e)>need.length())need.copy(g).multiplyScalar(e/max(.001,r))}
-    if(need.length()<.004||i===5)break;move[0]=clamp(move[0]+need.x*1.1,-.45,.48);move[1]=clamp(move[1]+need.y*1.1,-.35,highHook?.21:.16);move[2]=clamp(move[2]+need.z*1.1,-.56,.59)
+    if(need.length()<.003&&room>-.02)break
+    // A sweeping man is down already: his hips may still slide.
+    move[0]=clamp(move[0]+need.x*.9+min(0,room+.01)*.6,-.40,.40)
+    move[1]=clamp(move[1]-need.y*1.5,least,most)
+    move[2]=clamp(move[2]+need.z*.9,-.50,.55)
    }
    plan=planSwing(S3,mids(move).clone(),s.strike,go,speed);
    sw=s.swing=Object.assign(plan,{key,m,move,reference});
   }
   const o=bodyAt(rel,at,sw);for(const j of ['hip','hipR','spine','LF','RF','LA','RA','LK','RK'])P[j]=mv(P[j]||o[j],o[j]);
+  knees=mixA(knees,o.knees,k);low=o.low||0;if(low)P.hip=o.hip;
   P.fly=true;
   // A ball only placed: the bat stays low where the shot went. The full swing is for the big ones.
   const rest=B.low&&!big&&rel>0?[B.low,ease(clamp((rel-.03)/.24)),P.hip]:null;
@@ -189,13 +197,14 @@ function solveBatter(t,dt){
   if(s.padHit)eye([.02,1.42,0],ease(clamp((rel-s.duration-.10)/.25)));
   // Bowled: the bat drops, he looks back, then down.
   const g=s.wicket==='Bowled'||s.wicket==='Stumped'?ease(clamp((rel-s.duration-.10)/.55)):0;
-  if(g){const g2=ease(clamp((rel-s.duration-.75)/.6));P.hip=mixA(P.hip,[.12,.90,-.02],g);P.hipR=mixA(P.hipR,[.14,.45,0],g);P.spine=mixA(P.spine,[.34,-.2+.25*g2,0],g);P.head=mixA(P.head,[lerp(.35,.62,g2),lerp(-1.05,.30,g2),0],g);P.RA=mixA(P.RA,[0,.1],g);P.RF[1]=lerp(P.RF[1],.085,g);
+  if(g){const g2=ease(clamp((rel-s.duration-.75)/.6));P.hip=mixA(P.hip,[.12,.90,-.02],g);P.hipR=mixA(P.hipR,[.14,.45,0],g);P.spine=mixA(P.spine,[.34,-.2+.25*g2,0],g);P.head=mixA(P.head,[lerp(.35,.62,g2),lerp(-1.05,.30,g2),0],g);P.RA=mixA(P.RA,[0,.1],g);P.RF[1]=lerp(P.RF[1],.085,g);knees=mixA(knees,[15,16],g);
    bat.down=g}
  }
+ standOn(P,knees,low);P.fly=true
  const progress=s?.charge?stepProgress(s,t):0
  if(progress>0&&progress<1){// down the pitch: long front foot, the back foot closes behind it, front foot again
   const w=progress,D=s.intent.rootZ-s.intent.meetZ,step=(foot,plan)=>{let at=0,up=0;for(const [a,b,from,to] of plan){const q=clamp((w-a)/(b-a));if(w>=a){at=lerp(from,to,ease(q));up=.10*sin(PI*q)}}foot[0]+=(at-w)*D;foot[1]+=up;return foot}
-  P.LF=step([...P.LF],[[.02,.36,0,.52],[.66,1,.52,1]]);P.RF=step([...P.RF],[[.32,.68,0,.62],[.88,1,.62,1]]);P.hip=[P.hip[0],P.hip[1]-.05*sin(PI*w),P.hip[2]];P.spine=[P.spine[0]+.10*sin(PI*w),P.spine[1],P.spine[2]]
+  P.LF=step([...P.LF],[[.02,.36,0,.52],[.66,1,.52,1]]);P.RF=step([...P.RF],[[.32,.68,0,.62],[.88,1,.62,1]]);P.hip=[P.hip[0],P.hip[1]-.03*sin(PI*w),P.hip[2]];P.spine=[P.spine[0]+.10*sin(PI*w),P.spine[1],P.spine[2]];heelUp(P)
  }
  // Legs, trunk and head first. Then the arms, which hang on the chest.
  const M=m<0?mirrorP(P):P;f.root.position.set(p.position.x,0,p.position.z);f.root.rotation.y=p.face;f.root.visible=!p.hidden;
