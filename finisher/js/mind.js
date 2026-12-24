@@ -70,6 +70,10 @@ function readBatter(){
  if(balls===1&&required>1)s.aggro=1;
  // A batter who has seen the same ball twice from this bowler sets himself for a third. That is your chance to change it.
  const spell=history.filter(b=>b.bowler===active&&b.name===striker.name).slice(-3),again=k=>spell.length>1&&spell.every(b=>b[k]===spell[0][k]),sure=spell.length===3;
+ // This is learned from earlier deliveries only. A rise off the pitch
+ // or a ball skidding on after this length can now defeat his first move.
+ const heights=spell.filter(b=>Number.isFinite(b.height))
+ if(heights.length>=2)s.expectedHeight=heights.reduce((sum,b)=>sum+b.height,0)/heights.length
  s.setup=false;
  if(again('swing')&&spell[0].swing){s.setup=true;s.lean=lerp(s.lean,spell[0].swing,sure?.93:.65)}
  if(again('len'))s.depth=lerp(s.depth,feetFor[spell[0].len],sure?.85:.58);

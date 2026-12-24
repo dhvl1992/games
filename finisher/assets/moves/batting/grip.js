@@ -19,14 +19,17 @@ function handOn(a,d,at,sg,out){
 const tryH={},bestH={},upA=new V(),axis=new V(),pa=new V(),pb=new V(),E1=new V(),aa=new V(),cq=new Q4(),loc=new V();
 // Find the elbow. want: where it would like to point.
 // low: he is only waiting, so the elbow hangs.
-function holdArm(f,s,at,d,want,snap,low){
- const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26,st=(f.hold||={})[s]||={};cq.copy(f.b.chest.quaternion).invert();
+function holdArm(f,s,at,d,want,prior,low,sweep,step,head){
+ const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26;cq.copy(f.b.chest.quaternion).invert();
  const spine0=f.b.hips.position,spine1=f.b.chest.position;let best=1e9,ang=0;
+ // Transport the bend direction itself. A saved angle flips its elbow
+ // when the wrist passes through the preferred direction.
+ const reference=prior||want
  const solve=(th,out)=>{
   aa.copy(at).sub(S).normalize();
   for(let i=0;i<3;i++){
    handOn(aa,d,at,sg,out);axis.copy(out.W).sub(S);const len=clamp2(axis.length(),.185,.5495);axis.normalize();
-   pa.copy(want).addScaledVector(axis,-want.dot(axis));if(pa.lengthSq()<1e-4)pa.set(0,-1,0).addScaledVector(axis,axis.y);pa.normalize();pb.crossVectors(axis,pa);
+   pa.copy(reference).addScaledVector(axis,-reference.dot(axis));if(pa.lengthSq()<1e-4)pa.set(0,-1,0).addScaledVector(axis,axis.y);pa.normalize();pb.crossVectors(axis,pa);
    const x=(L1*L1-L2*L2+len*len)/(2*len),h=sqrt(max(0,L1*L1-x*x));
    E1.copy(S).addScaledVector(axis,x).addScaledVector(pa,h*cos(th)).addScaledVector(pb,h*sin(th));aa.copy(S).addScaledVector(axis,len).sub(E1).normalize();out.h=h;
   }
@@ -38,14 +41,32 @@ function holdArm(f,s,at,d,want,snap,low){
   // Turning the forearm: easy while the thumb is on the shoulder's side of it, impossible when it is half a turn away.
   g2.copy(S).sub(E1);g2.addScaledVector(aa,-g2.dot(aa));g3.copy(o.Y).addScaledVector(aa,-o.Y.dot(aa));const bent=min(1,g2.length()/.22),twist=g2.lengthSq()>1e-5?g2.angleTo(g3):0;
   g4.copy(spine1).sub(spine0);const t=clamp(g2.copy(E1).sub(spine0).dot(g4)/g4.lengthSq(),0,1.3),far=g3.copy(spine0).addScaledVector(g4,t).distanceTo(E1);
-  const c=o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+abs(th)*.42+max(0,.21-far)*30+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(st.th!=null&&!snap?abs(wrapA(th-st.th))*.22:0);
+  const forearm=g2.copy(o.W).sub(E1)
+  const near=clamp(g3.copy(head).sub(E1).dot(forearm)/max(.001,forearm.lengthSq()))
+  const headGap=g3.copy(E1).addScaledVector(forearm,near).distanceTo(head)
+  const alignment=cos(th)*pa.dot(want)+sin(th)*pb.dot(want)
+  const c=max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
   if(c<best){best=c;ang=th}
  }
- st.th=st.th==null||snap?ang:st.th+clamp2(wrapA(ang-st.th)*.45,-.20,.20);solve(st.th,bestH);
- return {W:bestH.W.clone(),pole:pa.clone().multiplyScalar(cos(st.th)).addScaledVector(pb,sin(st.th))};
+ let angle=prior?clamp2(ang,-step,step):ang
+ // Allow a faster correction when a forearm would cross the grille.
+ if(prior&&angle!==ang){
+  solve(angle,bestH)
+  const arm=g2.copy(bestH.W).sub(E1)
+  const u=clamp(g3.copy(head).sub(E1).dot(arm)/max(.001,arm.lengthSq()))
+  const gap=g3.copy(E1).addScaledVector(arm,u).distanceTo(head)
+  angle=lerp(angle,ang,1-smooth(.19,.245,gap))
+ }
+ solve(angle,bestH)
+ return {W:bestH.W.clone(),pole:pa.clone().multiplyScalar(cos(angle)).addScaledVector(pb,sin(angle))}
 }
 // Close the glove round the handle.
 function closeHand(f,s,at,d){
  const sg=s==='L'?1:-1,hb=f.b['ha'+s],a=g4.copy(hb.position).sub(f.b['fa'+s].position).normalize().clone(),o=handOn(a,d,at,sg,{});
+ // Closing the glove changes the wrist target. Re-project the elbow
+ // onto the two-link solution, retaining its pole and the grip orientation.
+ const upper=f.b['ua'+s],elbow=f.b['fa'+s],shoulder=upper.position.clone()
+ const pole=elbow.position.clone().sub(shoulder)
+ f.limb(upper,elbow,hb,shoulder,o.W,.29,.26,pole,new V(sg,0,0),1,.185)
  hb.quaternion.setFromRotationMatrix(tm.makeBasis(o.X.multiplyScalar(sg),o.Y,o.Z));hb.position.copy(o.W);return o.kink;
 }

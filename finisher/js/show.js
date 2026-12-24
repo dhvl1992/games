@@ -12,6 +12,7 @@ function show(t,broken=0,focus,size=9,rest=0){
  if(timed&&same&&t<poseTime-1e-6)for(const p of players)p.snap=p.fresh=true
  const dt=clamp(timed&&same?t-poseTime:now-lastPose,0,.1)
  posePhase=phase;poseTime=t;lastPose=now
+ if(timed&&shot?.decided&&!hitter.moving)stepOut(shot,t)
  if(phase!=='choose')poseBowlerWhen(t,dt);
  const low=(phase==='joy'||phase==='finale')&&grieving(elapsed);if(low){poseGrief(elapsed,dt);if(!grief.men.includes(runner))runner.fig.root.visible=false;if(!grief.men.includes(hitter))hitter.fig.root.visible=false}else if(phase==='finale'&&!party)poseWinners(elapsed,dt);else{poseBatter(t,dt);poseRunner(t,dt)}poseUmp(dt);for(const p of [keeper,...field])if(low&&!p.party){if(!grief.men.includes(p))p.fig.root.visible=false}else if(p.party)poseParty(p,elapsed,dt);else poseFielder(p,t,dt);
  if(phase==='live'&&!shot.decided)showBall(bowler.hand,null,0);else if(rest>0&&shot) returnBall(shot,rest);
@@ -21,7 +22,7 @@ function show(t,broken=0,focus,size=9,rest=0){
  }
  if(phase==='replay'&&shot?.cut){
   directCut(shot)
-  if(ball.visible)showBall(ball.position,null,t)
+  showBall(shot.filmBall?ball.position.clone():null,null,t)
  }
  breakStumps(broken);crowd();cheerStands();moveAir(dt);
  const q=focus||hitter.position;shine(q.x,q.z,size);dustMat.uniforms.uS.value=F*D;

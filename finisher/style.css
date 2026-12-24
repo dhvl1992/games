@@ -189,3 +189,11 @@ header{padding-bottom:4px}header:before{content:"";position:absolute;inset:0 0 -
 @media(max-width:370px){#shots button{font-size:14.5px}#shots svg{width:20px}}
 @media(max-height:480px) and (orientation:landscape){#shots button{height:44px;font-size:15px}}
 #lab{position:fixed;left:8px;top:118px;z-index:30;font:12px/1.35 ui-monospace,Menlo,monospace;color:#fff}#lab pre{margin:6px 0;padding:8px;background:#0009;border-radius:8px;pointer-events:none}#lab pre:empty{display:none}#lab button{padding:6px 10px;margin-right:6px;border-radius:8px;background:#000a;color:#fff;font:12px sans-serif}
+body.inspecting>*:not(#view,#batlab){display:none!important}
+#batlab{position:fixed;inset:0;z-index:100;color:white;font:12px/1.45 monospace}
+#batlab canvas{position:absolute;inset:0;touch-action:none}
+#batlab section,#batlab pre{position:absolute;z-index:1;background:#071323db;padding:9px;border-radius:10px;left:8px;right:8px;margin:0}
+#batlab pre{bottom:10px;pointer-events:none}
+#batlab section{top:8px;display:flex;flex-wrap:wrap;gap:5px}
+#batlab select,#batlab button{background:#234451;color:white;font:14px sans-serif;border-radius:6px;padding:7px;border:none}
+#batlab input{width:100%;accent-color:#9fe4c2}
