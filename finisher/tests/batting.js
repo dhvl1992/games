@@ -185,9 +185,9 @@
   const m={plant:0,toe:0,hip:0,chest:0,hand:0,tip:0,split:0,joint:0,drift:0}
   const lead=side===1?'L':'R'
   Object.assign(m,{elbowRise:Infinity,shinSlope:Infinity,headSide:Infinity,armClearance:Infinity,elbowStep:0,bladeLean:0})
-  let prior,anchor,support,held,impactLegs
+  let prior,anchor,support,held,impactLegs,plantLegs,topX
   const rearSide=side===1?'R':'L'
-  Object.assign(m,{advance:Infinity,kneeLead:Infinity,rearDrop:Infinity,heelRise:Infinity,retreat:0})
+  Object.assign(m,{before:0,loading:0,kneeTravel:0,heelLift:0,headForward:0,advance:Infinity,kneeLead:Infinity,rearDrop:Infinity,heelRise:Infinity,retreat:0})
   for(let j=-45;j<=223;j++){
    const t=j/240
    poseBatter(s.contact+t*(t<0?s.scale:1),0)
@@ -199,7 +199,8 @@
     m.joint=max(m.joint,v(a).clone().sub(v(b)).angleTo(v(c).clone().sub(v(b)))/rad)
    }
    const toe=new V(0,-.085,.172).applyQuaternion(rear.quaternion).add(rear.position)
-   if(j===-13){anchor=front.position.clone();support=toe.clone()}
+   // Contact is tick zero. Check the full 100 ms from foot plant.
+   if(j===-24){anchor=front.position.clone();support=toe.clone()}
    if(anchor){
     m.plant=max(m.plant,anchor.distanceTo(front.position),abs(front.position.y-.085))
     m.toe=max(m.toe,support.distanceTo(toe),abs(toe.y))
@@ -229,10 +230,26 @@
    // Support points alone cannot tell a balanced finish from a stiff one.
    const pelvis=side*f.b.hips.position.x,backKnee=f.b['sh'+rearSide].position.y
    const heel=new V(0,-.085,-.055).applyQuaternion(rear.quaternion).add(rear.position)
-   if(!j)impactLegs={pelvis,backKnee,heel:heel.y,furthest:pelvis}
-   if(j>0){
-    impactLegs.furthest=max(impactLegs.furthest,pelvis)
-    m.retreat=max(m.retreat,impactLegs.furthest-pelvis)
+   const knee=f.b['sh'+lead].position
+   const bend=180-f.b['th'+lead].position.clone().sub(knee).angleTo(front.position.clone().sub(knee))/rad
+   const forward=side*(knee.x-front.position.x)
+   if(j===-45)topX=pelvis
+   if(j===-24){
+    m.atPlant=bend
+    plantLegs={pelvis,forward,heel:heel.y,head:side*helmet.x,furthest:pelvis}
+   }
+   if(plantLegs){
+    plantLegs.furthest=max(plantLegs.furthest,pelvis)
+    m.retreat=max(m.retreat,plantLegs.furthest-pelvis)
+   }
+   if(!j){
+    impactLegs={pelvis,backKnee,heel:heel.y}
+    m.before=pelvis-topX
+    m.loading=pelvis-plantLegs.pelvis
+    m.atContact=bend
+    m.kneeTravel=forward-plantLegs.forward
+    m.heelLift=heel.y-plantLegs.heel
+    m.headForward=side*helmet.x-plantLegs.head
    }
    if(j>=56){
     m.advance=min(m.advance,pelvis-impactLegs.pelvis)
@@ -249,7 +266,9 @@
   if(!Object.values(m).every(Number.isFinite)||s.shot!=='straight'||s.miss||m.gap>.005||
    m.plant>.01||m.toe>.01||m.drift>.01||m.split>35||m.joint>175||
    m.elbowRise<.16||m.shinSlope<.075||m.headSide<.10||m.bladeLean>.045||
-   m.advance<.16||m.kneeLead<.13||m.rearDrop<.08||m.heelRise<.06||m.retreat>.01||
+   m.atPlant<25||m.atPlant>31||m.atContact-m.atPlant<4||m.atContact>35||
+   m.loading<.05||m.kneeTravel<.055||m.heelLift<.07||m.headForward<.05||m.retreat>.002||
+   m.before<1.5*m.advance||m.advance<.05||m.kneeLead<.13||m.rearDrop<.08||m.heelRise<.01||
    m.armClearance<.24||m.elbowStep>.035||
    m.hipTick>=m.chestTick||m.chestTick>=m.handTick||m.handTick>=m.tipTick||m.gripAtHit>=m.hand||
    abs(m.atHit-19.2)>.2||m.tip>19.5||abs(m.tipTick)>1)fail('straight drive',[side,m])
