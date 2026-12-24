@@ -11,9 +11,9 @@ const shotBook={
  flick:{name:'Flick',short:.20},
  loft:{name:'Lofted drive'},
  slog:{name:'Slog sweep',knee:true},
- paddle:{name:'Paddle sweep',knee:true,short:.065,low:[[.36,.56,-.12],[.42,-.32,-.81]]},
+ paddle:{name:'Paddle sweep',knee:true},
  pickup:{name:'Pick-up over leg'},
  inside:{name:'Inside-out loft'},
  ramp:{name:'Ramp',back:true,short:.075},
- sweep:{name:'Sweep',knee:true,short:.10,low:[[.36,.60,-.22],[.45,-.42,-.80]]}
+ sweep:{name:'Sweep',knee:true}
 };

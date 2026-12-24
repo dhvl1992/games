@@ -3,7 +3,7 @@
 
 const dirs={up:[-.52,.84,.10],half:[-.97,-.22,.10]};
 // Everything below is worked out for a right-hander. For a left-hander the finished pose is mirrored.
-// The elbow solver has memory. Integrate its pole angles on contact-relative
+// The elbow solver has memory. Integrate bend directions on contact-relative
 // ticks so frame rate and replay speed cannot pick different elbow branches.
 function poseBatter(t,dt){
  const p=hitter,f=p.fig,s=shot,rel=s?(t-s.contact)/(t<s.contact?s.scale||1:1):-9
@@ -13,7 +13,7 @@ function poseBatter(t,dt){
  }
  const hz=60,index=floor(rel*hz+1e-6)
  // A replay can seek to the frame just before impact. Save just the two
- // elbow angles and correction vector, rather than re-solving all 36 poses.
+ // elbow directions and correction vector, rather than re-solving all 36 poses.
  const samples=s.armTicks??=new Map()
  let state=f.armClock
  // Rebuild from the same trigger on a seek. A short warm-up selected different elbows.
@@ -23,18 +23,17 @@ function poseBatter(t,dt){
   const saved=samples.get(index-1)
   if(saved){
    state.tick=index-1
-   f.lastArm=saved.last;f.hold={L:{th:saved.left},R:{th:saved.right}};f.batFix=saved.fix.clone()
+   f.lastArm=saved.last;f.hold=saved.hold;f.batFix=saved.fix.clone()
   }
  }
  while(state.tick<index){
   state.tick++
   solveBatter(s.contact+state.tick/hz*(state.tick<0?s.scale:1),1/hz)
-  samples.set(state.tick,{last:f.lastArm,left:f.hold.L.th,right:f.hold.R.th,fix:f.batFix.clone()})
+  samples.set(state.tick,{last:f.lastArm,hold:f.hold,fix:f.batFix.clone()})
  }
  const remainder=rel-index/hz
  if(remainder>1e-7||state.last>rel){
   const saved=f.hold,previous=f.lastArm,soft=f.batFix?.clone()
-  f.hold={L:{...saved.L},R:{...saved.R}}
   solveBatter(t,max(0,remainder))
   f.hold=saved;f.lastArm=previous;if(soft)f.batFix.copy(soft)
  }
@@ -89,15 +88,16 @@ function solveBatter(t,dt){
     // A sweep needs room *beside* the front pad. The back toe bears
     // weight while the knee lowers. Keep the knee pole on the bowler side.
     const plant=smooth(-.41,-.12,rel),down=smooth(-.34,-.06,rel),up=smooth(.24,.62,rel)
-    const z=clamp(I.z-.78,-.66,.12),shift=clamp(I.x-.38,-.23,.23)
+    const grip=s.strike.grip
+    const z=clamp(grip.z-.36,-.62,.16),shift=clamp(grip.x-.365,-.21,.22)
     const wide=key==='slog'?.06:0
-    P.LF=mixA([.23,.085,.03],[.27+shift,.085,z-.09-wide],plant)
+    P.LF=mixA([.23,.085,.03],[.33+shift,.085,z-.09-wide],plant)
     P.LF[1]+=.072*sin(PI*plant)
-    P.RF=mixA([-.28,.085,.06],[-.62+shift,.173,z+.08],down)
+    P.RF=mixA([-.28,.085,.06],[-.55+shift,.173,z+.08],down)
     P.RF[1]+=.058*sin(PI*down)
     P.LA=[0,lerp(.38,1.18,plant)];P.RA=[.62*down,lerp(.04,1.38,down)]
     P.RK=mixA([0,0,1],[1,-.65,.12],down);P.LK=mixA([.25,0,1],[.86,.28,.23],plant)
-    const pelvis=[-.18+shift,clamp(.51+I.y*.13,.535,.62)+.08*up,z]
+    const pelvis=[-.24+shift,clamp(grip.y-.24,.48,.61)+.08*up,z]
     P.hip=mixA([0,.85,-.02],pelvis,down)
     if(sw)for(let i=0;i<3;i++)P.hip[i]+=sw.move[i]*down*(1-.7*up)
    }else{
@@ -137,11 +137,21 @@ function solveBatter(t,dt){
    const mids=mv3=>{const q=bodyAt(0,0,{S:S3,T:.2,move:mv3}),M=m<0?mirrorP(Object.assign(stand(),q)):Object.assign(stand(),q);f.pose({...M,rel:true,fly:true,LH:[.1,-.4,.2],RH:[-.1,-.4,.2]});C.copy(f.shoulder.L).add(f.shoulder.R).multiplyScalar(.5);C.x*=m;return C};
    // Too far or too near for his arms: the hips take him there.
    const move=[0,0,0];for(let i=0;i<(B.knee||stretch?0:4);i++){const u=aim.clone().sub(mids(move)),l=u.length(),e=l-clamp(l,.62,1.04);if(abs(e)<.004)break;u.multiplyScalar(e/l);move[0]=clamp(move[0]+u.x,-.22,.26);move[1]=clamp(move[1]+u.y,-.16,.05);move[2]=clamp(move[2]+u.z,-.26,.30)}
+   // Leave room for the hands under the peak. Start the reach
+   // solver with the shoulders behind the grip instead of underneath it.
+   if(!B.knee){
+    const delta=s.strike.grip.clone().sub(mids(move))
+    move[0]=clamp(move[0]+min(0,delta.x-(B.back?.34:.38)),-.37,.26)
+   }
+   // Keep a small elbow bend on high hooks, where the bottom wrist
+   // has to reach above the shoulder as well as across the body.
+   const highHook=key==='hook'&&I.y>1.5
+   const armLimit=highHook?.535:.554
    const speed=clamp(s.batSpeed||18,6,31);let plan;
    for(let i=0;i<6;i++){// both hands must reach the handle at the ball: what is missing comes from the hips
     mids(move);const need=new V();
-    for(const [k,at] of [[m>0?'L':'R',0],[m>0?'R':'L',.125]]){const S=f.shoulder[k].clone();S.x*=m;const g=s.strike.grip.clone().addScaledVector(s.strike.d,at).sub(S),r=g.length(),e=r-clamp(r,.245,.554);if(abs(e)>need.length())need.copy(g).multiplyScalar(e/max(.001,r))}
-    if(need.length()<.004||i===5)break;move[0]=clamp(move[0]+need.x*1.1,-.45,.48);move[1]=clamp(move[1]+need.y*1.1,-.35,.16);move[2]=clamp(move[2]+need.z*1.1,-.56,.59)
+    for(const [k,at] of [[m>0?'L':'R',0],[m>0?'R':'L',.125]]){const S=f.shoulder[k].clone();S.x*=m;const g=s.strike.grip.clone().addScaledVector(s.strike.d,at).sub(S),r=g.length(),e=r-clamp(r,.245,armLimit);if(abs(e)>need.length())need.copy(g).multiplyScalar(e/max(.001,r))}
+    if(need.length()<.004||i===5)break;move[0]=clamp(move[0]+need.x*1.1,-.45,.48);move[1]=clamp(move[1]+need.y*1.1,-.35,highHook?.21:.16);move[2]=clamp(move[2]+need.z*1.1,-.56,.59)
    }
    plan=planSwing(S3,mids(move).clone(),s.strike,go,speed);
    sw=s.swing=Object.assign(plan,{key,m,move});
@@ -180,7 +190,7 @@ function solveBatter(t,dt){
  swingArms(f,M,m,bat,rel,[hand,dir,face],dt);
  const S=f.shoulder;p.P={...M,rel:true,LH:[M.LH[0]-S.L.x,M.LH[1]-S.L.y,M.LH[2]-S.L.z],RH:[M.RH[0]-S.R.x,M.RH[1]-S.R.y,M.RH[2]-S.R.z]};p.snap=false;// from here he can go into the run without a jump
 }
-const elbowFront=[[-.62,[.12,-.95,.30]],[-.34,[.30,-.60,.75]],[-.08,[.45,.10,.85]],[0,[.45,.45,.75]],[.08,[.40,.75,.50]],[.24,[.55,.35,.75]],[4,[.55,.30,.75]]];
+const elbowFront=[[-.62,[.12,-.95,.30]],[-.34,[.20,-.65,.80]],[-.08,[.25,-.38,.86]],[0,[.30,-.12,.86]],[.12,[.28,-.36,.80]],[.24,[.20,-.52,.78]],[4,[.20,-.52,.78]]];
 const elbowBack=[[-.62,[-.05,-.95,-.35]],[-.34,[-.05,-.75,-.65]],[-.06,[.05,-.95,-.25]],[.08,[.30,-.90,-.25]],[.26,[.45,-.70,-.55]],[4,[.45,-.70,-.55]]];
 const mid=new V(),chestF=new V(),chestL=new V();
 // The swing: hands travel with the chest, meet the ball, and finish round the body. Both hands stay on the handle.
@@ -199,21 +209,46 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
  solve();
  const near=bat?1-ease(clamp((abs(rel)-.02)/.05)):0;// at the ball itself the bat must be where the ball is
  // Elbows: the front one likes to lead, the back one to stay close. The wrists decide the rest (see grip.js).
- // front elbow: hangs while he waits, leads high through the ball, stays up at the finish.  back elbow: close to the ribs, then under the hands.
  const lead=rel>-9&&bat?rel:-9,wantT=new V(...byChest(track(elbowFront,lead))).normalize(),wantL=new V(...byChest(track(elbowBack,lead))).normalize();
+ // The lead arm opens to leg, the trailing elbow stays below the grip.
+ // Blend out of the waiting pose before starting the downswing.
+ const sweep=bat&&shotBook[bat.sw.key].knee?smooth(-.48,-.22,rel):0
+ if(sweep){
+  wantT.lerp(new V(...byChest([.19,-.47,.85])),sweep).normalize()
+  wantL.lerp(new V(...byChest([.08,-.93,-.58])),sweep).normalize()
+ }
  const interval=f.lastArm==null?0:rel-f.lastArm
- const jump=f.lastArm==null||interval<0||interval>.12;f.lastArm=rel;let first=true;
+ const jump=f.lastArm==null||interval<0||interval>.12;f.lastArm=rel
+ const prior=jump?null:f.hold,step=clamp(soften*21,.01,.48)
+ const hold=f.hold={}
+ const crown=new V(0,.12,0).applyQuaternion(f.b.head.quaternion).add(f.b.head.position)
  P.rel=false;P.fly=true;
  const place2=()=>{
-  const constrained=bat?smooth(.006,.042,abs(rel)):1
+  const constrained=bat?smooth(.005,.023,abs(rel)):1
+  const reach=bat?smooth(.0042,.012,abs(rel)):1
   // The strike arc already solved for both grips. Project only free poses.
-
-  for(let i=0;i<4;i++)for(const s of ['L','R']){const S=f.shoulder[s],g=hand.clone().addScaledVector(d,s===top?0:.125),e=g.distanceTo(S);if(e>.575)hand.addScaledVector(S.clone().sub(g).normalize(),(e-.575)*constrained);else if(e<.25)hand.addScaledVector(g.sub(S).normalize(),(.25-e)*constrained)}
+  for(let i=0;i<4;i++){
+   for(const depth of [0,.125]){
+    const away=hand.clone().addScaledVector(d,depth).sub(crown)
+    const gap=away.length()
+    if(gap<.32){
+     away.x=m*max(.16,m*away.x)
+     hand.addScaledVector(away.normalize(),(.32-gap)*constrained)
+    }
+   }
+   for(const s of ['L','R']){const S=f.shoulder[s],g=hand.clone().addScaledVector(d,s===top?0:.125),e=g.distanceTo(S);if(e>.575)hand.addScaledVector(S.clone().sub(g).normalize(),(e-.575)*reach);else if(e<.25)hand.addScaledVector(g.sub(S).normalize(),(.25-e)*constrained)}
+  }
   const normal=fc.clone().addScaledVector(d,-fc.dot(d)).normalize()
   const clearance=bladeFloor(hand,d,normal)
   if(clearance<.002)hand.y+=.002-clearance
-  for(const s of [top,low]){const r=holdArm(f,s,hand.clone().addScaledVector(d,s===top?0:.125),d,s===top?wantT:wantL,jump&&first,lead<-.5);P[s+'H']=r.W.toArray();P[s+'E']=r.pole.toArray()}
-  first=false;f.pose(P)};
+  for(const s of [top,low]){
+   const grip=hand.clone().addScaledVector(d,s===top?0:.125)
+   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,sweep,step,crown)
+   hold[s]=r.pole
+   P[s+'H']=r.W.toArray()
+   P[s+'E']=r.pole.toArray()
+  }
+  f.pose(P)};
  place2();
  const plain=d.clone();
  if(bat||m){// joints and body have the last word, except at the moment of contact

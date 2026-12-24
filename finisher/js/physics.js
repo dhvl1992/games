@@ -47,11 +47,23 @@ function tapError(){
 }
 function incomingPosition(s,u,out){
  ballTurn=null
- const f=clamp(u/s.incoming),h=max(0,u-s.first),k=clamp(u/fine,0,s.way.length-1.001),i=floor(k),a=s.way[i],b=s.way[i+1]
+ const f=clamp(u/(s.flightTime??s.incoming)),h=max(0,u-s.first),k=clamp(u/fine,0,s.way.length-1.001),i=floor(k),a=s.way[i],b=s.way[i+1]
  const y=lerp(a[0],b[0],k-i),z=lerp(a[1],b[1],k-i)
  return out.set(lerp(s.origin.x,s.base,f)+s.curve*f**2.65+(h>0&&s.last?s.turn*h/s.last:0),max(radius,y),z)
 }
 const stumpTime3=.24// from the ball in his gloves to the bails
+// Swing across the ball in front of the pad. Use an earlier point on
+// the same flight, retaining the time basis for drift and spin.
+function meetInFront(s,impact,vin,reach){
+ const time=max(s.first+.025,s.incoming-reach/vin.z)
+ if(time>=s.incoming)return
+ s.flightTime=s.incoming
+ s.incoming=time
+ incomingPosition(s,time,impact)
+ const i=floor(time/fine),a=s.way[i],b=s.way[i+1]
+ const dx=(s.base-s.origin.x+2.65*s.curve*(time/s.flightTime)**1.65)/s.flightTime+s.turn/s.last
+ vin.set(dx,(b[0]-a[0])/fine,(b[1]-a[1])/fine)
+}
 function decide(fixture=null){
  const plan={kind:'',...selection,line:lineOf(selection.x),len:lenOf(selection.L),bowler:active,around,name:striker.name}
  const trick=trickOf(plan),asked=plan.speed;plan.speed=round(plan.speed+trick.pace)
@@ -89,7 +101,8 @@ function decide(fixture=null){
  const charge=fixture?.charge??(spin&&!toss&&length>1.9&&length<5.4&&belief.aggro>.5&&Math.random()<.16+.30*(belief.aggro-.5)+(trick.id==='flight'?.34:0)+(type==='Destroyer'?.10:type==='Anchor'?-.12:0)),meet=charge?7.3:8.6
  // From his hand to the bat in one flight. Everything else asks this path.
  const lively=bounce+bell()*(.05+ground.uneven),fly=flyIn(origin,speed,8.6-length,{dip:trick.dip,top:trick.top,up:lively,rub:ground.rub*(wet?.78:1),meet})
- const {way,incoming}=fly,first=toss?incoming+9:fly.first,last=toss?0:max(.02,incoming-first),skid=fly.after/fly.before
+ let incoming=fly.incoming
+ const {way}=fly,first=toss?incoming+9:fly.first,last=toss?0:max(.02,incoming-first),skid=fly.after/fly.before
  // Work back from the spot: where must the ball be heading so that it lands there?
  const reachK=clamp(first/incoming),land=plan.x+bell()*accuracy+blow*(spin?.020:.013)// the wind is yours to allow for
  // For a short ball he comes in closer to the stumps, or every one of them would slip down the leg side.
@@ -98,7 +111,7 @@ function decide(fixture=null){
  const pitch=incomingPosition(incomingData,first,new V())
  const impact=incomingPosition(incomingData,incoming,new V())
  const vin=new V((base-origin.x+2.65*curve)/incoming+(toss?0:turn/last),fly.vy,fly.vz)
- const scale=realSpeed?1:1.5,contact=release+incoming*scale
+ const scale=realSpeed?1:1.5
  // The foot plant commits before the late swing. Repeating the same ball rewards anticipation.
  const expectation=belief.lean*.16+(trick.id&&!trick.straight?(curve+turn)*min(.8,.34*trick.seen):0)
  // After the bounce there is a moment to correct. Against pace there is none.
@@ -168,6 +181,13 @@ function decide(fixture=null){
  const stroke=fixture?.shot||pickShot({angle,length,spin,height:impact.y,line:impact.x,power:mode,charge,type})
  const intent=Object.freeze({shot:stroke,power:mode,angle,charge,side:m,lean:belief.lean,depth:belief.depth,
   rootX:m*(-.33+belief.lean*.245),rootZ:8.98-belief.depth*.30,meetZ:charge?meet+.38:8.98-belief.depth*.30})
+ const sweep=shotBook[stroke].knee
+ if(!toss&&(sweep||stroke==='pull'||stroke==='hook')){
+  const advance=swings[stroke].ball[0]-(intent.meetZ-impact.z)
+  meetInFront(incomingData,impact,vin,sweep?clamp(advance,.36,.87):clamp(advance,.32,.82))
+  incoming=incomingData.incoming
+ }
+ const contact=release+incoming*scale
  // Low balls often meet the toe, even with perfect timing. Use the same
  // longitudinal impact position for energy transfer and visible contact.
  const along=strikeLength(impact.y,offset)-.64

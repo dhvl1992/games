@@ -20,7 +20,8 @@ if(new URLSearchParams(location.search).has('batlab')){
   ['Body',2,141,7.9,-.16,0,'',-75,1],
   ['Low slog',0,86,2.32,-.21,1,'flight',-68,2],
   ['Outside edge',2,141,4.2,.18,1,'',28,1],
-  ['Inside edge',1,125,4,.05,-1,'',-18,1]
+  ['Inside edge',1,125,4,.05,-1,'',-18,1],
+  ['Paddle',0,85,3.5,-.20,1,'',-98,1]
  ]
  const seeded=(n,fn)=>{
   const random=Math.random

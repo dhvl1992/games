@@ -24,6 +24,44 @@
    if(gap>.005||a.floorY<-.005)fail('impact',[name,k,a.gap,a.floorY])
   }
  }
+ // Include the load and the held finish. Check both arms in the same
+ // space as the helmet, independent of camera and batting side.
+ const arms={grip:Infinity,forearm:Infinity,forward:Infinity,separation:Infinity,step:0}
+ const shots={0:'slog',1:'sweep',14:'slog',17:'paddle'}
+ for(const [id,name] of Object.entries(shots))for(const side of [-1,1]){
+  const s=load(+id,side),f=hitter.fig,b=f.bat,last={}
+  if(s.shot!==name)fail('wrong stroke',[id,s.shot])
+  if(!(s.first<s.incoming&&s.incoming<s.flightTime))fail('meet in front',id)
+  for(const [time,point] of [[s.first,s.pitch],[s.incoming,s.impact]]){
+   if(incomingPosition(s,time,new V()).distanceTo(point)>.0001)fail('flight',[id,side,time])
+  }
+  let finish
+  for(let j=-54;j<=54;j++){
+   inspect(j/120)
+   if(j===21)finish=[b.position,f.b.faL.position,f.b.faR.position].map(v=>v.clone())
+   const head=new V(0,.12,0).applyQuaternion(f.b.head.quaternion).add(f.b.head.position)
+   const mid=f.shoulder.L.clone().lerp(f.shoulder.R,.5)
+   if(j===0||j>=18){
+    arms.forward=min(arms.forward,side*(b.position.x-mid.x))
+    if(b.position.y>mid.y+.01)fail('high handle',[id,side,j])
+   }
+   arms.separation=min(arms.separation,f.b.faL.position.distanceTo(f.b.faR.position))
+   for(const k of ['L','R']){
+    const elbow=f.b['fa'+k].position,wrist=f.b['ha'+k].position
+    const grip=new V(0,k===(side===1?'L':'R')?0:-.125,0).applyQuaternion(b.quaternion).add(b.position)
+    const near=new THREE.Line3(elbow,wrist).closestPointToPoint(head,true,new V())
+    arms.grip=min(arms.grip,grip.distanceTo(head))
+    arms.forearm=min(arms.forearm,near.distanceTo(head))
+    if(last[k])arms.step=max(arms.step,elbow.distanceTo(last[k]))
+    last[k]=elbow.clone()
+   }
+  }
+  // Seek back to the exact +175 ms pose in the review image.
+  inspect(.175)
+  const pose=[b.position,f.b.faL.position,f.b.faR.position]
+  if(pose.some((v,k)=>v.distanceTo(finish[k])>.001))fail('finish seek',[id,side])
+ }
+ if(arms.grip<.29||arms.forearm<.245||arms.forward<.25||arms.separation<.18||arms.step>.11)fail('sweep arms',arms)
  const feet=()=>['ftL','ftR'].map(k=>joint(hitter,k))
  for(const [i,row] of fixtures.entries())for(const side of [-1,1]){
   const s=load(i,side),b=hitter.fig.bat
@@ -69,5 +107,5 @@
  if(maxArm>.021||minShin<.11||maxTurn>1)fail('joints',{maxArm,minShin,maxTurn})
  if(maxSeek>.005||minToe<-.005||maxSlide>.01||minPre<-.005)fail('motion',{maxSeek,minToe,maxSlide,minPre})
  gaps.sort((a,b)=>a-b)
- return {counts,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

@@ -11,27 +11,27 @@
 // lean, side: how far his trunk leans to where he looks, and away from the bowler, at the same three moments
 // hips, chest: turn at the top, at the hit, at the finish
 const V3=(...a)=>new V(...a);
-const upright={lean:[.48,.68,.34],side:[-.06,-.26,-.06],hips:[-.02,.50,.95],chest:[-.42,.32,1.02],top:[[-.27,-.10,.24],[-.28,.93,-.12]],end:[[.24,.17,.24],[.10,.94,-.34]]};
+const upright={lean:[.48,.68,.34],side:[-.06,-.26,-.06],hips:[-.02,.50,.95],chest:[-.42,.32,1.02],top:[[-.27,-.10,.24],[-.28,.93,-.12]],end:[[.42,.01,.21],[.10,.94,-.34]]};
 const swings={
  cover:{...upright,ball:[.38,.75],d:[-.06,-.95,.28],v:[.75,.1,.6]},
  straight:{...upright,ball:[.38,.45],d:[-.04,-.98,.14],v:[1,.1,0]},
- on:{...upright,ball:[.38,.25],d:[-.04,-.98,.12],v:[.85,.1,-.4],hips:[-.02,.62,1.12],chest:[-.40,.46,1.28],end:[[.26,.16,.10],[.02,.92,-.40]]},
- loft:{...upright,ball:[.38,.50],d:[.02,-.96,.24],v:[.95,.35,0],lean:[.42,.32,-.02],side:[0,.04,.14],hips:[-.08,.68,1.40],chest:[-.55,.48,1.62],top:[[-.29,-.02,.22],[-.10,.97,-.22]],end:[[.22,.20,-.10],[-.62,.55,-.55]]},
- flick:{...upright,ball:[.38,.20],d:[.10,-.95,.20],v:[.55,.15,-.8],lean:[.44,.42,.18],side:[-.02,-.04,0],hips:[.02,.62,1.05],chest:[-.32,.50,1.22],end:[[.24,.12,-.04],[-.05,.88,-.48]]},
- sweep:{ball:[.38,.20],d:[.62,-.50,.60],v:[.45,.05,-.9],lean:[.46,.46,.26],side:[-.04,-.06,.04],hips:[.20,.92,1.35],chest:[-.18,.86,1.75],top:[[-.24,-.06,.26],[-.45,.84,.06]],end:[[.27,.06,-.30],[-.62,.55,-.56]]},
- pull:{ball:[.38,.10],d:[.66,-.22,.72],v:[.45,.0,-.9],lean:[.38,.20,.08],side:[0,.10,.10],hips:[-.04,.95,1.40],chest:[-.45,.92,2.0],top:[[-.27,-.02,.24],[-.40,.90,-.02]],end:[[.24,.12,-.32],[-.70,.50,-.52]]},
+ on:{...upright,ball:[.38,.25],d:[-.04,-.98,.12],v:[.85,.1,-.4],hips:[-.02,.62,1.12],chest:[-.40,.46,1.28],end:[[.44,.01,.14],[.02,.92,-.40]]},
+ loft:{...upright,ball:[.38,.50],d:[.02,-.96,.24],v:[.95,.35,0],lean:[.42,.32,-.02],side:[0,.04,.14],hips:[-.08,.68,1.40],chest:[-.55,.48,1.62],top:[[-.29,-.02,.22],[-.10,.97,-.22]],end:[[.43,.055,-.16],[-.62,.55,-.55]]},
+ flick:{...upright,ball:[.38,.20],d:[.10,-.95,.20],v:[.55,.15,-.8],lean:[.44,.42,.18],side:[-.02,-.04,0],hips:[.02,.62,1.05],chest:[-.32,.50,1.22],end:[[.38,.03,-.19],[-.05,.88,-.48]]},
+ sweep:{ball:[1.04,.20],d:[.62,-.50,.60],v:[.45,.05,-.9],lean:[.46,.46,.26],side:[-.04,-.06,.04],hips:[.20,.99,1.39],chest:[-.18,1.27,1.98],top:[[-.24,-.06,.26],[-.45,.84,.06]],end:[[.35,-.18,-.30],[-.42,.08,-.90]]},
+ pull:{ball:[.96,.10],d:[.66,-.22,.72],v:[.45,.0,-.9],lean:[.38,.20,.08],side:[0,.10,.10],hips:[-.04,1.05,1.40],chest:[-.40,1.28,2.06],top:[[-.27,-.02,.24],[-.40,.90,-.02]],end:[[.35,-.03,-.31],[-.70,.50,-.52]]},
  cut:{ball:[.38,.95],d:[-.42,-.38,.82],v:[.75,-.02,.6],lean:[.38,.40,.22],side:[.04,.06,.04],hips:[.04,.22,.48],chest:[-.62,-.02,.62],top:[[-.28,.02,.20],[-.18,.95,-.22]],end:[[.22,.12,.28],[.30,.88,-.34]]},
  late:{ball:[.38,.90],d:[-.52,-.46,.72],v:[.6,-.12,.75],lean:[.36,.46,.38],side:[.04,.06,.04],hips:[.10,.20,.25],chest:[-.40,-.18,.05],top:[[-.26,-.02,.22],[-.30,.93,-.10]],end:[[.18,.06,.32],[.40,.86,.18]]},
  punch:{ball:[.38,.70],d:[-.08,-.93,.34],v:[.95,.05,.2],lean:[.36,.30,.14],side:[0,.02,.02],hips:[.04,.24,.42],chest:[-.42,.08,.46],top:[[-.27,-.06,.24],[-.30,.93,-.08]],end:[[.30,-.02,.26],[.62,.74,.10]]}
 };
 // Borrow only the footwork of the nearest recorded stroke.
 Object.assign(swings,{
- slog:{...swings.sweep,feet:'sweep',d:[.68,-.33,.65],v:[.48,.36,-.86],hips:[.06,1.01,1.57],chest:[-.43,.98,2.18],end:[[.12,.17,-.34],[-.87,.34,-.28]]},
- paddle:{...swings.sweep,feet:'sweep',v:[.15,-.05,-.96],hips:[.18,.63,.82],chest:[-.09,.54,.94],end:[[.3,-.18,-.1],[.58,-.37,-.68]]},
+ slog:{...swings.sweep,feet:'sweep',d:[.68,-.33,.65],v:[.48,.36,-.86],hips:[.06,1.01,1.57],chest:[-.32,1.25,2.22],end:[[.33,-.06,-.32],[-.72,.54,-.43]]},
+ paddle:{...swings.sweep,feet:'sweep',v:[.15,-.05,-.96],hips:[.18,.89,1.12],chest:[-.09,1.18,1.64],end:[[.39,-.24,-.11],[.52,-.31,-.80]]},
  inside:{...swings.loft,feet:'loft',ball:[.4,.76],d:[-.14,-.85,.5],v:[.75,.48,.6],chest:[-.65,.28,1.1],end:[[.34,.24,.16],[.2,.87,-.44]]},
- pickup:{...swings.flick,feet:'flick',v:[.44,.52,-.8],hips:[.14,.85,1.48],end:[[.19,.2,-.22],[-.61,.48,-.62]]},
+ pickup:{...swings.flick,feet:'flick',v:[.44,.52,-.8],hips:[.14,.85,1.48],end:[[.37,.09,-.26],[-.61,.48,-.62]]},
  ramp:{...swings.late,feet:'late',d:[.2,-.3,.9],v:[.12,.78,.2],end:[[.21,.18,.26],[.45,.76,.46]]},
- hook:{...swings.pull,feet:'pull',d:[.65,.1,.75],lean:[.22,-.08,.14],side:[0,.24,.13],end:[[.13,.22,-.32],[-.88,.25,-.34]]},
+ hook:{...swings.pull,feet:'pull',d:[.65,.1,.75],lean:[.22,-.08,.14],side:[0,0,.13],end:[[.34,.03,-.33],[-.88,.25,-.34]]},
  defend:{...swings.straight,feet:'straight',lean:[.52,.81,.67],hips:[0,.26,.38],chest:[-.21,.18,.38],end:[[.26,-.3,.19],[.08,-.95,.21]]},
  block:{...swings.punch,feet:'punch',hips:[.03,.14,.21],chest:[-.17,.10,.25],end:[[.24,-.22,.18],[.04,-.96,.22]]}
 })
@@ -83,7 +83,7 @@ function planSwing(S,C,strike,go,speed){
 }
 // Where hands and bat are at time t, when the shoulders are at C.  from: how he stood before [hand, bat, face]
 function swingAt(sw,t,C,from){
- if(sw.S.feet==='sweep'||sw.S===swings.sweep)return sweepAt(sw,t,C,from)
+ if(shotBook[sw.key].knee||sw.key==='pull'||sw.key==='hook')return crossBatAt(sw,t,C,from)
  const {T,axis}=sw;let A,B;
  if(t<0){const R=sw.rods.rows,i=clamp(floor((t+T)/T*(R.length-1)),0,R.length-2),k=clamp((t-R[i][0])/(R[i+1][0]-R[i][0]));A=lerp(R[i][1],R[i+1][1],k);B=lerp(R[i][2],R[i+1][2],k)}
  else{const f=sw.after;A=f.A*(1-Math.exp(-t*f.va/f.A));B=f.B*(1-Math.exp(-t*f.vb/f.B))}// his muscles stop it: the faster it is, the harder they brake
@@ -92,6 +92,13 @@ function swingAt(sw,t,C,from){
  if(high){arm=between3(arm,sw.top[0],high).setLength(lerp(arm.length(),sw.top[0].length(),high));d=between3(d,sw.top[1],high)}
  if(low){arm=between3(arm,sw.end[0],low).setLength(lerp(arm.length(),sw.end[0].length(),low));d=between3(d,sw.end[1],low)}
  n.applyQuaternion(new Q4().setFromUnitVectors(was.normalize(),d.normalize()));
+ // After contact carry the grip forward before the arms fold.
+ // A rigid orbit about the chest can sweep hands through the face.
+ if(t>.006){
+  const through=new V(.43,clamp(sw.arm.y+.09,-.32,-.05),clamp(sw.arm.z,.06,.26))
+  through.lerp(sw.end[0],smooth(.055,.255,t))
+  arm.lerp(through,smooth(.006,.071,t))
+ }
  let hand=C.clone().add(arm);
  // From his stance to the top: one lift, straight there.
  const lift=ease(clamp((t+.60)/max(.12,.57-T)));
@@ -107,12 +114,15 @@ function swingAt(sw,t,C,from){
 
 // Across the front leg: lower the hands outside the pad, then wrap around
 // the lead shoulder. A placed sweep rolls over and a slog keeps climbing.
-function sweepAt(sw,t,C,from){
+function crossBatAt(sw,t,C,from){
+ const standing=sw.key==='pull'||sw.key==='hook'
  const s=sw.strike,power=sw.S===swings.slog,soft=sw.S===swings.paddle
- const top=C.clone().add(new V(-.26,.035,.31)),out=C.clone().add(new V(-.15,-.12,.43))
+ const top=C.clone().add(new V(.10,-.06,.32)),out=C.clone().add(new V(.27,standing?.01:-.17,.32))
  const end=C.clone().add(V3(...sw.S.end[0]))
  const high=new V(-.59,.73,.35).normalize(),level=new V(-.64,.06,.77).normalize()
- const q=strikeAt(s,clamp(t,-.032,.032))
+ // Preserve the exact impact velocity, then decelerate the wrists.
+ const time=abs(t)<=.008?t:Math.sign(t)*(.008+.023*Math.tanh((abs(t)-.008)/.023))
+ const q=strikeAt(s,time)
  let hand,d
  if(t<0){
   const lift=smooth(-.51,-.24,t),drop=smooth(-.24,-.063,t),release=smooth(-.095,-.012,t)
@@ -120,9 +130,9 @@ function sweepAt(sw,t,C,from){
   d=between3(between3(between3(V3(...from[1]),high,lift),level,drop),q.d,release)
  }else{
   const around=smooth(.012,soft?.135:.093,t),finish=smooth(.072,.255,t)
-  const drive=C.clone().add(new V(.42,power?-.035:-.21,-.10))
+  const drive=C.clone().add(new V(.43,standing?.02:power?-.115:-.23,-.10))
   hand=q.hand.lerp(drive,around).lerp(end,finish)
-  const through=new V(.7,power?.26:-.19,-.67).normalize()
+  const through=new V(.7,standing?.08:power?.26:-.19,-.67).normalize()
   d=between3(between3(q.d,through,around),sw.end[1],finish)
  }
  const face=q.n.applyQuaternion(new Q4().setFromUnitVectors(q.d,d))

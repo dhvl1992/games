@@ -32,34 +32,46 @@ Just outside the doc: the back knee bends 47 degrees as he lands (doc 20-40), th
 
 ## Step 2 revision — the moment of contact
 
-![The 76 km/h slog sweep from square and from the bowler’s end](docs/slog-sweep.webp)
+![Quarter-speed slog sweep, side and bowler views](docs/sweep-motion.webp)
 
-These are frames from the batting lab, about 108 ms before contact, at contact and 175 ms afterwards. The same ball is shown from two sides. The fixture approximates the spin delivery in the phone recording. Its exact original random inputs were unavailable.
+![The same delivery from square, the bowler’s end and an angle between the two](docs/slog-sweep.webp)
+
+The columns show 108 ms before contact, impact, extension at 58 ms, follow-through at 175 ms and the held finish at 300 ms. The lab recreates the type of ball in the phone recording. The original match seed was unavailable.
+
+### Sweep review
+
+- Get low early, keep the head forward and make room beside the front pad. Take the ball earlier along the bowler’s original flight. Preserve the time basis for drift and turn so the ball never changes course to reach the bat.
+- Let the elbows open as the chest rotates. Carry the hands out in front, with each glove on its own point on the handle. The trailing elbow bends under the grip. Keep the forearms clear of the helmet as the blade turns over.
+- Let the blade climb on a slog while the handle finishes below the shoulder line. The placed sweep stays flatter. The paddle has a shorter follow-through toward fine leg.
+- Check the whole swing in slow motion with both hands. Check the same frames from the side, from the bowler’s end and at an angle. A perfect blade contact can still hide an impossible elbow.
+
+The coaching references are [Pitchero on arm extension](https://www.pitchero.com/coaching/cricket/batting/training/sweep-shot), [Sikana on footwork and the sweep](https://www.sikana.tv/en/sport/cricket/sweep-shot) and [the range-hitting study on torso rotation, elbow extension and wrist release](https://www.sciencedirect.com/science/article/pii/S0167945718303026). The distances in the tests are limits chosen for this character rig.
 
 ### Rules for future changes
 
 1. Pick a stroke and its commitment from the batter’s reading, footwork, line, length, height and intended direction. Save these before computing the result. A boundary save cannot shorten an attacking stroke. A defensive edge for four is still a defensive stroke.
 2. Keep the strike in right-handed local coordinates until applying the rig transform. Use the same root and charge progress on a seek, live and in cinematic replay. Keep handedness separate from camera placement.
 3. Place the ball against the curved front face of the actual bat mesh. Solve for the grip with enough space for the toe. Derive impact velocity from grip translation and blade rotation. A low strike loses carry towards the toe.
-4. Plant before contact. Use the pelvis and elbow poles to reach, and let the rear heel lift. A conventional sweep stays low. A slog sweep rotates through contact and wraps across the shoulder. Coming down the pitch uses its own footwork.
+4. Plant before contact. Use the pelvis and elbow poles to reach, and let the rear heel lift. A conventional sweep stays low. A slog sweep rotates through contact with the hands in front of the chest. Coming down the pitch uses its own footwork.
 5. Keep the full strike in one camera angle. The ball is drawn at physical size in close replay. The audio and jolt follow impact speed. Give the batter time to look up before following the result.
 6. A repeated height or pace teaches the batter what to expect. Surprise depends on the actual delivery and remaining correction time. A change of pace can create an error, never a guaranteed wicket.
 
 ### Reproducing the checks
 
-Open `?batlab` on this build. Start with Flighted 76, Leg break 85, Charge, Stumping, Low full toss and Wide. Use Hit to reset to contact and the step buttons for 1/240 s increments. Guides shows the skeleton, ball path, grip, sweet spot and closest blade point. Cycle cameras with the view button. Drag on the pitch in Orbit. Forced strokes and footwork can deliberately produce unrealistic combinations. Use the default selections to assess the usual action.
+Open `?batlab` on this build. Start with Flighted 76, Leg break 85, Low slog, Paddle, Charge, Stumping, Low full toss and Wide. Use Hit to reset to contact and the step buttons for 1/240 s increments. Guides shows the skeleton, ball path, grip, sweet spot and closest blade point. Cycle cameras with the view button. Drag on the pitch in Orbit. Forced strokes and footwork can deliberately produce unrealistic combinations. Use the default selections to assess the usual action.
 
 With Python Playwright and Chromium available, run `python tests/check.py --matches 200` from this folder. Use `--chromium` for a specific executable. Omitting `--matches` runs only the batting and replay checks. The test browser uses an isolated profile and blocks external requests.
 
 | Check | Observed on the revision |
 |---|---|
 | 18 stroke profiles, 100 forced impact variations each, both hands | 1,800 hits. Median absolute surface gap 0.0084 mm, 95th percentile 0.0166 mm, worst 0.0189 mm |
-| 17 deliveries on both sides, 73 samples per sequence | Lowest sampled point on the bat 4.39 mm above the pitch. Maximum forearm length error 0.33 mm |
+| 18 deliveries on both sides, 73 samples per sequence | Lowest sampled point on the bat 3.41 mm above the pitch. Maximum forearm length error 1.42 mm |
+| Four sweep deliveries, both hands, 109 samples each at 120 Hz | Nearest grip and forearm to helmet centre measured 32.0 cm and 27.8 cm. The upper grip stayed at least 32.4 cm ahead of the shoulder midpoint at contact and from 150 to 450 ms afterwards. Elbows stayed at least 24.2 cm apart |
 | Planted feet from 50 ms before to 50 ms after contact | Less than 0.01 mm displacement in these cases |
 | Reverse seek and scoring change at 30, 60 and 120 Hz playback intervals | Grip drift below 0.01 mm at impact |
 | Charged cinematic replay on both sides | Same ball position and bat transform at contact as live play |
-| Adaptive bowling wins over seven policies, 200 chases each | Original 649/1,400 with 40 ties. Revision 650/1,400 with 39 ties |
-| Fixed level zero, learning reset between matches | Original 66/1,400. Revision 85/1,400. This setting strongly favours the batter |
+| Adaptive bowling wins over seven policies, 200 chases each | Original 649/1,400 with 40 ties. Revision 639/1,400 with 55 ties |
+| Fixed level zero, learning reset between matches | Original 66/1,400. Revision 86/1,400. This setting strongly favours the batter |
 
 The comparison starts each match with the same seeded kit selection inputs. These are simplified simulations that bypass user taps and run-out reviews. The animation suite measures forced contacts separately from full sequences. Playback sampling frequencies are not device frame-rate measurements.
 
