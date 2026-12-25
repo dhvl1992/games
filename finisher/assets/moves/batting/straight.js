@@ -159,7 +159,29 @@ function liftBat(D,t,from,hand,d,n){
 }
 // Follow the estimated arcs by angular distance. Each segment transports
 // the face from impact so the blade never flips during the high backlift.
-function driveSwing(D,sw,t,stance){
+function driveSwing(D,sw,t,stance,C){
+ if(D.dead||t<=.006||t>=.34)return batPath(D,sw,t,stance)
+ return oneUnit(D,sw,t,stance,C)
+}
+// After the ball the shoulders, both arms and the bat go on together: the elbows and the
+// wrists keep the shape they had at the ball while the arms rise. Only then do the wrists
+// fold. So the bat waits on its own path: at first it turns no further than the arms have
+// turned, and a little more, as its own speed at the ball dies in the wrists. It never stops.
+const wrists=.22 // D.wrists: less for a shot whose bat ran away from the arms
+function oneUnit(D,sw,t,stance,C){
+ const s=sw.strike,[from,to]=D.together||[.020,.280],hold=1-smooth(from,to,t),loose=D.wrists||wrists,spinning=s.omega.dot(s.axis)
+ // The hands start at once, a little ahead of the bat.
+ const hand=batPath(D,sw,t+(D.ahead??.05)*smooth(.006,.07,t)*(1-smooth(.14,.34,t)),stance).hand
+ if(!hold)return {...batPath(D,sw,t,stance),hand}
+ const turned=sw.arm.angleTo(hand.clone().sub(C))+spinning*.006+loose*(1-Math.exp(-spinning*(t-.006)/loose))+(D.wrists?4:5.5)*(t-.006)
+ // How far the blade has turned along its path, every 4 ms.
+ const arc=sw.arc??=(()=>{let was=s.d,sum=0;return Array.from({length:87},(_,i)=>{const {d}=batPath(D,sw,i*.004,stance);sum+=was.angleTo(d);was=d;return sum})})()
+ let i=0;while(i<86&&arc[i+1]<=turned)i++
+ const a=min(t,.004*(i+(i<86?(turned-arc[i])/max(1e-6,arc[i+1]-arc[i]):0)))
+ const {d,n}=batPath(D,sw,lerp(t,a,hold),stance)
+ return {hand,d,n,hold:hold*smooth(.006,.022,t)}
+}
+function batPath(D,sw,t,stance){
  if(D.track)return trackSwing(D,sw,t,stance)
  const s=sw.strike
  if(abs(t)<=.006)return strikeAt(s,t)
@@ -183,7 +205,7 @@ function driveSwing(D,sw,t,stance){
   hand.z+=.045*sin(PI*u)**2
   if(D.dip)hand.y-=D.dip*sin(PI*u)**2
  }else{
-  hand.lerp(grip,1-ease(u))
+  hand.lerp(grip,D.dead?1-ease(u):(1-u)**2)
   // Take the handle around the outside of the peak, then hold it still.
   // A dead bat has nowhere to go: it only gives a little.
   if(!D.dead){

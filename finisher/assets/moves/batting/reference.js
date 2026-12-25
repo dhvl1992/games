@@ -49,7 +49,7 @@ function poseTrack(sw,name){
  return rows.sort((a,b)=>a[0]-b[0])
 }
 function referenceAt(sw,t,C,from){
- if(drives[sw.reference])return driveSwing(drives[sw.reference],sw,t,from)
+ if(drives[sw.reference])return driveSwing(drives[sw.reference],sw,t,from,C)
  if(abs(t)<=.008)return strikeAt(sw.strike,t)
  const rows=sw.path??=poseTrack(sw,sw.reference)
  const T=-rows[0][0]
