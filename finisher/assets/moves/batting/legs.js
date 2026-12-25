@@ -37,6 +37,16 @@ function standOn(P,knees,low=0){
  P.hip=low?mixA(hip.toArray(),P.hip,low):hip.toArray()
  return P
 }
+// He stands on the back leg alone and the front knee comes up. On one leg the hips must
+// be over that foot, so they go there first. The front foot is measured from the hips.
+function kneeUp(P,knees){
+ const {by,foot,toe,over}=P.kick||{by:0};if(!by)return
+ const S=Jv.thR.clone().sub(Jv.hips).applyQuaternion(turnBy(new Q4(),P.hipR)),leg=legLength(knees[1])
+ const x=lerp(P.hip[0],P.RF[0]+over[0],by),z=lerp(P.hip[2],P.RF[2]+over[1],by)
+ P.hip=[x,P.RF[1]-S.y+sqrt(max(.16,leg*leg-(x+S.x-P.RF[0])**2-(z+S.z-P.RF[2])**2)),z]
+ P.LF=mixA(P.LF,[x+foot[0],foot[1],z+foot[2]],by)
+ P.LA=[lerp(P.LA[0],toe,by),P.LA[1]]
+}
 // A stride longer than his legs allow: the back foot comes along.
 function strideLimit(P,most=.80){
  const x=P.LF[0]-P.RF[0],z=P.LF[2]-P.RF[2],l=hypot(x,z);if(l<=most)return

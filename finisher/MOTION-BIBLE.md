@@ -318,3 +318,17 @@ The joints were read from a chart with a front and a side view and checked again
 The front elbow is high and bent at about a right angle, at the ball and at the finish, with the forearm hanging down to the bat. That needs room: the chest is open to the bowler, the ball is met 38 cm in front of the front foot or so, and the hands are at the height of the chest, not of the face. The hands go on with the ball (`carry`) and the bat stops there, still hanging down.
 
 `tests/batting.js` plays six set balls and sixty varied ones, and checks the angle of the elbow, the flat back foot, the still head and the room between bat and pads.
+
+## Step 2 review — hook
+
+![Side views before, at and after contact](docs/hook-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/hook.webp)
+
+The joints were read from a chart with a front and a side view and checked against a set of bat positions measured from a video. `assets/moves/batting/hook.js` holds them. The hook is for a ball between the shoulder and the head; lower ones are pulled.
+
+He goes back and across, leans back and hits with a level bat and long arms, the chest open to the bowler. He keeps the same distance from the hands, however fine or square he hits (`along`). In the chart the bat already points to leg at the ball. A ball met like that would not go to leg, so here the bat meets it pointing at the bowler and is where the chart has it just afterwards.
+
+Then he turns on the ball of his back foot and the front knee comes up (`kick`, `kneeUp` in `legs.js`). On one leg the hips must be over that foot, so they go there first. The knee stays lower than in the chart, and the foot comes down again after half a second. The bat goes right round and hangs behind the front shoulder.
+
+`tests/batting.js` plays six set balls and sixty varied ones, and checks the arms, the balance on one leg, the height of the knee and the room between bat and helmet.

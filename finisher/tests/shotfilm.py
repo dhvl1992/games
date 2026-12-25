@@ -55,6 +55,7 @@ SETUP = """([key,ball,hold])=>{const all=[...batLab.fixtures,...batLab.reference
  if(key==='block')Object.assign(o,{angle:4,ball:{L:5.2,x:.0}})
  if(key==='pickup')Object.assign(o,{angle:-72,ball:{L:7.2,x:-.05}})
  if(key==='pull')o.ball={L:8.3,x:-.05}
+ if(key==='hook')Object.assign(o,{angle:-75,ball:{L:9,x:-.05}})
  if(key==='defend')Object.assign(o,{angle:4,ball:{L:3.1,x:.02}})
  if(!clip)o.mode=hold?0:['sweep','paddle','punch','flick'].includes(key)?1:2
  window.SHOT=batLab.load(i,1,o);return [shotBook[key].name,SHOT.shot,!!SHOT.miss]}"""

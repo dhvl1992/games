@@ -25,7 +25,7 @@ const straightDrive={
 // out as if he drives straight, about the back foot, and then turned by
 // strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot},get pickup(){return pickupShot},get loft(){return loftedDrive},get punch(){return punchShot}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot},get pickup(){return pickupShot},get loft(){return loftedDrive},get punch(){return punchShot},get hook(){return hookShot}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -51,7 +51,7 @@ function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
  const across=D.room?clamp(grip[2]-.124+bodyAcross(D,ball[2],grip[2])-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
- const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])-stayBack(D,ball[1])+(D.track?bodyAlong(D,grip[0]-ball[0]):0)
+ const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])-stayBack(D,ball[1])+(D.track?bodyAlong(D,grip[0]-ball[0],ball[1]):0)
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift
@@ -136,6 +136,8 @@ function driveBody(D,P,t,strike,step){
   const knee=f1+(w.splay||0)*rad*smooth(D.lift,D.plant,t)
   P.LK=[sin(knee),.15,cos(knee)]
  }
+ // How far the front foot is off the ground after the ball (legs.js, kneeUp).
+ if(D.kick){const k=D.kick;P.kick={by:smooth(k.from,k.to,t)*(1-smooth(k.down,k.flat,t)),foot:k.foot,toe:k.toe,over:k.over}}
  // Turn him to the line of the stroke while the front foot goes there.
  const a=strike.turn*smooth(D.start,D.top,t)
  if(!a)return
