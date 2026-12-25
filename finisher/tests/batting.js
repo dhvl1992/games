@@ -678,8 +678,8 @@
   if(k<0)lates.push(m)
  }
  const chestTurn=(b,side)=>{const z=new V(0,0,1).applyQuaternion(b.chest.quaternion);return Math.atan2(side*z.x,z.z)/rad}
- // Inside-out: he makes room to leg, head over the hands, the front arm long and the
- // bat upright at the ball. The hands finish above his head with the bat level there.
+ // Inside-out: he makes room to leg and leans out. The bat slants out to off at the
+ // ball. Then the hands cross him to the leg side of his head, the chest to the bowler.
  const insides=[]
  for(let k=-6;k<60;k++){
   const side=k%2?1:-1,ball=k<0?{L:[3.2,2.4,3.9,1.6,4.3,2.9][k+6],x:[.02,.1,-.1,.2,.15,-.2][k+6]}:{L:1.2+(k*7%30)/9.2,x:-.2+(k*11%17)/36}
@@ -703,13 +703,13 @@
    if(j>=-20)m.slip=max(m.slip,foot.distanceTo(b['ft'+lead].position))
    if(!j){
     m.arm=bend('ua'+lead,'fa'+lead,'ha'+lead);m.back=bend('ua'+rear,'fa'+rear,'ha'+rear)
-    m.hang=down.y;m.room=s.strike.ball.z-b['ft'+lead].position.z;m.over=hand.z-b.head.position.z;m.closed=chestTurn(b,side)
+    m.hang=down.y;m.room=s.strike.ball.z-b['ft'+lead].position.z;m.over=hand.z-b.head.position.z;m.closed=chestTurn(b,side);m.slant=Math.atan2(tip.z-hand.z,hand.y-tip.y)/rad;m.lean=b.head.position.z-b.hips.position.z
    }
-   if(j===110){m.above=hand.y-b.head.position.y;m.flat=down.y;m.behind=side*(b.head.position.x-tip.x);m.opened=chestTurn(b,side)}
+   if(j===110){m.above=hand.y-b.head.position.y;m.flat=down.y;m.behind=side*(b.head.position.x-tip.x);m.opened=chestTurn(b,side);m.cross=b.head.position.z-hand.z}
   }
   m.gap=abs(inspect(0).gap)
-  if(!Object.values(m).every(Number.isFinite)||s.shot!=='inside'||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.08||m.joint>177||m.fix>.2||m.slip>.05||m.arm>95||m.back>100||
-   m.hang>-.8||m.room<.3||m.over<0||m.over>.4||m.above<.12||abs(m.flat)>.5||m.behind<.1)fail('inside',[side,ball,m])
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='inside'||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.08||m.joint>177||m.fix>.2||m.slip>.05||m.arm>112||m.back>112||
+   m.slant<18||m.slant>50||m.lean<.2||m.room<.3||m.over<0||m.over>.4||m.closed>65||m.opened<85||m.cross<.05||m.above<.10||abs(m.flat)>.5||m.behind<.1)fail('inside',[side,ball,m])
   if(k<0)insides.push(m)
  }
  gaps.sort((a,b)=>a-b)

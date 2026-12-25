@@ -353,10 +353,8 @@ The bat goes no further than the ball needs and comes up again in front of him.
 
 [Watch the two versions in slow motion from the side and the bowler’s end](docs/inside-out-loft.webp)
 
-The joints were read from a chart with a front and a side view and checked against a set of bat positions measured from a video. `assets/moves/batting/inside-out.js` holds them. He makes room to leg of the ball (`apart`), stays half side-on and keeps his head over his hands.
+The first version followed a drawn chart, with the bat upright at the ball and level over the helmet at the end. A video of two real inside-out shots showed that this was wrong. The bat path now comes from the video, frame by frame from the bowler’s end; the side view of the body still comes from the chart. `assets/moves/batting/inside-out.js` holds it.
 
-The ball is met under his eyes, just behind the front foot. That is what lets the front arm hang long and the back elbow bend. In the chart it is further back still, with the toe of the bat behind the hands; a ball met like that would not go up, so here the toe is a little in front.
+He makes room to leg of the ball (`apart`) and leans out over it. The bat comes down inside, close to him, and slants out to the off side at the ball, about 30° for most balls and less for a very low one. That is the inside-out. Then the chest turns right round to the bowler and the hands go across him, up past the leg side of his head. The bat finishes over the front shoulder.
 
-Then the chest opens, the back heel comes up and the hands finish above his head. The bat is level over the helmet and stops there. It does not drop behind his back. For the follow-through the front view of the chart was used, because the side view of that stage shows something else.
-
-`tests/batting.js` plays six set balls and sixty varied ones, and checks both elbows, the upright bat, the room he makes, the head over the hands and the high finish.
+`tests/batting.js` plays six set balls and sixty varied ones, and checks the slant of the bat, the lean, the turn of the chest and how far the hands cross him.
