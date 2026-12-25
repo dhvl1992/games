@@ -56,7 +56,7 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  if(drive?.gloves){
   const down=clamp((drive.gloves(ball.y)-ball.y)/.64,-.2,.97),level=sqrt(1-down*down),flat=hypot(n.x,n.z)
   preferred.set(-n.z/flat*level,-down,n.x/flat*level)
-  if((drive.upright?preferred.z:preferred.x)<0){preferred.x*=-1;preferred.z*=-1}
+  if((drive.trailing?-preferred.x:drive.upright?preferred.z:preferred.x)<0){preferred.x*=-1;preferred.z*=-1}
  }
  const base=preferred.clone().addScaledVector(n,-preferred.dot(n)).normalize()
  const width=(miss?.16:edge?clamp(abs(across),.057,.083):min(.052,abs(across)))*Math.sign(across||1)
