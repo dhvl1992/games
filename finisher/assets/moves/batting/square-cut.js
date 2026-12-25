@@ -72,7 +72,7 @@ function trackSwing(D,sw,t,stance){
     const next=new V(dir[0],dir[1]-.75*flat,dir[2]+.65*flat).normalize()
     const look=new V(...face);look.addScaledVector(next,-look.dot(next)).normalize()
     const w=side<0?1-smooth(-.06,-.14,at):1-smooth(.06,.30,at)*.7
-    add(at,new V(h[0]+forward,h[1]+rise*w,h[2]+across+.35*flat),next,look)
+    add(at,new V(h[0]+forward,side<0?min(h[1]+rise*w,max(h[1],D.cap||9)):h[1]+rise*w,h[2]+across+.35*flat),next,look)
    }
   }
   return out.sort((a,b)=>a[0]-b[0])
