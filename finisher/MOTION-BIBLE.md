@@ -353,8 +353,10 @@ The bat goes no further than the ball needs and comes up again in front of him.
 
 [Watch the two versions in slow motion from the side and the bowler’s end](docs/inside-out-loft.webp)
 
-The first version followed a drawn chart, with the bat upright at the ball and level over the helmet at the end. A video of two real inside-out shots showed that this was wrong. The bat path now comes from the video, frame by frame from the bowler’s end; the side view of the body still comes from the chart. `assets/moves/batting/inside-out.js` holds it.
+The first version followed a drawn chart and was wrong. This one follows a video of one real shot, frame by frame from the bowler’s end. Only the legs from the side still come from the chart. `assets/moves/batting/inside-out.js` holds it.
 
-He makes room to leg of the ball (`apart`) and leans out over it. The bat comes down inside, close to him, and slants out to the off side at the ball, about 30° for most balls and less for a very low one. That is the inside-out. Then the chest turns right round to the bowler and the hands go across him, up past the leg side of his head. The bat finishes over the front shoulder.
+He makes room to leg of the ball (`apart`) and leans out over it. The bat comes down inside, close to him, and slants out to the off side at the ball. The front elbow is high, level with the shoulder, and points at the bowler. The forearm hangs straight down from it to the hands.
 
-`tests/batting.js` plays six set balls and sixty varied ones, and checks the slant of the bat, the lean, the turn of the chest and how far the hands cross him.
+Then the chest turns to the bowler and the hands go across him, up past the leg side of his head. The wrists do not roll: the same face of the bat stays to the bowler, and the bat stops over the helmet. It does not go past it.
+
+`tests/batting.js` plays six set balls and sixty varied ones, and checks the front elbow, the slant and the face of the bat, how far the hands cross him and where the bat stops.

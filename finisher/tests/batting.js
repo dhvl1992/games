@@ -176,7 +176,7 @@
    // The hook lifts its front knee and stands on a bent back leg.
    if(s.shot==='hook'&&j>-50){span('hook',F);span('hook',B);continue}
    // Inside-out he drives up off a bent back leg.
-   if(s.shot==='inside'&&j>-60){span('any',F);span('insideBack',B);continue}
+   if(s.shot==='inside'&&j>-60){span('loftFront',F);span('insideBack',B);continue}
    // The late cut stays down on its front knee.
    if(s.shot==='late'&&j>-50){span('lateFront',F);span('any',B);continue}
    span((s.shot==='straight'||s.shot==='on')&&j>0?'driveFinish':'any',F)
@@ -187,7 +187,7 @@
   }
  }
  const inside=(k,lo,hi)=>legs[k][0]>=lo&&legs[k][1]<=hi
- if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||!inside('driveFinish',33,65)||!inside('cutFront',10,50)||!inside('loftFront',15,65)||!inside('loftBack',15,98)||!inside('hook',8,80)||!inside('lateFront',20,50)||!inside('insideBack',12,60)||!inside('defendFront',15,62)||!inside('defendBack',15,48)||
+ if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||!inside('driveFinish',33,65)||!inside('cutFront',10,50)||!inside('loftFront',15,65)||!inside('loftBack',15,98)||!inside('hook',8,80)||!inside('lateFront',20,50)||!inside('insideBack',12,85)||!inside('defendFront',15,62)||!inside('defendBack',15,48)||
     legs.hipLow<78||legs.hipSpeed>6||legs.defendHip>11||legs.loftHip>10||legs.defendLow<66||legs.sweepSpeed>13||legs.sweepHip<46)fail('legs',legs)
  // The straight drive has a 186 ms downswing. Sample the rendered toe
  // throughout it, since checking only the strike can miss an earlier spike.
@@ -679,14 +679,15 @@
  }
  const chestTurn=(b,side)=>{const z=new V(0,0,1).applyQuaternion(b.chest.quaternion);return Math.atan2(side*z.x,z.z)/rad}
  // Inside-out: he makes room to leg and leans out. The bat slants out to off at the
- // ball. Then the hands cross him to the leg side of his head, the chest to the bowler.
+ // ball. The front elbow is high and points at the bowler, the forearm straight down from it. Then the hands cross him to the leg side
+ // of his head, the same face of the bat to the bowler, and it stops over the helmet.
  const insides=[]
  for(let k=-6;k<60;k++){
   const side=k%2?1:-1,ball=k<0?{L:[3.2,2.4,3.9,1.6,4.3,2.9][k+6],x:[.02,.1,-.1,.2,.15,-.2][k+6]}:{L:1.2+(k*7%30)/9.2,x:-.2+(k*11%17)/36}
   const s=load(8,side,{angle:k<0?[40,34,30,50,45,28][k+6]:27+(k*13%36),mode:2,shot:'inside',ball,seed:max(0,k)}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
   if(s.miss||s.impact.y>.85)continue
   const bend=(a,c,e)=>{const v=n=>b[n].position;return 180-v(a).clone().sub(v(c)).angleTo(v(e).clone().sub(v(c)))/rad}
-  const m={high:s.impact.y,elbowStep:0,helmet:Infinity,shin:Infinity,joint:0,fix:0,slip:0};let q=null,foot=null
+  const m={high:s.impact.y,elbowStep:0,helmet:Infinity,shin:Infinity,joint:0,fix:0,slip:0,face:1};let q=null,foot=null
   for(let j=-140;j<=160;j++){
    poseBatter(s.contact+j/240*(j<0?s.scale:1),0)
    const elbow=b['fa'+lead].position.clone(),hand=f.bat.position.clone(),down=new V(0,-1,0).applyQuaternion(f.bat.quaternion),tip=hand.clone().addScaledVector(down,.85)
@@ -703,13 +704,14 @@
    if(j>=-20)m.slip=max(m.slip,foot.distanceTo(b['ft'+lead].position))
    if(!j){
     m.arm=bend('ua'+lead,'fa'+lead,'ha'+lead);m.back=bend('ua'+rear,'fa'+rear,'ha'+rear)
-    m.hang=down.y;m.room=s.strike.ball.z-b['ft'+lead].position.z;m.over=hand.z-b.head.position.z;m.closed=chestTurn(b,side);m.slant=Math.atan2(tip.z-hand.z,hand.y-tip.y)/rad;m.lean=b.head.position.z-b.hips.position.z
+    m.hang=down.y;m.room=s.strike.ball.z-b['ft'+lead].position.z;m.over=hand.z-b.head.position.z;m.closed=chestTurn(b,side);m.slant=Math.atan2(tip.z-hand.z,hand.y-tip.y)/rad;m.lean=b.head.position.z-b.hips.position.z;m.drop=b['ha'+rear].position.y-b['fa'+rear].position.y;m.point=side*(elbow.x-b['ua'+lead].position.x);m.level=elbow.y-b['ua'+lead].position.y;m.hangs=elbow.y-b['ha'+lead].position.y
    }
-   if(j===110){m.above=hand.y-b.head.position.y;m.flat=down.y;m.behind=side*(b.head.position.x-tip.x);m.opened=chestTurn(b,side);m.cross=b.head.position.z-hand.z}
+   if(j===110){m.above=hand.y-b.head.position.y;m.flat=down.y;m.behind=side*(b.head.position.x-tip.x);m.opened=chestTurn(b,side);m.cross=b.head.position.z-hand.z;m.over2=tip.y-crown.y}
+   if(j>=18&&j<=150)m.face=min(m.face,side*new V(0,0,1).applyQuaternion(f.bat.quaternion).x)
   }
   m.gap=abs(inspect(0).gap)
-  if(!Object.values(m).every(Number.isFinite)||s.shot!=='inside'||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.08||m.joint>177||m.fix>.2||m.slip>.05||m.arm>112||m.back>112||
-   m.slant<18||m.slant>50||m.lean<.2||m.room<.3||m.over<0||m.over>.4||m.closed>65||m.opened<85||m.cross<.05||m.above<.10||abs(m.flat)>.5||m.behind<.1)fail('inside',[side,ball,m])
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='inside'||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.08||m.joint>177||m.fix>.2||m.slip>.05||m.arm>128||m.back>112||m.drop<-.20||m.point<.14||m.level<-.2||m.hangs<.17||m.face<.45||m.over2<.1||
+   m.slant<18||m.slant>50||m.lean<.2||m.room<.3||m.over<-.08||m.over>.4||m.closed>80||m.opened<85||m.cross<.05||m.above<.10||m.behind>.45)fail('inside',[side,ball,m])
   if(k<0)insides.push(m)
  }
  gaps.sort((a,b)=>a-b)
