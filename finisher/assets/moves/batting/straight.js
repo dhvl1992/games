@@ -51,7 +51,7 @@ function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
  const across=D.room?clamp(grip[2]-.124+bodyAcross(D,ball[2],grip[2])-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
- const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])+(D.track?bodyAlong(D,grip[0]-ball[0]):0)
+ const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])-stayBack(D,ball[1])+(D.track?bodyAlong(D,grip[0]-ball[0]):0)
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift
@@ -92,7 +92,7 @@ function driveBody(D,P,t,strike,step){
   if(leg==='R'&&D.step){
    // Back and across: a short step off the ground, then flat.
    const q=clamp((t-D.step.from)/(D.step.to-D.step.from)),k=ease(q)
-   P.RF=[D.rearStart[0]+D.step.by[0]*k+forward*shift,.085+.045*sin(PI*q),D.rearStart[1]+D.step.by[1]*k+.33+(across-.33)*shift]
+   P.RF=[D.rearStart[0]+(D.step.rear||D.step.by)[0]*k+forward*shift,.085+.045*sin(PI*q),D.rearStart[1]+(D.step.rear||D.step.by)[1]*k+.33+(across-.33)*shift]
   }else if(leg==='R'){
    // Rotate about the tip of the sole. Changing just ankle height makes
    // the back shoe float. This point is 17.2 cm ahead of the ankle.
