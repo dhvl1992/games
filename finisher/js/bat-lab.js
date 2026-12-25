@@ -42,7 +42,7 @@ if(new URLSearchParams(location.search).has('batlab')){
    i=clip[1]
    options={angle:clip[2],mode:clip[3],...options}
    if(clip[0]==='Straight drive')options.ball={L:2.9,x:-.06,swing:0,...options.ball}
-   if(clip[0]==='Pull')options.ball={L:6.6,x:-.09,...options.ball}
+   if(clip[0]==='Pull')options.ball={L:8.3,x:-.05,...options.ball}
   }
   const [,b,speed,L,x,swing,kind,angle,attack,charge=false,miss=false]=fixtures[i]
   active=b;phase='replay';score=158;target=200;balls=16;outs=2;history=[]

@@ -260,3 +260,15 @@ The joints were read from photographs of a square cut at both ends. `assets/move
 The face of the bat has its own row, because the wrists roll over: it looks to the off side until the ball, at the ground 60 ms later, and at the bowler once the back hand has come through and the bat is up. So the ball is hit down. Only a chest-high cut goes in the air.
 
 A cut does not swing in one plane like a drive, so the bat follows timed rows instead (`track`, played by `flow`, which does not slow down at each row). The pull, hook and late cut can use the same thing. `tests/batting.js` plays six set balls and sixty varied ones.
+
+## Step 2 review — pull
+
+![Side views before, at and after contact](docs/pull-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/pull.webp)
+
+The joints were read from photographs taken from the bowler’s end; there was no true side view, so the depth of the hands and feet is a judgement. `assets/moves/batting/pull.js` holds them. The back foot goes back and across, inside the line of the ball, with the gloves high beside the back shoulder and the chest still closed. The bat comes round level with the ball, the gloves beside it at chest or shoulder height (within 3 cm for a ball above 1.2 m), and meets it about 40 cm in front of the hips with the chest open to the bowler (about 80°). The wrists then roll: 70 ms after contact the face looks at the ground. The bat goes round to leg and up, and stops upright in front of the leg-side shoulder.
+
+The feet turn with the body (`swivel`): the back foot on its toe, the front foot on its heel with the toe up. `tests/batting.js` plays six set balls and sixty varied ones for this.
+
+A pull is for a short ball. `pick.js` used to choose it for anything above 50 cm, so half of all pulls were hit below the waist. Now the ball must be expected above 1.12 m, about the elbow (`pullFrom`), and above 1.50 m he hooks. Lower balls on that side are flicked, or picked up when he attacks. In simulated matches the pull is hit at 1.04–1.47 m, 1.19 m in the middle.

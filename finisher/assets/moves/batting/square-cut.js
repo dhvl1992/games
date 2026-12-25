@@ -59,7 +59,7 @@ function trackSwing(D,sw,t,stance){
  const s=sw.strike
  if(abs(t)<=.006)return strikeAt(s,t)
  const rows=sw.path??=(()=>{
-  const out=[],rise=s.grip.y-1.07,forward=s.ball.x-D.sweet[0]+bodyAlong(s.grip.x-s.ball.x),reach=makeRoom(D,s.ball.y),across=clamp(s.grip.z-.124-reach,...D.room)+reach
+  const out=[],rise=s.grip.y-(D.level??1.07),forward=s.ball.x-D.sweet[0]+bodyAlong(s.grip.x-s.ball.x),reach=makeRoom(D,s.ball.y),across=clamp(s.grip.z-.124-reach,...D.room)+reach
   const add=(at,h,d,n)=>out.push([at,[...h.toArray(),...d.toArray(),...n.toArray()]])
   add(0,s.grip,s.d,s.n)
   for(const side of [-1,1]){
@@ -68,11 +68,11 @@ function trackSwing(D,sw,t,stance){
    const marks=D.track.filter(r=>r[0]*side>0).sort((a,b)=>side*(a[0]-b[0]))
    for(const [at,h,dir,face] of marks){
     // To a ball at the chest the blade comes down flatter, clear of the helmet.
-    const flat=at<0&&at>-.1?max(0,rise):0
+    const flat=D.stretch&&at<0&&at>-.1?max(0,rise):0
     const next=new V(dir[0],dir[1]-.75*flat,dir[2]+.65*flat).normalize()
     const look=new V(...face);look.addScaledVector(next,-look.dot(next)).normalize()
     const w=side<0?1-smooth(-.06,-.14,at):1-smooth(.06,.30,at)*.7
-    add(at,new V(h[0]+forward,h[1]+rise*w,h[2]+across+.35*flat),next,look)
+    add(at,new V(h[0]+forward,side<0?min(h[1]+rise*w,max(h[1],D.cap||9)):h[1]+rise*w,h[2]+across+.35*flat),next,look)
    }
   }
   return out.sort((a,b)=>a[0]-b[0])

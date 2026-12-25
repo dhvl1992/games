@@ -1,6 +1,7 @@
 "use strict";
 // Decide on the stroke while the ball is coming in. All coordinates here are
 // right handed. A fielder saving a boundary cannot change this decision.
+const pullFrom=1.12
 function pickShot({angle:a,length,spin,height:h,line:x,power,charge,type}){
  const full=length-(charge?1.3:0)<4.6,attack=power===2
  if(!power)return full?'defend':'block'
@@ -16,9 +17,11 @@ function pickShot({angle:a,length,spin,height:h,line:x,power,charge,type}){
  }
  if(a>105)return type==='Innovator'&&attack&&h<1.2?'ramp':'late'
  if(a>50&&x>.02)return 'cut'
- if(a< -40)return h<.50?'flick':h>1.16?'hook':'pull'
+ // A pull is for a short ball between the elbow and the head. Lower than that he works
+ // it off his legs, or picks it up and over. Higher, he hooks.
+ if(a< -40)return h<pullFrom?(attack&&h>.50?'pickup':'flick'):h>1.50?'hook':'pull'
  if(attack&&h<.75)return 'loft'
- return a>45?'cut':a< -12&&h>.8?'pull':'punch'
+ return a>45?'cut':a< -12&&h>pullFrom?'pull':'punch'
 }
 // A boundary is worth a name: "Pull over midwicket".
 function nameShot(s){

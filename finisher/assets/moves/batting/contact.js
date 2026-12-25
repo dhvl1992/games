@@ -48,7 +48,10 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const ball=new V(intent.meetZ-impact.z,impact.y,impact.x-intent.side*intent.rootX)
  const n=new V(-normal.z,normal.y,normal.x).normalize()
  const drive=drives[intent.shot],turn=driveTurn(intent.shot,intent.angle,ball.z),aim=driveAxes(turn)
+ // To a ball at the chest or the shoulder the bat comes level, with the hands up beside it.
+ const high=drive?.flatHigh?smooth(1.0,1.22,ball.y):0
  const preferred=V3(...(drive?aim.out(drive.hit):S.d)).normalize()
+ if(high)preferred.lerp(new V(-n.z,0,n.x).normalize(),high).normalize()
  const base=preferred.clone().addScaledVector(n,-preferred.dot(n)).normalize()
  const width=(miss?.16:edge?clamp(abs(across),.057,.083):min(.052,abs(across)))*Math.sign(across||1)
  // A yorker must meet the toe. The width, bow and back also need clearance.
@@ -62,7 +65,7 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
   const grip=ball.clone().addScaledVector(d,-length).addScaledVector(x,-width).addScaledVector(n,-depth)
   const floorY=bladeFloor(grip,d,n)
   const reach=grip.distanceTo(shoulder)
-  const c=d.distanceToSquared(preferred)+5*(reach-.44)**2+9*max(0,-grip.x-.16)**2+
+  const c=d.distanceToSquared(preferred)+(5-4.8*high)*(reach-.44)**2+9*max(0,-grip.x-.16)**2+
    (sweep?5*max(0,-d.y-.48)**2:0)+1e5*max(0,.003-floorY)**2
   if(c<best){choice={grip,d,x,floorY};best=c}
  }
