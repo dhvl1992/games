@@ -292,3 +292,17 @@ The gloves keep to their own height, 0.9–1.15 m, whatever the height of the ba
 The joints were read from eight photographs at the bowler’s end; there was no side view, so the length of the stride is a judgement. `assets/moves/batting/pickup.js` holds them. The front foot comes forward and the front leg straightens over it (10° at the knee) with the bat still up, so the weight is on a firm leg before he hits. Then the body turns and the bat meets the ball beside the ribs. He keeps turning until the chest faces square leg. The front leg swings about 40 cm to leg and ends on its heel, and the bat ends round behind his neck.
 
 He plays it to balls between the waist and the ribs only (`pickupFrom`, about 0.72 m). Lower ones are flicked, in the air when he attacks. `tests/batting.js` plays six set balls and sixty varied ones.
+
+## Step 2 review — lofted drive
+
+![Side views before, at and after contact](docs/lofted-drive-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/lofted-drive.webp)
+
+The joints were read from a chart with a front and a side view, and checked against four photographs, three drawings and a set of bat positions measured from a video. `assets/moves/batting/loft.js` holds them. The hands go back outside the back shoulder. The front foot lands on its heel to leg of the ball, which takes the front leg out of the way of the bat. The back knee bends and points down the pitch, not across it (`turned`), with the heel up.
+
+He stays tall and leans only to the side. The chest is open to the bowler at the ball (90°): with a closed chest the back arm was at full stretch while the front arm folded and its elbow stuck out. After the ball the hands rise to the height of the face, and the bat stops in front of him, up, forwards and a little to leg. It does not go on over the head.
+
+Both arms hang from the shoulders and reach down to the ball. For that the body stays on the off side of the front foot and further behind the ball, more so for a higher one (`back`). The front elbow bends about 50–70° at the ball; it was folded to over 100° when he stood too close. The back foot steps across less than the front one (`step.rear`), so the bat comes down outside the back leg.
+
+`tests/batting.js` plays six set balls and sixty varied ones, from the ankle to the thigh, and checks the bend of both elbows at the ball.

@@ -25,7 +25,7 @@ const straightDrive={
 // out as if he drives straight, about the back foot, and then turned by
 // strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot},get pickup(){return pickupShot}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot},get pickup(){return pickupShot},get loft(){return loftedDrive}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -51,7 +51,7 @@ function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
  const across=D.room?clamp(grip[2]-.124+bodyAcross(D,ball[2],grip[2])-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
- const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])+(D.track?bodyAlong(D,grip[0]-ball[0]):0)
+ const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])-stayBack(D,ball[1])+(D.track?bodyAlong(D,grip[0]-ball[0]):0)
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift
@@ -92,7 +92,7 @@ function driveBody(D,P,t,strike,step){
   if(leg==='R'&&D.step){
    // Back and across: a short step off the ground, then flat.
    const q=clamp((t-D.step.from)/(D.step.to-D.step.from)),k=ease(q)
-   P.RF=[D.rearStart[0]+D.step.by[0]*k+forward*shift,.085+.045*sin(PI*q),D.rearStart[1]+D.step.by[1]*k+.33+(across-.33)*shift]
+   P.RF=[D.rearStart[0]+(D.step.rear||D.step.by)[0]*k+forward*shift,.085+.045*sin(PI*q),D.rearStart[1]+(D.step.rear||D.step.by)[1]*k+.33+(across-.33)*shift]
   }else if(leg==='R'){
    // Rotate about the tip of the sole. Changing just ankle height makes
    // the back shoe float. This point is 17.2 cm ahead of the ankle.
@@ -124,7 +124,7 @@ function driveBody(D,P,t,strike,step){
  if(D.swivel){
   // The back foot turns about its toe and the front foot about its heel.
   const w=D.swivel,k=smooth(w.from,w.to,t),after=smooth(0,w.to,t)
-  const y0=P.RA[1],y1=lerp(y0,w.back*rad,k),up=w.heel*k,reach=.172*cos(up)-.085*sin(up)
+  const y0=P.RA[1],y1=lerp(y0,w.back*rad,w.turned==null?k:smooth(w.from,w.turned,t)),up=w.heel*k,reach=.172*cos(up)-.085*sin(up)
   P.RF=[P.RF[0]+.172*sin(y0)-reach*sin(y1),P.RF[1]+.085*(cos(up)-1)+.172*sin(up),P.RF[2]+.172*cos(y0)-reach*cos(y1)]
   if(w.drag){const q=smooth(.06,w.to,t);P.RF=[P.RF[0]+w.drag[0]*q,P.RF[1],P.RF[2]+w.drag[1]*q]}
   P.RA=[up,y1]
@@ -132,7 +132,9 @@ function driveBody(D,P,t,strike,step){
   const f1=lerp(P.LA[1],w.front*rad,after),toe=w.toe*after
   P.LF=[P.LF[0]+w.open[0]*after,P.LF[1]+.055*sin(toe)+.085*(cos(toe)-1)+(w.hop??.03)*sin(PI*after),P.LF[2]+w.open[1]*after]
   P.LA=[P.LA[0]-toe,f1]
-  P.LK=[sin(f1),.15,cos(f1)]
+  // A knee pushed out to leg over its foot, to clear the way for the bat.
+  const knee=f1+(w.splay||0)*rad*smooth(D.lift,D.plant,t)
+  P.LK=[sin(knee),.15,cos(knee)]
  }
  // Turn him to the line of the stroke while the front foot goes there.
  const a=strike.turn*smooth(D.start,D.top,t)

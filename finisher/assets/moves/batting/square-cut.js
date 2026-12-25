@@ -39,6 +39,8 @@ const squareCut={
 const makeRoom=(D,y)=>D.stretch*smooth(.72,1.02,y)
 // Slanted out to the ball, the gloves are to leg of it. The body goes part of the way with them.
 const bodyAcross=(D,ball,grip)=>D.follow?D.follow*(ball-grip-.10):0
+// He stays further behind a ball that climbs, so his arms can straighten.
+const stayBack=(D,y)=>(D.back||0)*smooth(.28,.60,y)
 // Gloves further towards the bowler: the body goes with them.
 const bodyAlong=(D,x)=>D.follow?clamp((x+.34)*.75,-.15,.25):clamp((x-.44)*.95,0,.22)
 // Like track, but it does not slow down at every row: one whip, not five stops.
@@ -61,7 +63,7 @@ function trackSwing(D,sw,t,stance){
  const s=sw.strike
  if(abs(t)<=.006)return strikeAt(s,t)
  const rows=sw.path??=(()=>{
-  const out=[],rise=s.grip.y-(D.level??1.07),forward=s.ball.x-D.sweet[0]+bodyAlong(D,s.grip.x-s.ball.x),reach=makeRoom(D,s.ball.y),across=clamp(s.grip.z-.124+bodyAcross(D,s.ball.z,s.grip.z)-reach,...D.room)+reach
+  const out=[],rise=s.grip.y-(D.level??1.07),forward=s.ball.x-D.sweet[0]-stayBack(D,s.ball.y)+bodyAlong(D,s.grip.x-s.ball.x),reach=makeRoom(D,s.ball.y),across=clamp(s.grip.z-.124+bodyAcross(D,s.ball.z,s.grip.z)-reach,...D.room)+reach
   const add=(at,h,d,n)=>out.push([at,[...h.toArray(),...d.toArray(),...n.toArray()]])
   add(0,s.grip,s.d,s.n)
   for(const side of [-1,1]){

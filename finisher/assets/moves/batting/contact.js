@@ -56,12 +56,12 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  if(drive?.gloves){
   const down=clamp((drive.gloves(ball.y)-ball.y)/.64,-.2,.97),level=sqrt(1-down*down),flat=hypot(n.x,n.z)
   preferred.set(-n.z/flat*level,-down,n.x/flat*level)
-  if(preferred.x<0){preferred.x*=-1;preferred.z*=-1}
+  if((drive.upright?preferred.z:preferred.x)<0){preferred.x*=-1;preferred.z*=-1}
  }
  const base=preferred.clone().addScaledVector(n,-preferred.dot(n)).normalize()
  const width=(miss?.16:edge?clamp(abs(across),.057,.083):min(.052,abs(across)))*Math.sign(across||1)
  // A yorker must meet the toe. The width, bow and back also need clearance.
- const length=strikeLength(ball.y,offset)-(drive?.toes?.21*climb(ball.y):0)
+ const length=strikeLength(ball.y,offset)-(drive?.toes?.21*climb(ball.y):0)-(drive?.choke||0)*smooth(.32,.55,ball.y)
  const hit=miss?null:bladeDepth(width,length)
  const depth=hit?.depth??.055
  const shoulder=drive?new V(...aim.out(drive.from||[-.30,1.18,-.24])).add(new V(ball.x,0,ball.z)):new V(.10,sweep?.96:1.23,ball.z*.63+.08)
@@ -71,7 +71,7 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
   const grip=ball.clone().addScaledVector(d,-length).addScaledVector(x,-width).addScaledVector(n,-depth)
   const floorY=bladeFloor(grip,d,n)
   const reach=grip.distanceTo(shoulder)
-  const c=d.distanceToSquared(preferred)+(drive?.gloves?.2:5-4.8*high)*(reach-.44)**2+9*max(0,-grip.x-.16)**2+
+  const c=d.distanceToSquared(preferred)+(drive?.gloves?drive.upright?1:.2:5-4.8*high)*(reach-.44)**2+9*max(0,-grip.x-.16)**2+
    (sweep?5*max(0,-d.y-.48)**2:0)+1e5*max(0,.003-floorY)**2
   if(c<best){choice={grip,d,x,floorY};best=c}
  }
