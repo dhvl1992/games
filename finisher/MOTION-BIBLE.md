@@ -346,3 +346,17 @@ The front arm is long and the gloves are low, about waist to chest height, howev
 The bat goes no further than the ball needs and comes up again in front of him.
 
 `tests/batting.js` plays six set balls and sixty varied ones, and checks the front arm and knee, the open face, how late the ball is met and the room between bat, pads and helmet.
+
+## Step 2 review — inside-out loft
+
+![Side views before, at and after contact](docs/inside-out-loft-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/inside-out-loft.webp)
+
+The joints were read from a chart with a front and a side view and checked against a set of bat positions measured from a video. `assets/moves/batting/inside-out.js` holds them. He makes room to leg of the ball (`apart`), stays half side-on and keeps his head over his hands.
+
+The ball is met under his eyes, just behind the front foot. That is what lets the front arm hang long and the back elbow bend. In the chart it is further back still, with the toe of the bat behind the hands; a ball met like that would not go up, so here the toe is a little in front.
+
+Then the chest opens, the back heel comes up and the hands finish above his head. The bat is level over the helmet and stops there. It does not drop behind his back. For the follow-through the front view of the chart was used, because the side view of that stage shows something else.
+
+`tests/batting.js` plays six set balls and sixty varied ones, and checks both elbows, the upright bat, the room he makes, the head over the hands and the high finish.
