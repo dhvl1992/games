@@ -444,6 +444,37 @@
    m.tip>34||m.tipTick<-14||m.tipTick>14||s.batSpeed>9&&m.slow<4.5||m.helmet<.12||m.joint>177||m.elbowStep>.095||m.drift>.012)fail('square cut',[side,ball,m])
   if(k<0)cuts.push(m)
  }
+ // The pull: back and across, the ball hit out in front with the chest open, the face
+ // rolled over to the ground, then the body swivels until the front foot is on its heel.
+ const pulls=[]
+ for(let k=-6;k<60;k++){
+  const side=k%2?1:-1,ball=k<0?{L:[6.6,7.2,6.2,7.8,6.8,6][k+6],x:[0,.1,-.12,.05,.22,-.05][k+6]}:{L:5.4+(k*7%40)/16,x:-.22+(k*11%17)/36}
+  const s=load(k%3?13:6,side,{angle:k<0?[-80,-65,-95,-50,-72,-105][k+6]:-45-k*17%62,mode:1+abs(k%2),shot:'pull',ball,seed:max(0,k)}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
+  if(s.miss||s.edge||s.impact.y>1.32||s.impact.y<.55)continue
+  const m={high:s.impact.y,wide:s.strike.ball.z,tip:0,elbowStep:0,helmet:Infinity,joint:0,drift:0,slow:Infinity,back:0};let q=null,held=null,spot=null
+  const toe=()=>new V(0,-.085,.172).applyQuaternion(b['ft'+rear].quaternion).add(b['ft'+rear].position)
+  const yaw=x=>new THREE.Euler().setFromQuaternion(x.quaternion,'YXZ').y/rad*side
+  for(let j=-60;j<=200;j++){
+   poseBatter(s.contact+j/240*(j<0?s.scale:1),0)
+   const elbow=b['fa'+lead].position.clone(),hand=f.bat.position.clone(),tip=new V(0,-.85,0).applyQuaternion(f.bat.quaternion).add(hand)
+   const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position),look=new V(0,0,1).applyQuaternion(f.bat.quaternion)
+   if(q){const v=tip.distanceTo(q.tip)*240;m.tip=max(m.tip,v);if(v===m.tip)m.tipTick=j;if(j>-6&&j<=12)m.slow=min(m.slow,v);m.elbowStep=max(m.elbowStep,elbow.distanceTo(q.elbow))}
+   q={tip,elbow}
+   if(j>-50)m.helmet=min(m.helmet,new THREE.Line3(hand,tip).closestPointToPoint(crown,true,new V()).distanceTo(crown))
+   for(const n of ['L','R'])for(const [x,y,z] of [['ua','fa','ha'],['th','sh','ft']]){const v=key=>b[key+n].position;m.joint=max(m.joint,v(x).clone().sub(v(y)).angleTo(v(z).clone().sub(v(y)))/rad)}
+   if(j===-24)spot=toe()
+   if(spot)m.back=max(m.back,spot.distanceTo(toe()))
+   if(j===-40){m.wound=hand.y;m.behind=side*(b.hips.position.x-hand.x);m.trail=hand.z-tip.z;m.shut=yaw(b.chest)}
+   if(!j){m.front=side*(hand.x-b.hips.position.x);m.open=yaw(b.chest);m.arm=b['ha'+lead].position.distanceTo(f.shoulder[lead])}
+   if(j===17)m.faceDown=-look.y
+   if(j===120){held={hand,tip};m.up=tip.y-hand.y;m.over=hand.y-b.chest.position.y;m.turned=yaw(b.hips);const F=b['ft'+lead],T=new V(0,-.085,.172).applyQuaternion(F.quaternion).add(F.position);m.toeUp=T.y}
+   if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
+  }
+  m.gap=abs(inspect(0).gap)
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='pull'||m.gap>.005||m.wound<1.25||m.behind<.05||m.trail<.1||m.shut>-10||m.front<.25||m.open<60||m.arm<.28||m.faceDown<.7||
+   m.up<.6||m.over<.1||m.turned<70||m.toeUp<.03||m.back>.012||m.tip>34||m.tipTick<-14||m.tipTick>14||s.batSpeed>9&&m.slow<4.5||m.helmet<.12||m.joint>177||m.elbowStep>.095||m.drift>.012)fail('pull',[side,ball,m])
+  if(k<0)pulls.push(m)
+ }
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,cuts,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,cuts,pulls,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

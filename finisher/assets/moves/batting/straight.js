@@ -25,7 +25,7 @@ const straightDrive={
 // out as if he drives straight, about the back foot, and then turned by
 // strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -120,6 +120,18 @@ function driveBody(D,P,t,strike,step){
    P[k+'F']=[P[k+'F'][0]+slip*sin(yaw),P[k+'F'][1]+up-.085*(1-cos(pitch)),P[k+'F'][2]+slip*cos(yaw)]
    P[k+'A']=[P[k+'A'][0]+pitch,yaw]
   }
+ }
+ if(D.swivel){
+  // The back foot turns about its toe and the front foot about its heel.
+  const w=D.swivel,k=smooth(w.from,w.to,t),after=smooth(0,w.to,t)
+  const y0=P.RA[1],y1=lerp(y0,w.back*rad,k),up=w.heel*k,reach=.172*cos(up)-.085*sin(up)
+  P.RF=[P.RF[0]+.172*sin(y0)-reach*sin(y1),P.RF[1]+.085*(cos(up)-1)+.172*sin(up),P.RF[2]+.172*cos(y0)-reach*cos(y1)]
+  P.RA=[up,y1]
+  P.RK=[sin(y1),.15,cos(y1)]
+  const f1=lerp(P.LA[1],w.front*rad,after),toe=w.toe*after
+  P.LF=[P.LF[0]+w.open[0]*after,P.LF[1]+.055*sin(toe)+.085*(cos(toe)-1)+.03*sin(PI*after),P.LF[2]+w.open[1]*after]
+  P.LA=[P.LA[0]-toe,f1]
+  P.LK=[sin(f1),.15,cos(f1)]
  }
  // Turn him to the line of the stroke while the front foot goes there.
  const a=strike.turn*smooth(D.start,D.top,t)

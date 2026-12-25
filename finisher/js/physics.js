@@ -189,7 +189,7 @@ function decide(fixture=null){
   meetInFront(incomingData,impact,vin,driveReach(stroke,angle,impact.x-intent.side*intent.rootX,impact.y)-(intent.meetZ-impact.z),!!drives[stroke].near)
   incoming=incomingData.incoming
  }
- if(!toss&&(sweep||stroke==='pull'||stroke==='hook')){
+ if(!toss&&!drives[stroke]&&(sweep||stroke==='pull'||stroke==='hook')){
   const advance=swings[stroke].ball[0]-(intent.meetZ-impact.z)
   meetInFront(incomingData,impact,vin,sweep?clamp(advance,.36,.87):clamp(advance,.32,.82))
   incoming=incomingData.incoming
