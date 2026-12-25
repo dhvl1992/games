@@ -569,6 +569,46 @@
    m.knee<25||m.clear<(m.wide<.3?-.2:.03)||m.stride<.55||m.splay<.01||abs(m.over)>.22||m.up<.5||m.ahead<.2||m.on<.35||m.elbows<.05||m.elbow<.05||m.bend>92||m.rear>.1||m.low>.42||m.lean<.2||m.tip>42||s.batSpeed>9&&m.slow<4||m.helmet<.14||m.joint>177||m.elbowStep>.095||m.fix>.12||m.drift>.012)fail('loft',[side,ball,m])
   if(k<0)lofts.push(m)
  }
+ // Back-foot punch: weight back on a flat back foot, the front elbow high and at about
+ // a right angle at the ball and at the finish, the back one lower. The hands push on and the bat stops, still hanging down.
+ const punches=[]
+ for(let k=-6;k<60;k++){
+  const side=k%2?1:-1,ball=k<0?{L:[5.2,6,7,6.4,5.6,6.6][k+6],x:[0,.12,-.1,.3,.2,-.2][k+6]}:{L:4.8+(k*7%30)/9,x:-.18+(k*11%17)/32}
+  const s=load(6,side,{angle:k<0?[4,-8,16,38,-20,0][k+6]:-34+(k*13%76),mode:1,shot:'punch',ball,seed:max(0,k)}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
+  if(s.miss||s.impact.y>1.35)continue
+  const m={high:s.impact.y,elbowStep:0,helmet:Infinity,shin:Infinity,joint:0,fix:0,slip:0,nod:0,level:-1};let q=null,foot=null,head0=null,start=null
+  const heel=()=>new V(0,-.085,-.07).applyQuaternion(b['ft'+rear].quaternion).add(b['ft'+rear].position)
+  for(let j=-140;j<=160;j++){
+   poseBatter(s.contact+j/240*(j<0?s.scale:1),0)
+   const elbow=b['fa'+lead].position.clone(),hand=f.bat.position.clone(),down=new V(0,-1,0).applyQuaternion(f.bat.quaternion),tip=hand.clone().addScaledVector(down,.85)
+   const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position)
+   if(!start)start={rear:side*b['ft'+rear].position.x}
+   if(q){const d=elbow.distanceTo(q);if(d>m.elbowStep){m.elbowStep=d;m.stepAt=j}}q=elbow
+   if(j>-55&&f.batFix.length()>m.fix){m.fix=f.batFix.length();m.fixAt=j}
+   if(j>-40)m.helmet=min(m.helmet,new THREE.Line3(hand,tip).closestPointToPoint(crown,true,new V()).distanceTo(crown))
+   for(const n of ['L','R']){
+    for(const [x,y,z] of [['ua','fa','ha'],['th','sh','ft']]){const v=key=>b[key+n].position;m.joint=max(m.joint,v(x).clone().sub(v(y)).angleTo(v(z).clone().sub(v(y)))/rad)}
+    const shin=new THREE.Line3(b['sh'+n].position,b['ft'+n].position)
+    if(j>-55)for(let y=.27;y<=.85;y+=.04){const p=hand.clone().addScaledVector(down,y);m.shin=min(m.shin,shin.closestPointToPoint(p,true,new V()).distanceTo(p))}
+   }
+   if(j===-20)foot=b['ft'+rear].position.clone()
+   if(j>=-20)m.slip=max(m.slip,foot.distanceTo(b['ft'+rear].position))
+   if(!j){
+    head0=b.head.position.clone()
+    const turn=k=>180-b['ua'+k].position.clone().sub(b['fa'+k].position).angleTo(b['ha'+k].position.clone().sub(b['fa'+k].position))/rad
+    m.back=start.rear-side*b['ft'+rear].position.x;m.weight=.5*side*(b['ft'+lead].position.x+b['ft'+rear].position.x)-side*b.hips.position.x
+    m.heel=heel().y;m.over=s.strike.ball.z-b.head.position.z;m.front=s.strike.ball.x-side*b['ft'+lead].position.x
+    m.elbow=elbow.y-b['fa'+rear].position.y;m.hands=hand.y-s.impact.y;m.slant=abs(tip.z-hand.z);m.face=s.strike.n.x;m.bend=turn(lead);m.bendBack=turn(rear)
+   }
+   if(j>0){m.nod=max(m.nod,head0.distanceTo(b.head.position))}
+   if(j>0)m.level=max(m.level,down.y)
+   if(j===72){m.push=side*hand.x-s.strike.grip.x;m.bendEnd=180-b['ua'+lead].position.clone().sub(b['fa'+lead].position).angleTo(b['ha'+lead].position.clone().sub(b['fa'+lead].position))/rad}
+  }
+  m.gap=abs(inspect(0).gap)
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='punch'||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.075||m.joint>176||m.fix>.15||m.slip>.01||m.nod>.12||m.level>-.85||
+   m.back<.12||m.weight<.005||m.heel>.02||abs(m.over)>.2||m.front<.1||m.elbow<.10||m.hands<.26||m.hands>.55||m.slant>.3||m.face<.8||m.bend<57||m.bend>118||m.bendEnd<65||m.bendEnd>118||m.bendBack>115||m.push<.02)fail('punch',[side,ball,m])
+  if(k<0)punches.push(m)
+ }
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,cuts,pulls,flicks,pickups,lofts,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,cuts,pulls,flicks,pickups,lofts,punches,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

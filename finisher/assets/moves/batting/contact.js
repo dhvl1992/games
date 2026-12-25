@@ -61,7 +61,7 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const base=preferred.clone().addScaledVector(n,-preferred.dot(n)).normalize()
  const width=(miss?.16:edge?clamp(abs(across),.057,.083):min(.052,abs(across)))*Math.sign(across||1)
  // A yorker must meet the toe. The width, bow and back also need clearance.
- const length=strikeLength(ball.y,offset)-(drive?.toes?.21*climb(ball.y):0)-(drive?.choke||0)*smooth(.32,.55,ball.y)
+ const length=strikeLength(ball.y,offset)-(drive?.toes?.21*climb(ball.y):0)-(drive?.choke||0)*smooth(.32,.55,ball.y)-(drive?.splice||0)*smooth(.95,1.20,ball.y)
  const hit=miss?null:bladeDepth(width,length)
  const depth=hit?.depth??.055
  const shoulder=drive?new V(...aim.out(drive.from||[-.30,1.18,-.24])).add(new V(ball.x,0,ball.z)):new V(.10,sweep?.96:1.23,ball.z*.63+.08)
@@ -81,10 +81,11 @@ function strikePlan(intent,impact,normal,batSpeed,across,offset,miss,edge){
  const axis=d.clone().cross(n).normalize(),rate=clamp(batSpeed,-3,32)
  // A controlled drive slows the grip and releases the blade.
  // Limit the actual 85 cm toe speed, retaining softer and missed strokes.
- const lever=max(.50,length)
- const speed=drive?min(rate,drive.tipSpeed/(.10+.85*.90/lever)):rate
- const omega=axis.clone().multiplyScalar(speed*(drive?.90:.72)/lever)
- const translation=n.clone().multiplyScalar(speed*(drive?.10:.28))
+ // A punch carries the hands along with the blade.
+ const lever=max(.50,length),carry=drive?drive.carry??.10:.28
+ const speed=drive?min(rate,drive.tipSpeed/(carry+.85*(1-carry)/lever)):rate
+ const omega=axis.clone().multiplyScalar(speed*(1-carry)/lever)
+ const translation=n.clone().multiplyScalar(speed*carry)
  const velocity=omega.clone().cross(point).add(translation)
  return {ball,grip,d,n,x,point,length,width,axis,omega,translation,velocity,valid,turn}
 }
