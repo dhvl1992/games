@@ -306,3 +306,15 @@ He stays tall and leans only to the side. The chest is open to the bowler at the
 Both arms hang from the shoulders and reach down to the ball. For that the body stays on the off side of the front foot and further behind the ball, more so for a higher one (`back`). The front elbow bends about 50–70° at the ball; it was folded to over 100° when he stood too close. The back foot steps across less than the front one (`step.rear`), so the bat comes down outside the back leg.
 
 `tests/batting.js` plays six set balls and sixty varied ones, from the ankle to the thigh, and checks the bend of both elbows at the ball.
+
+## Step 2 review — back-foot punch
+
+![Side views before, at and after contact](docs/back-foot-punch-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/back-foot-punch.webp)
+
+The joints were read from a chart with a front and a side view and checked against a set of bat positions measured from a video. `assets/moves/batting/punch.js` holds them. He goes back like in the back-foot defence. The chart has the back heel up; here the weight is on a flat back foot, as its author asked.
+
+The front elbow is high and bent at about a right angle, at the ball and at the finish, with the forearm hanging down to the bat. That needs room: the chest is open to the bowler, the ball is met 38 cm in front of the front foot or so, and the hands are at the height of the chest, not of the face. The hands go on with the ball (`carry`) and the bat stops there, still hanging down.
+
+`tests/batting.js` plays six set balls and sixty varied ones, and checks the angle of the elbow, the flat back foot, the still head and the room between bat and pads.
