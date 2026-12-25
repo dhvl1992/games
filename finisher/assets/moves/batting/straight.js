@@ -25,7 +25,7 @@ const straightDrive={
 // out as if he drives straight, about the back foot, and then turned by
 // strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot},get pickup(){return pickupShot}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -130,7 +130,7 @@ function driveBody(D,P,t,strike,step){
   P.RA=[up,y1]
   P.RK=[sin(y1),.15,cos(y1)]
   const f1=lerp(P.LA[1],w.front*rad,after),toe=w.toe*after
-  P.LF=[P.LF[0]+w.open[0]*after,P.LF[1]+.055*sin(toe)+.085*(cos(toe)-1)+.03*sin(PI*after),P.LF[2]+w.open[1]*after]
+  P.LF=[P.LF[0]+w.open[0]*after,P.LF[1]+.055*sin(toe)+.085*(cos(toe)-1)+(w.hop??.03)*sin(PI*after),P.LF[2]+w.open[1]*after]
   P.LA=[P.LA[0]-toe,f1]
   P.LK=[sin(f1),.15,cos(f1)]
  }
