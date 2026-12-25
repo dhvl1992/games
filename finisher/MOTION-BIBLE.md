@@ -282,3 +282,13 @@ A pull is for a short ball. `pick.js` used to choose it for anything above 50 cm
 The joints were read from seven photographs at the bowler’s end; there was no side view, so the depth of the stride and of the hands is a judgement. `assets/moves/batting/flick.js` holds them. The bat goes up as the back foot goes back. The front foot then comes into the line of the ball with the head well over it to the off side. The bat comes down across him, meets the ball in front of the front pad, and passes the pad on the leg side with the full face to leg. The wrists carry it up beside the front shoulder, and the back foot comes round on its toe.
 
 The gloves keep to their own height, 0.9–1.15 m, whatever the height of the ball (`gloves`): the blade hangs down to a low ball and slants out to a higher one. Before, they went up beside the helmet. `tests/batting.js` plays six set balls and sixty varied ones, from the shin to the chest.
+
+## Step 2 review — pick-up over leg
+
+![Side views before, at and after contact](docs/pick-up-over-leg-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/pick-up-over-leg.webp)
+
+The joints were read from eight photographs at the bowler’s end; there was no side view, so the length of the stride is a judgement. `assets/moves/batting/pickup.js` holds them. The front foot comes forward and the front leg straightens over it (10° at the knee) with the bat still up, so the weight is on a firm leg before he hits. Then the body turns and the bat meets the ball beside the ribs. He keeps turning until the chest faces square leg. The front leg swings about 40 cm to leg and ends on its heel, and the bat ends round behind his neck.
+
+He plays it to balls between the waist and the ribs only (`pickupFrom`, about 0.72 m). Lower ones are flicked, in the air when he attacks. `tests/batting.js` plays six set balls and sixty varied ones.

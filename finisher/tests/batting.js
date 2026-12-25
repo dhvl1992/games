@@ -4,7 +4,7 @@
 (count=100)=>{
  const {fixtures,load,inspect}=window.batLab
  const cases={slog:0,sweep:1,loft:2,cut:4,defend:5,punch:6,hook:7,cover:8,flick:9,
-  inside:2,block:6,pull:13,straight:8,on:9,late:12,pickup:9,paddle:1,ramp:4}
+  inside:2,block:6,pull:13,straight:8,on:9,late:12,pickup:13,paddle:1,ramp:4}
  const gaps=[],failures=[],counts={},times=[]
  const fail=(what,data)=>{if(failures.length<20)failures.push([what,data])}
  let maxArm=0,minShin=Infinity,maxTurn=0
@@ -172,8 +172,8 @@
    // The cut ends with the weight on a bent front knee.
    if(s.shot==='cut'&&j>-60){span('cutFront',F);span('any',B);continue}
    span((s.shot==='straight'||s.shot==='on')&&j>0?'driveFinish':'any',F)
-   // After a flick the back knee folds as the back foot comes round behind him.
-   if(!(s.shot==='flick'&&j>0))span('any',B);else if(B>45)span('any',B)
+   // After a flick, and all through a pick-up, the back knee folds behind a firm front leg.
+   if(!(s.shot==='flick'&&j>0||s.shot==='pickup'))span('any',B);else if(B>55)span('any',B)
    if(j===-90&&!s.charge){span('stance',F);span('stance',B)}
    if(j===0&&frontFoot.includes(s.shot)){span('driveFront',F);span('driveBack',B)}
   }
@@ -506,6 +506,36 @@
    m.up<.7||m.front<.1||m.tip>36||m.slow<4||m.helmet<.14||m.joint>177||m.elbowStep>.095||m.fix>.10||m.drift>.012)fail('flick',[side,ball,m])
   if(k<0)flicks.push(m)
  }
+ // The pick-up: a straight front leg under him, the ball beside the ribs, then he turns
+ // right round, the front leg swings away to leg and the bat ends behind his neck.
+ const pickups=[]
+ for(let k=-6;k<60;k++){
+  const side=k%2?1:-1,ball=k<0?{L:[7.2,6.6,6,5.7,7.5,6.9][k+6],x:[-.05,.1,-.2,-.05,.05,-.15][k+6]}:{L:5.6+(k*7%40)/20,x:-.30+(k*11%17)/36}
+  const s=load(k%3?13:9,side,{angle:k<0?[-70,-60,-85,-75,-55,-80][k+6]:-46-k*17%50,mode:2,shot:'pickup',ball,seed:max(0,k)}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
+  if(s.miss||s.edge||s.impact.y>1.25||s.impact.y<.60)continue
+  const m={high:s.impact.y,wide:s.strike.ball.z,hands:s.strike.grip.y,tip:0,elbowStep:0,helmet:Infinity,joint:0,drift:0,slow:Infinity,plant:0,fix:0};let q=null,held=null,foot=null
+  const yaw=x=>new THREE.Euler().setFromQuaternion(x.quaternion,'YXZ').y/rad*side
+  for(let j=-90;j<=200;j++){
+   poseBatter(s.contact+j/240*(j<0?s.scale:1),0)
+   const elbow=b['fa'+lead].position.clone(),hand=f.bat.position.clone(),tip=new V(0,-.85,0).applyQuaternion(f.bat.quaternion).add(hand)
+   const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position),front=b['ft'+lead].position
+   if(q){const v=tip.distanceTo(q.tip)*240;m.tip=max(m.tip,v);if(v===m.tip)m.tipTick=j;if(j>-6&&j<=6)m.slow=min(m.slow,v);m.elbowStep=max(m.elbowStep,elbow.distanceTo(q.elbow))}
+   q={tip,elbow}
+   if(j>-55){const v=f.batFix.length();if(v>m.fix){m.fix=v;m.fixTick=j}}
+   m.helmet=min(m.helmet,new THREE.Line3(hand,tip).closestPointToPoint(crown,true,new V()).distanceTo(crown))
+   for(const n of ['L','R'])for(const [x,y,z] of [['ua','fa','ha'],['th','sh','ft']]){const v=key=>b[key+n].position;m.joint=max(m.joint,v(x).clone().sub(v(y)).angleTo(v(z).clone().sub(v(y)))/rad)}
+   if(j===-24)foot=front.clone()
+   if(foot&&j<=6)m.plant=max(m.plant,foot.distanceTo(front))
+   if(j===-40){m.back=tip.y-hand.y;m.behind=side*(hand.x-tip.x)}
+   if(!j){m.head=b.head.position.z-front.z;m.line=s.impact.z?front.z-s.strike.ball.z:0;m.arm=b['ha'+lead].position.distanceTo(f.shoulder[lead]);m.chest=yaw(b.chest);m.face=-s.strike.n.z;m.knee=180-['th','sh','ft'].map(q=>b[q+lead].position).reduce((_,__,___,[x,y,z])=>x.clone().sub(y).angleTo(z.clone().sub(y))/rad,0);m.stance=front.z}
+   if(j===120){held={hand,tip};m.round=side*(hand.x-tip.x);m.turned=yaw(b.chest);if(m.turned<0)m.turned+=360;m.swing=m.stance-front.z}
+   if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
+  }
+  m.gap=abs(inspect(0).gap)
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='pickup'||m.gap>.005||m.hands>1.36||m.hands<.92||m.back<.15||m.behind<.35||m.plant>.012||m.arm<.22||m.face<.45||
+   m.knee>22||m.round<.3||m.turned<100||m.swing<.2||m.tip>36||m.slow<4||m.helmet<.14||m.joint>177||m.elbowStep>.095||m.fix>.10||m.drift>.012)fail('pickup',[side,ball,m])
+  if(k<0)pickups.push(m)
+ }
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,cuts,pulls,flicks,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,cuts,pulls,flicks,pickups,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

@@ -24,7 +24,7 @@ args.folder.mkdir(parents=True, exist_ok=True)
 # The same ball for every version of a shot: [name, delivery or reference stroke, choice of shot]
 BALL = {
     'straight': 'Straight drive', 'cover': 'Cover drive', 'on': 'On drive', 'flick': 'Leg glance', 'defend': 'Outswing',
-    'loft': 'Big shot', 'inside': 'Charge', 'pickup': 'Off-cutter', 'sweep': 'Leg break 85', 'slog': 'Flighted 76', 'paddle': 'Paddle',
+    'loft': 'Big shot', 'inside': 'Charge', 'pickup': 'Body', 'sweep': 'Leg break 85', 'slog': 'Flighted 76', 'paddle': 'Paddle',
     'punch': 'Good length', 'block': 'Good length', 'cut': 'Square cut', 'late': 'Late cut', 'ramp': 'Quick spin', 'pull': 'Pull', 'hook': 'Bouncer'}
 HOLD = {'defend', 'block'}
 W, H = 350, 356
@@ -53,6 +53,7 @@ def bar(size, colour, text, points=15, align='center', extra=''):
 SETUP = """([key,ball,hold])=>{const all=[...batLab.fixtures,...batLab.references],i=all.findIndex(x=>x[0]===ball),clip=i>=batLab.fixtures.length
  const o={shot:key};if(key==='cut')o.mode=1
  if(key==='block')Object.assign(o,{angle:4,ball:{L:5.2,x:.0}})
+ if(key==='pickup')Object.assign(o,{angle:-72,ball:{L:7.2,x:-.05}})
  if(key==='pull')o.ball={L:8.3,x:-.05}
  if(key==='defend')Object.assign(o,{angle:4,ball:{L:3.1,x:.02}})
  if(!clip)o.mode=hold?0:['sweep','paddle','punch','flick'].includes(key)?1:2

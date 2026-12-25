@@ -6,7 +6,7 @@
   if(P.neck)o.neck=r(P.neck);if(P.LW)o.LW=r(P.LW);if(P.RW)o.RW=r(P.RW);if(!P.fly)o.hip=r(f.b.hips.position.toArray())
   for(const s of ['L','R']){const S=f.shoulder[s],h=P[s+'H'];o[s+'H']=r(p!==hitter?f.b['ha'+s].position.toArray():h)}return o}
  // ---------- batter ----------
- const fixture={slog:0,sweep:1,loft:2,cut:4,defend:5,punch:6,hook:7,cover:8,flick:9,inside:2,block:6,pull:13,straight:8,on:9,late:12,pickup:9,paddle:1,ramp:4}
+ const fixture={slog:0,sweep:1,loft:2,cut:4,defend:5,punch:6,hook:7,cover:8,flick:9,inside:2,block:6,pull:13,straight:8,on:9,late:12,pickup:13,paddle:1,ramp:4}
  const refs={late:'Late cut',cut:'Square cut',cover:'Cover drive',straight:'Straight drive',on:'On drive',pull:'Pull',loft:'Big shot'},all=[...batLab.fixtures,...batLab.references]
  for(const key in shotBook){
   const gentle=['sweep','paddle','late','cut','punch','flick','cover','straight','on'].includes(key),i=refs[key]?all.findIndex(x=>x[0]===refs[key]):fixture[key]

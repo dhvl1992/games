@@ -1,17 +1,18 @@
 "use strict";
 // Decide on the stroke while the ball is coming in. All coordinates here are
 // right handed. A fielder saving a boundary cannot change this decision.
-const pullFrom=1.12
+// Waist height. The pick-up meets the ball between here and the ribs.
+const pullFrom=1.12,pickupFrom=.72
 function pickShot({angle:a,length,spin,height:h,line:x,power,charge,type}){
  const full=length-(charge?1.3:0)<4.6,attack=power===2
  if(!power)return full?'defend':'block'
- if(charge)return a>23?'inside':a< -42?'pickup':'loft'
+ if(charge)return a>23?'inside':a< -42?(h<pickupFrom?'flick':'pickup'):'loft'
  if(spin&&length>1.35&&length<5.2&&h<.8&&h>.19&&a< -50&&x<.48){
   if(!attack&&a< -88)return 'paddle'
   return attack?'slog':'sweep'
  }
  if(full){
-  if(a< -46)return attack?'pickup':'flick'
+  if(a< -46)return attack&&h>pickupFrom?'pickup':'flick'
   if(attack)return a>26?'inside':'loft'
   return a>17?'cover':a< -15?'on':'straight'
  }
@@ -19,7 +20,7 @@ function pickShot({angle:a,length,spin,height:h,line:x,power,charge,type}){
  if(a>50&&x>.02)return 'cut'
  // A pull is for a short ball between the elbow and the head. Lower than that he works
  // it off his legs, or picks it up and over. Higher, he hooks.
- if(a< -40)return h<pullFrom?(attack&&h>.50?'pickup':'flick'):h>1.50?'hook':'pull'
+ if(a< -40)return h<pullFrom?(attack&&h>pickupFrom?'pickup':'flick'):h>1.50?'hook':'pull'
  if(attack&&h<.75)return 'loft'
  return a>45?'cut':a< -12&&h>pullFrom?'pull':'punch'
 }
