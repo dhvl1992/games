@@ -172,7 +172,8 @@
    // The cut ends with the weight on a bent front knee.
    if(s.shot==='cut'&&j>-60){span('cutFront',F);span('any',B);continue}
    span((s.shot==='straight'||s.shot==='on')&&j>0?'driveFinish':'any',F)
-   span('any',B)
+   // After a flick the back knee folds as the back foot comes round behind him.
+   if(!(s.shot==='flick'&&j>0))span('any',B);else if(B>45)span('any',B)
    if(j===-90&&!s.charge){span('stance',F);span('stance',B)}
    if(j===0&&frontFoot.includes(s.shot)){span('driveFront',F);span('driveBack',B)}
   }
@@ -475,6 +476,36 @@
    m.up<.6||m.over<.1||m.turned<70||m.toeUp<.03||m.back>.012||m.tip>34||m.tipTick<-14&&m.tip>27.5||m.tipTick>14||s.batSpeed>9&&m.slow<4.5||m.helmet<.12||m.joint>177||m.elbowStep>.095||m.drift>.012)fail('pull',[side,ball,m])
   if(k<0)pulls.push(m)
  }
+ // The flick: back foot, then the front foot into the line with the head over it, the
+ // gloves near the belt whatever the height of the ball, the face to leg, the bat up at the end.
+ const flicks=[]
+ for(let k=-6;k<60;k++){
+  const side=k%2?1:-1,ball=k<0?{L:[4,3.2,4.6,2.4,5.4,6.4][k+6],x:[-.05,.1,-.2,-.05,.05,-.15][k+6]}:{L:2.2+(k*7%40)/8.2,x:-.30+(k*11%17)/36}
+  const s=load(k%3?13:9,side,{angle:k<0?[-70,-60,-85,-75,-55,-80][k+6]:-46-k*17%50,mode:1,shot:'flick',ball,seed:max(0,k)}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
+  if(s.miss||s.edge||s.impact.y>1.15||s.impact.y<.15)continue
+  const m={high:s.impact.y,wide:s.strike.ball.z,hands:s.strike.grip.y,tip:0,elbowStep:0,helmet:Infinity,joint:0,drift:0,slow:Infinity,plant:0,fix:0};let q=null,held=null,foot=null
+  const yaw=x=>new THREE.Euler().setFromQuaternion(x.quaternion,'YXZ').y/rad*side
+  for(let j=-90;j<=200;j++){
+   poseBatter(s.contact+j/240*(j<0?s.scale:1),0)
+   const elbow=b['fa'+lead].position.clone(),hand=f.bat.position.clone(),tip=new V(0,-.85,0).applyQuaternion(f.bat.quaternion).add(hand)
+   const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position),front=b['ft'+lead].position
+   if(q){const v=tip.distanceTo(q.tip)*240;m.tip=max(m.tip,v);if(v===m.tip)m.tipTick=j;if(j>-6&&j<=6)m.slow=min(m.slow,v);m.elbowStep=max(m.elbowStep,elbow.distanceTo(q.elbow))}
+   q={tip,elbow}
+   if(j>-55){const v=f.batFix.length();if(v>m.fix){m.fix=v;m.fixTick=j}}
+   m.helmet=min(m.helmet,new THREE.Line3(hand,tip).closestPointToPoint(crown,true,new V()).distanceTo(crown))
+   for(const n of ['L','R'])for(const [x,y,z] of [['ua','fa','ha'],['th','sh','ft']]){const v=key=>b[key+n].position;m.joint=max(m.joint,v(x).clone().sub(v(y)).angleTo(v(z).clone().sub(v(y)))/rad)}
+   if(j===-24)foot=front.clone()
+   if(foot&&j<=6)m.plant=max(m.plant,foot.distanceTo(front))
+   if(j===-40){m.back=tip.y-hand.y;m.behind=side*(hand.x-tip.x)}
+   if(!j){m.head=b.head.position.z-front.z;m.line=s.impact.z?front.z-s.strike.ball.z:0;m.arm=b['ha'+lead].position.distanceTo(f.shoulder[lead]);m.chest=yaw(b.chest);m.face=-s.strike.n.z}
+   if(j===120){held={hand,tip};m.up=tip.y-hand.y;m.front=side*(hand.x-b.hips.position.x);m.legSide=b.hips.position.z-hand.z}
+   if(held)m.drift=max(m.drift,hand.distanceTo(held.hand),tip.distanceTo(held.tip))
+  }
+  m.gap=abs(inspect(0).gap)
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='flick'||m.gap>.005||m.hands>1.26||m.hands<.78||m.back<.15||m.behind<.35||m.plant>.012||m.arm<.22||m.face<.45||
+   m.up<.7||m.front<.1||m.tip>36||m.slow<4||m.helmet<.14||m.joint>177||m.elbowStep>.095||m.fix>.10||m.drift>.012)fail('flick',[side,ball,m])
+  if(k<0)flicks.push(m)
+ }
  gaps.sort((a,b)=>a-b)
- return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,cuts,pulls,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {counts,arms,wrists,legs,straightChecks,coverChecks,defence,backward,cuts,pulls,flicks,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }
