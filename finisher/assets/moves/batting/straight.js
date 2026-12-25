@@ -124,7 +124,7 @@ function driveBody(D,P,t,strike,step){
  if(D.swivel){
   // The back foot turns about its toe and the front foot about its heel.
   const w=D.swivel,k=smooth(w.from,w.to,t),after=smooth(0,w.to,t)
-  const y0=P.RA[1],y1=lerp(y0,w.back*rad,k),up=w.heel*k,reach=.172*cos(up)-.085*sin(up)
+  const y0=P.RA[1],y1=lerp(y0,w.back*rad,w.turned==null?k:smooth(w.from,w.turned,t)),up=w.heel*k,reach=.172*cos(up)-.085*sin(up)
   P.RF=[P.RF[0]+.172*sin(y0)-reach*sin(y1),P.RF[1]+.085*(cos(up)-1)+.172*sin(up),P.RF[2]+.172*cos(y0)-reach*cos(y1)]
   if(w.drag){const q=smooth(.06,w.to,t);P.RF=[P.RF[0]+w.drag[0]*q,P.RF[1],P.RF[2]+w.drag[1]*q]}
   P.RA=[up,y1]
