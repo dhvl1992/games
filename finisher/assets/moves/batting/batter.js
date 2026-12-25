@@ -180,7 +180,7 @@ function solveBatter(t,dt){
    sw=s.swing=Object.assign(plan,{key,m,move,reference});
   }
   const o=bodyAt(rel,at,sw);for(const j of ['hip','hipR','spine','LF','RF','LA','RA','LK','RK'])P[j]=mv(P[j]||o[j],o[j]);
-  knees=mixA(knees,o.knees,k);low=o.low||0;if(low)P.hip=o.hip;
+  knees=mixA(knees,o.knees,k);low=o.low||0;P.kick=o.kick;if(low)P.hip=o.hip;
   P.fly=true;
   // A ball only placed: the bat stays low where the shot went. The full swing is for the big ones.
   const rest=B.low&&!drives[reference]&&!big&&rel>0?[B.low,ease(clamp((rel-.03)/.24)),P.hip]:null;
@@ -208,7 +208,7 @@ function solveBatter(t,dt){
   if(g){const g2=ease(clamp((rel-s.duration-.75)/.6));P.hip=mixA(P.hip,[.12,.90,-.02],g);P.hipR=mixA(P.hipR,[.14,.45,0],g);P.spine=mixA(P.spine,[.34,-.2+.25*g2,0],g);P.head=mixA(P.head,[lerp(.35,.62,g2),lerp(-1.05,.30,g2),0],g);P.RA=mixA(P.RA,[0,.1],g);P.RF[1]=lerp(P.RF[1],.085,g);knees=mixA(knees,[15,16],g);
    bat.down=g}
  }
- standOn(P,knees,low);P.fly=true
+ standOn(P,knees,low);kneeUp(P,knees);P.fly=true
  const progress=s?.charge?stepProgress(s,t):0
  if(progress>0&&progress<1){// down the pitch: long front foot, the back foot closes behind it, front foot again
   const w=progress,D=s.intent.rootZ-s.intent.meetZ,step=(foot,plan)=>{let at=0,up=0;for(const [a,b,from,to] of plan){const q=clamp((w-a)/(b-a));if(w>=a){at=lerp(from,to,ease(q));up=.10*sin(PI*q)}}foot[0]+=(at-w)*D;foot[1]+=up;return foot}
