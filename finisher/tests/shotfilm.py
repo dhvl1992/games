@@ -56,8 +56,9 @@ SETUP = """([key,ball,hold])=>{const all=[...batLab.fixtures,...batLab.reference
  if(key==='pickup')Object.assign(o,{angle:-72,ball:{L:7.2,x:-.05}})
  if(key==='pull')o.ball={L:8.3,x:-.05}
  if(key==='hook')Object.assign(o,{angle:-75,ball:{L:9,x:-.05}})
+ if(key==='late')Object.assign(o,{angle:128,mode:1,ball:{L:5.3,x:.36}})
  if(key==='defend')Object.assign(o,{angle:4,ball:{L:3.1,x:.02}})
- if(!clip)o.mode=hold?0:['sweep','paddle','punch','flick'].includes(key)?1:2
+ if(!clip)o.mode=hold?0:['sweep','paddle','punch','flick','late'].includes(key)?1:2
  window.SHOT=batLab.load(i,1,o);return [shotBook[key].name,SHOT.shot,!!SHOT.miss]}"""
 PAINT = """([t,view])=>{const a=batLab.inspect(t),p=hitter.position,s=SHOT,c=new V(p.x+clamp(s.strike.ball.z*.48,-.1,.69),1.02,p.z-.35),th=[1.58,PI][view]
  setCamera(c.x+4.3*sin(th),c.y,c.z+4.3*cos(th),0,.5,1.02);camera.lookAt(c);camera.updateMatrixWorld()

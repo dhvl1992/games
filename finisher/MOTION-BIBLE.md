@@ -332,3 +332,17 @@ He goes back and across, leans back and hits with a level bat and long arms, the
 Then he turns on the ball of his back foot and the front knee comes up (`kick`, `kneeUp` in `legs.js`). On one leg the hips must be over that foot, so they go there first. The knee stays lower than in the chart, and the foot comes down again after half a second. The bat goes right round and hangs behind the front shoulder.
 
 `tests/batting.js` plays six set balls and sixty varied ones, and checks the arms, the balance on one leg, the height of the knee and the room between bat and helmet.
+
+## Step 2 review — late cut
+
+![Side views before, at and after contact](docs/late-cut-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/late-cut.webp)
+
+The joints were read from a chart with a front and a side view and checked against a set of bat positions measured from a video. `assets/moves/batting/late-cut.js` holds them. It is played off the front foot: a short stride, a bent front knee, the head forward and the chest half open to the bowler.
+
+The front arm is long and the gloves are low, about waist to chest height, however high the ball is. So the blade hangs down and back from the gloves (`trailing`, `gloves`), and lies flatter to a higher ball. The face is open to the off side. The chart has the ball in front of the front foot; here it comes level with that foot first, because the shot is a late one.
+
+The bat goes no further than the ball needs and comes up again in front of him.
+
+`tests/batting.js` plays six set balls and sixty varied ones, and checks the front arm and knee, the open face, how late the ball is met and the room between bat, pads and helmet.
