@@ -37,8 +37,10 @@ const squareCut={
 }
 // Room between him and the ball: arms nearly straight, less for a low one.
 const makeRoom=(D,y)=>D.stretch*smooth(.72,1.02,y)
+// Slanted out to the ball, the gloves are to leg of it. The body goes part of the way with them.
+const bodyAcross=(D,ball,grip)=>D.follow?D.follow*(ball-grip-.10):0
 // Gloves further towards the bowler: the body goes with them.
-const bodyAlong=x=>clamp((x-.44)*.95,0,.22)
+const bodyAlong=(D,x)=>D.follow?clamp((x+.34)*.75,-.15,.25):clamp((x-.44)*.95,0,.22)
 // Like track, but it does not slow down at every row: one whip, not five stops.
 function flow(rows,t){
  const n=rows.length
@@ -59,7 +61,7 @@ function trackSwing(D,sw,t,stance){
  const s=sw.strike
  if(abs(t)<=.006)return strikeAt(s,t)
  const rows=sw.path??=(()=>{
-  const out=[],rise=s.grip.y-(D.level??1.07),forward=s.ball.x-D.sweet[0]+bodyAlong(s.grip.x-s.ball.x),reach=makeRoom(D,s.ball.y),across=clamp(s.grip.z-.124-reach,...D.room)+reach
+  const out=[],rise=s.grip.y-(D.level??1.07),forward=s.ball.x-D.sweet[0]+bodyAlong(D,s.grip.x-s.ball.x),reach=makeRoom(D,s.ball.y),across=clamp(s.grip.z-.124+bodyAcross(D,s.ball.z,s.grip.z)-reach,...D.room)+reach
   const add=(at,h,d,n)=>out.push([at,[...h.toArray(),...d.toArray(),...n.toArray()]])
   add(0,s.grip,s.d,s.n)
   for(const side of [-1,1]){
@@ -69,7 +71,8 @@ function trackSwing(D,sw,t,stance){
    for(const [at,h,dir,face] of marks){
     // To a ball at the chest the blade comes down flatter, clear of the helmet.
     const flat=D.stretch&&at<0&&at>-.1?max(0,rise):0
-    const next=new V(dir[0],dir[1]-.75*flat,dir[2]+.65*flat).normalize()
+    const low=D.gloves&&at>0&&at<.1?max(dir[1],s.d.y-.08):dir[1]// a level bat does not dip after the ball
+    const next=new V(dir[0],low-.75*flat,dir[2]+.65*flat).normalize()
     const look=new V(...face);look.addScaledVector(next,-look.dot(next)).normalize()
     const w=side<0?1-smooth(-.06,-.14,at):1-smooth(.06,.30,at)*.7
     add(at,new V(h[0]+forward,side<0?min(h[1]+rise*w,max(h[1],D.cap||9)):h[1]+rise*w,h[2]+across+.35*flat),next,look)

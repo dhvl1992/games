@@ -272,3 +272,13 @@ The joints were read from photographs taken from the bowler’s end; there was n
 The feet turn with the body (`swivel`): the back foot on its toe, the front foot on its heel with the toe up. `tests/batting.js` plays six set balls and sixty varied ones for this.
 
 A pull is for a short ball. `pick.js` used to choose it for anything above 50 cm, so half of all pulls were hit below the waist. Now the ball must be expected above 1.12 m, about the elbow (`pullFrom`), and above 1.50 m he hooks. Lower balls on that side are flicked, or picked up when he attacks. In simulated matches the pull is hit at 1.04–1.47 m, 1.19 m in the middle.
+
+## Step 2 review — flick
+
+![Side views before, at and after contact](docs/flick-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/flick.webp)
+
+The joints were read from seven photographs at the bowler’s end; there was no side view, so the depth of the stride and of the hands is a judgement. `assets/moves/batting/flick.js` holds them. The bat goes up as the back foot goes back. The front foot then comes into the line of the ball with the head well over it to the off side. The bat comes down across him, meets the ball in front of the front pad, and passes the pad on the leg side with the full face to leg. The wrists carry it up beside the front shoulder, and the back foot comes round on its toe.
+
+The gloves keep to their own height, 0.9–1.15 m, whatever the height of the ball (`gloves`): the blade hangs down to a low ball and slants out to a higher one. Before, they went up beside the helmet. `tests/batting.js` plays six set balls and sixty varied ones, from the shin to the chest.

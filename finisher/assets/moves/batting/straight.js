@@ -25,7 +25,7 @@ const straightDrive={
 // out as if he drives straight, about the back foot, and then turned by
 // strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -50,8 +50,8 @@ function drivePhase(D,t){
 function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
- const across=D.room?clamp(grip[2]-.124-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
- const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])+(D.track?bodyAlong(grip[0]-ball[0]):0)
+ const across=D.room?clamp(grip[2]-.124+bodyAcross(D,ball[2],grip[2])-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
+ const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])+(D.track?bodyAlong(D,grip[0]-ball[0]):0)
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift
@@ -126,6 +126,7 @@ function driveBody(D,P,t,strike,step){
   const w=D.swivel,k=smooth(w.from,w.to,t),after=smooth(0,w.to,t)
   const y0=P.RA[1],y1=lerp(y0,w.back*rad,k),up=w.heel*k,reach=.172*cos(up)-.085*sin(up)
   P.RF=[P.RF[0]+.172*sin(y0)-reach*sin(y1),P.RF[1]+.085*(cos(up)-1)+.172*sin(up),P.RF[2]+.172*cos(y0)-reach*cos(y1)]
+  if(w.drag){const q=smooth(.06,w.to,t);P.RF=[P.RF[0]+w.drag[0]*q,P.RF[1],P.RF[2]+w.drag[1]*q]}
   P.RA=[up,y1]
   P.RK=[sin(y1),.15,cos(y1)]
   const f1=lerp(P.LA[1],w.front*rad,after),toe=w.toe*after
