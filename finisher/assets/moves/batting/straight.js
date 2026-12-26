@@ -25,7 +25,7 @@ const straightDrive={
 // out as if he drives straight, about the back foot, and then turned by
 // strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot},get pickup(){return pickupShot},get loft(){return loftedDrive},get punch(){return punchShot},get hook(){return hookShot},get late(){return lateCut},get inside(){return insideOut},get slog(){return slogSweep},get sweep(){return placedSweep},get paddle(){return paddleSweep}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot},get pickup(){return pickupShot},get loft(){return loftedDrive},get punch(){return punchShot},get hook(){return hookShot},get late(){return lateCut},get inside(){return insideOut},get slog(){return slogSweep},get sweep(){return placedSweep},get paddle(){return paddleSweep},get ramp(){return reverseRamp}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -56,7 +56,7 @@ function driveBody(D,P,t,strike,step){
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift
  hip[1]-=.021*shift
- hip[1]+=(D.kneel?clamp((grip[1]-D.level)*.5,-.01,.05):clamp((grip[1]-.937)*.52,-.09,.055))*shift
+ hip[1]+=(D.kneel?clamp((grip[1]-D.level)*.5,-.01,.05)+(D.kneel.rise||0)*smooth(.60,1.10,ball[1]):clamp((grip[1]-.937)*.52,-.09,.055))*shift
  hip[2]+=.33+(across-.33)*shift
  // Like the main leg solver, apply a reach adjustment to the whole base.
  const dx=clamp(move[0],-.06,.06)*shift,dz=clamp(move[2],-.06,.06)*shift
@@ -137,11 +137,17 @@ function driveBody(D,P,t,strike,step){
   P.LK=[sin(knee),.15,cos(knee)]
  }
  if(D.kneel){
-  // Down on the back knee: it points at the ground in front of its own foot, and the
+  // Down on one knee, nearly always the back one: it points at the ground in front of its own foot, and the
   // hips come from the table, because they no longer stand on two legs.
   const down=smooth(D.kneel.from,D.kneel.to,t)
-  P.RK=mixA(P.RK,D.kneel.pole,down)
   P.low=down
+  if(D.kneel.leg==='L'){
+   // The front knee instead. The shoe turns on its toe, which stays where it is.
+   const y0=P.LA[1],y1=lerp(y0,D.kneel.turn*rad,down),up=D.kneel.pitch*down,reach=.172*cos(up)-.085*sin(up)
+   P.LF=[P.LF[0]+.172*sin(y0)-reach*sin(y1),P.LF[1]+.085*(cos(up)-1)+.172*sin(up),P.LF[2]+.172*cos(y0)-reach*cos(y1)]
+   P.LA=[up,y1]
+   P.LK=mixA(P.LK,D.kneel.pole,down)
+  }else P.RK=mixA(P.RK,D.kneel.pole,down)
  }
  // How far the front foot is off the ground after the ball (legs.js, kneeUp).
  if(D.kick){const k=D.kick;P.kick={by:smooth(k.from,k.to,t)*(1-smooth(k.down,k.flat,t)),foot:k.foot,toe:k.toe,over:k.over}}

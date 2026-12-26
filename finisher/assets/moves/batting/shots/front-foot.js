@@ -14,6 +14,6 @@ const shotBook={
  paddle:{name:'Paddle sweep',knee:true},
  pickup:{name:'Pick-up over leg'},
  inside:{name:'Inside-out loft'},
- ramp:{name:'Ramp',back:true,short:.075},
+ ramp:{name:'Ramp',knee:true},
  sweep:{name:'Sweep',knee:true}
 };

@@ -404,3 +404,15 @@ The poses come from a slow-motion video of one real paddle sweep, seen from the 
 The front foot lands inside the line of the ball and the back knee goes to the ground. He stays upright, with his head over the front foot. The bat falls over in front of him from high, instead of coming round from the side. It meets the ball to leg of the front pad with long arms pointing down, and stops there, low, pointing down and out to leg.
 
 `tests/batting.js` plays 48 varied balls and checks the knee, the upright body, the ball outside the pad, the long arms and the low stop. The old common arm rule for the kneeling shots is gone, because each of the three now has its own test.
+
+## Step 2 review — ramp (reverse, over the slips)
+
+![Side views before, at and after contact](docs/ramp-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/ramp.webp)
+
+The poses come from a slow-motion video of one real reverse ramp, seen from the bowler’s end. Depth is worked out from the length of the arms and legs. `assets/moves/batting/ramp.js` holds it.
+
+He jumps open, chest to the bowler, with his feet about a metre apart across the pitch. The front knee goes to the ground on the leg side and the back leg stays up on the off side. The bat hangs low to leg, drops under the ball and lifts it over the slips. Then he spins round to off until his back is to the bowler and the bat is over his shoulder. In the video the ball is at the knee. To a ball at the waist or higher he stays in a half squat instead.
+
+`tests/batting.js` plays 48 varied balls and checks the open stance, the knee, the low bat on the leg side, the lift and the turn. This was the last of the eighteen shots.
