@@ -36,7 +36,7 @@ function poseBowler(t,dt){
  const gz=p.position.z-Z0,bz=track(body,max(rel,g0)),bf=track(backKeys,rel),ff=track(front,rel);
  const back=rel<g0?gz-body[0][1][0]:0;
  o.hip=[0,bz[1]-(st.soft||0)*ease(clamp((rel+.16)/.08))*(1-ease(clamp((rel-.05)/.1))),0];o.hipR=[k[0],kh[1],k[2]];o.spine=[k[3],ks[4],k[5]];o.head=[lerp(.02,.30,ease(clamp(rel/.25))*(1-clamp((rel-.5)/.4))),.05,-.10*ease(clamp((rel+.2)/.2))*(1-clamp(rel/.3))];
- const wide=.06*ease(clamp((rel-.5)/.4));o.RF=[-.06-wide,bf[1],bf[0]-gz+back];o.LF=[.05+wide,ff[1],ff[0]-gz+back];o.RA=[bf[2],-ease(clamp((rel+.45)/.15))+.90*ease(clamp((rel+.105)/.17))];o.LA=[ff[2],-.12];
+ const wide=.06*ease(clamp((rel-.5)/.4));o.RF=[-.06-wide,bf[1],bf[0]-gz+back];o.LF=[.05+wide-(st.cross||0)*sin(PI*clamp((rel+.36)/.28))**2,ff[1],ff[0]-gz+back];o.RA=[bf[2],-ease(clamp((rel+.45)/.15))+.90*ease(clamp((rel+.105)/.17))];o.LA=[ff[2],-.12];
  o.fly=rel<body[5][0]+.01||rel>.1&&rel<.44;
  // The stretch: his front foot is down and the hips have started, the shoulders stay closed a moment longer.
  const load=sin(PI*clamp((rel+.27)/.27))**2

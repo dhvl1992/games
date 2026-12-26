@@ -12,17 +12,20 @@ root = Path(__file__).resolve().parents[1]
 # name: [arm, title, the action such a bowler had before]
 STYLES = {'hammer': [1, 'Short run, straight arms', 'sling'], 'whip': [-1, 'Left-arm whip', 'sling'],
           'load': [-1, 'Left-arm big jump', 'leap'], 'swing': [1, 'Long run, high arm', 'leap'],
-          'upright': [1, 'Medium, high hands', 'windmill'], 'side-on': [1, 'Medium, side-on', 'classic']}
+          'upright': [1, 'Medium, high hands', 'windmill'], 'side-on': [1, 'Medium, side-on', 'classic'],
+          'roller': [1, 'Spin, walk-in', 'wrist'], 'arch': [1, 'Spin, hands over head', 'pivot'],
+          'dart': [-1, 'Left-arm spin, quick arm', 'pivot'], 'wing': [-1, 'Left-arm spin, high kick', 'wrist']}
+SPIN = ('roller', 'arch', 'dart', 'wing')
 W, H = 350, 380
 NAVY, SLATE, GREEN = (16, 33, 58), (62, 82, 108), (0, 107, 88)
-# view 0: from the side his chest faces.  view 1: from the batter's end.
+# view 0: from the side his chest faces.  view 1: from the batter's end.  view 2: from behind the bowler.
 PAINT = """([style,arm,rel,view])=>{active=bowlingStyles.findIndex(l=>l.some(s=>s.name===style));around=false;shot=null
  const at=max(0,bowlingStyles[active].findIndex(s=>s.name===style))
  const who={...people[at],arm,style};bowlers[active]=who
- const p=bowler,s=styleOf();if(window.was!==style||rel<window.last){p.fresh=p.snap=true;window.was=style;window.last=-1.1}
+ const p=bowler,s=styleOf();if(window.was!==style||rel<window.last){p.fresh=p.snap=true;window.was=style;window.last=-1.4}
  for(let q=window.last;q<rel-1e-6;q=min(rel,q+1/60))poseBowler(s.release+q,1/60);poseBowler(s.release+rel,1/60);window.last=rel
  for(const q of players)q.fig.root.visible=q===p
- const c=new V(p.position.x,1.14,p.position.z+.1),th=view?0:-arm*PI/2
+ const c=new V(p.position.x,1.14,p.position.z+.1),th=view===2?PI:view?0:-arm*PI/2
  setCamera(c.x+4.5*sin(th),c.y+.1,c.z+4.5*cos(th),0,.5,1.14);camera.lookAt(c);camera.updateMatrixWorld()
  aimSpot.visible=landMark.visible=false;showBall(rel<=0?p.hand:new V(lane(),1.9-rel,p.position.z+.3+36*rel),null,1);shine(p.position.x,p.position.z,6);gl.render(scene,camera)}"""
 
@@ -65,23 +68,28 @@ class Game:
         return Image.open(io.BytesIO(self.page.screenshot(type='jpeg', quality=92))).convert('RGB')
 
 
-def phase(ms):
+def phase(ms, spin):
+    if spin:
+        return 'WALK-IN' if ms < -600 else 'HOP' if ms < -405 else 'BACK FOOT' if ms < -105 else 'FRONT FOOT' if ms < -5 else 'THE BALL GOES' if ms < 10 else 'TURNS ROUND'
     return 'RUN' if ms < -620 else 'JUMP' if ms < -260 else 'BACK FOOT' if ms < -125 else 'FRONT FOOT' if ms < -5 else 'THE BALL GOES' if ms < 10 else 'FOLLOW-THROUGH'
 
 
 def film(key, before, after, folder):
     arm, title, old = STYLES[key]
     times = [-800, -750, -700, -660, -620, -580, -540, -500, -460, -420, -380, -340, -300, -270, -250, -230, -210, -190, -170, -150, -135, -120, -105, -90, -75, -60, -45, -30, -15, 0, 15, 30, 50, 75, 100, 130, 160, 200, 250, 300, 360, 420, 500]
-    shots = [[[game.view(style, arm, ms / 1000, view) for ms in times] for view in (0, 1)] for game, style in ((before, old), (after, key))]
+    spin = key in SPIN
+    if spin:
+        times = [-1050, -1000, -950, -900, -850] + times
+    shots = [[[game.view(style, arm, ms / 1000, view) for ms in times] for view in (0, 2 if spin else 1)] for game, style in ((before, old), (after, key))]
     frames = []
     for i, ms in enumerate(times):
         sheet = Image.new('RGB', (W * 2 + 4, 68 + 2 * H + 4), NAVY)
-        sheet.paste(bar((W * 2 + 4, 36), NAVY, '%s   -   %s   %+d ms' % (title.upper(), phase(ms), ms), 16), (0, 0))
+        sheet.paste(bar((W * 2 + 4, 36), NAVY, '%s   -   %s   %+d ms' % (title.upper(), phase(ms, spin), ms), 16), (0, 0))
         for col, (text, colour) in enumerate((('Before', SLATE), ('After', GREEN))):
             sheet.paste(bar((W, 30), colour, text, 16), (col * (W + 4), 37))
             for row in (0, 1):
                 sheet.paste(shots[col][row][i], (col * (W + 4), 68 + row * (H + 4)))
-        for row, text in enumerate(('SIDE', 'BATTER SEES')):
+        for row, text in enumerate(('SIDE', 'FROM BEHIND' if spin else 'BATTER SEES')):
             sheet.paste(bar((112, 24), NAVY, text, 13), (0, 68 + row * (H + 4)))
         frames.append(sheet)
     duration = [1000 if ms == 0 else 1300 if i == len(times) - 1 else 130 for i, ms in enumerate(times)]

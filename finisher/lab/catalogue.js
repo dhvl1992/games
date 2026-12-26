@@ -10,6 +10,7 @@ const actions={
  bowler:{name:'Bowler',list:{
   'bowl-hammer':['Fast: short run, straight arms','Bowling'],'bowl-whip':['Fast: whip','Bowling'],'bowl-load':['Fast: big jump','Bowling'],'bowl-swing':['Fast: long run','Bowling'],
   'bowl-upright':['Medium: high hands','Bowling'],'bowl-side-on':['Medium: side-on','Bowling'],
+  'bowl-roller':['Spin: walk-in','Bowling'],'bowl-arch':['Spin: hands over head','Bowling'],'bowl-dart':['Spin: quick arm','Bowling'],'bowl-wing':['Spin: high kick','Bowling'],
   'bowl-pivot':['Spin: pivot','Bowling'],'bowl-wrist':['Spin: wrist','Bowling'],'bowl-loop':['Spin: loop','Bowling'],
   'joy-roar':['Fist pump','Celebrations'],'joy-sky':['Fist to the sky','Celebrations'],'joy-wide':['Arms wide','Celebrations'],'joy-ear':['Hand to the ear','Celebrations'],'joy-jump':['Double jump','Celebrations'],'joy-wings':['Wings','Celebrations'],'joy-leap':['Running leap','Celebrations']}},
  keeper:{name:'Keeper',list:{'keep-crouch':['Crouch','Waiting'],'keep-take':['Take the ball','Taking']}},
