@@ -8,14 +8,14 @@ const sets=[-10.06,10.06].map(z=>{const lamp=lampMat(),g=new THREE.Group();g.pos
 const bailLight=new THREE.PointLight('#ff3a1c',0,5,1.6);bailLight.position.set(0,.8,10);scene.add(bailLight);
 // b = seconds since the ball hit. The struck stump cartwheels away, the others lean, the bails fly.
 function breakStumps(b){
- const runBreak=phase==='live'&&shot?.relay?.broken!=null
+ const runBreak=(phase==='live'||phase==='result')&&shot?.relay?.broken!=null
  const q=sets[runBreak&&shot.relay.end<0?0:1]
  for(const other of sets)if(other!==q){
   other.lamp.emissiveIntensity=0
   other.bails.forEach((obj,i)=>{obj.position.set((2*i-1)*.057,.722,0);obj.rotation.set(0,0,0)})
   other.posts.forEach((obj,i)=>{obj.position.set((i-1)*.114,0,0);obj.rotation.set(0,0,0)})
  }
- if(runBreak)b=max(.001,shot.direct.rest-shot.relay.broken)
+ if(runBreak)b=max(.001,shot.direct.rest-shot.relay.broken+(phase==='result'?elapsed:0))
  bailLight.position.z=q.g.position.z
  const hit=b>0?(shot?.breakPost??0):9,lit=b>0&&b<1.6&&(b<.55||floor(b*9)%2===0);
  q.lamp.emissiveIntensity=lit?2.4:0;bailLight.intensity=lit?.9*max(0,1-b*.6):0;

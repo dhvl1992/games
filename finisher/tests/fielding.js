@@ -1,0 +1,41 @@
+// The fielders: do the dives move like a body, does the hand meet the ball, and how often does each thing happen?
+()=>{
+ const out={moves:{},failures:[],balls:{}},keep=[shot,phase,active,around,balls,stance,elapsed,selection],D=240,p=field[4],was=p.slot
+ phase='live';shot=null
+ for(const [name,more] of Object.entries({
+  'side low':{side:true,end:[1.9,.30,0],dir:[1,0],one:true},'side low, right':{side:true,end:[-1.9,.30,0],dir:[-1,0],one:true},'side high':{side:true,end:[1.6,1.25,0],dir:[1,0],one:true},
+  'side near, two hands':{side:true,end:[1,.7,0],dir:[1,0]},'side late':{side:true,end:[1.9,.5,0],dir:[1,0],one:true,time:.42},rope:{end:[0,.06,3],dir:[0,1],save:true,one:true},slide:{end:[0,.42,3],dir:[0,1]}})){
+  const a={p,kind:'dive',facing:0,back:0,roll:false,one:false,out:false,time:2,...more};a.end=new V(...more.end);a.far=hypot(a.end.x,a.end.z);a.back=diveFit(a)
+  p.position.set(a.end.x-a.dir[0]*a.back,0,a.end.z-a.dir[1]*a.back);p.face=0;p.slot=1;p.act=null;const F=[],b=p.fig.b
+  for(let k=round(-a.lead*D);k<=1.9*D;k++){const r=k/D,P=fromShoulders(p,diveP(a,r));P.fly=true;place(p,P);palmOf(p,a);F.push({r,palm:p.palm.clone(),...Object.fromEntries(['haL','haR','faL','faR','shL','shR','ftL','ftR','hips','head'].map(n=>[n,b[n].position.clone()]))})}
+  const m={hand:0,elbow:0,knee:0,foot:0,hips:0,low:9},T={}
+  for(let i=1;i<F.length;i++){const q=F[i-1],c=F[i],by=k=>c[k].distanceTo(q[k])*D
+   const put=(k,v)=>{if(v>m[k]){m[k]=v;T[k]=+c.r.toFixed(2)}}
+   for(const [k,v] of [['hand',['haL','haR']],['elbow',['faL','faR']],['knee',['shL','shR']],['foot',['ftL','ftR']],['hips',['hips']]])for(const n of v)put(k,by(n))
+   for(const n of ['haL','haR','ftL','ftR','shL','shR','head'])if(c[n].y<m.low){m.low=c[n].y;T.low=n+' '+c.r.toFixed(2)}}
+  const hit=F.find(f=>f.r>=0);m.miss=hit.palm.distanceTo(a.end);for(const k in m)m[k]=+m[k].toFixed(2);m.when=T;T.off=hit.palm.clone().sub(a.end).toArray().map(x=>+x.toFixed(2));T.fit=[a.at,a.push,a.hold,a.back].map(x=>+x.toFixed(2));out.moves[name]=m
+  if((!Object.values(m).every(v=>typeof v==='object'||Number.isFinite(v))||m.miss>.12||m.hand>17||m.elbow>13||m.foot>13||m.knee>15||m.hips>8||m.low<.03)&&a.side||m.miss>.2&&a.save)out.failures.push(name)
+ }
+ // After a dive he gets up and throws: his hips may not jump back to where the dive began.
+ for(const more of [{end:[0,.42,3],dir:[0,1]},{end:[0,.05,3],dir:[0,1],save:true,one:true},{side:true,facing:0,end:[1.9,.3,0],dir:[1,0],one:true}]){
+  const a={p,kind:'dive',back:0,roll:false,one:false,out:false,time:2,...more,target:new V(20,1,-30)};a.end=new V(...more.end);a.far=hypot(a.end.x,a.end.z);a.back=diveFit(a);a.launch=max(1.05,a.after)+throwAt
+  p.position.set(a.end.x-a.dir[0]*a.back,0,a.end.z-a.dir[1]*a.back);p.act=null;p.slid=null;p.snap=true;let last=null,most=0,when=0
+  for(let k=-15;k<200;k++){poseAct(p,a,k/60,1/60,0);const h=p.fig.b.hips.position.clone().applyQuaternion(p.fig.root.quaternion).add(p.fig.root.position);if(last&&k>5){const v=h.distanceTo(last)*60;if(v>most){most=v;when=k/60}}last=h}
+  out.moves['up and throw '+(a.save?'rope':a.side?'side':'slide')]={hips:+most.toFixed(2),when:+when.toFixed(2)};if(most>6)out.failures.push('jump after the dive')
+ }
+ // A few thousand balls.
+ const random=Math.random;let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
+ const c={balls:0,fours:0,saved:0,side:0,slide:0,roll:0,throws:0,direct:0,runouts:0,byDirect:0,stumped:0,caught:0,errors:0}
+ level=0;streak=0;newMind();lastKits=[];drawMatch();history=[]
+ for(let k=0;k<3000;k++){
+  balls=18;active=k%3;shot=null;fieldPick=k%4;around=false;arrange();stance=readBatter();commit()
+  selection={x:between(-.24,.32),L:between(1,8),speed:current().stock,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*65}
+  const s=shot=decide();c.balls++;if(s.run===4&&!s.wicket)c.fours++;if(s.saved)c.saved++;if(s.wicket==='Stumped')c.stumped++;if(s.wicket==='Caught')c.caught++
+  const a=s.act;if(a?.kind==='dive'&&!a.lost)c[a.side?'side':a.roll?'roll':'slide']++
+  if(s.saved&&(!a||!a.save||s.run!==2||hypot(a.end.x,a.end.z)>rope))c.errors++
+  planReturn(s);const r=s.relay
+  if(r?.close||r?.direct){c.throws++;if(r.direct)c.direct++;const g=runTravel((s.time+r.launch+r.flight+(r.direct?0:.18)-r.setOff)/r.strideTime,s.attempts),z=r.runner===hitter?8.98-18.28*g:-9.3+18.46*g;if(r.end*z<8.84){c.runouts++;if(r.direct)c.byDirect++}}
+ }
+ out.balls=c;if(c.errors||!c.saved||!c.side||!c.direct||c.saved>c.fours*.35)out.failures.push('how often')
+ Math.random=random;p.slot=was;[shot,phase,active,around,balls,stance,elapsed,selection]=keep;return out
+}

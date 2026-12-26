@@ -72,6 +72,21 @@ Read frame by frame from ordinary broadcast film, all four from behind the bowle
 - What the side view shows is worked out from the view from behind.
 - Every other match the spinner is a left-armer.
 
+## Fielding and keeping: read from film (`catching/side.js`, `catching/dive.js`, `catching/hands.js`)
+
+| What | Seen on film | Before | Now |
+|---|---|---|---|
+| Dive of slip, keeper, close men | chest stays to the ball, he lands on his side, low arm along the grass, other arm up | face down, as if he dived into water | dive to the side, both ways, one or two hands |
+| Save at the rope | one hand takes the weight, the other scoops the ball back, feet high | the ball always beat him | about 1 in 11 of those fours is kept in: two runs |
+| Stumping | the gloves do not give with the ball, straight through the bails | bails 0.24 s after the take | 0.15 s |
+| Run out | throw straight at the stumps, bails fly | always taken by the man at the stumps first | direct hits when it is close |
+| Throw after a dive | from where he lies | he jumped back about 1.6 m | from where the dive took him |
+| Bails when he is home | they still come off | stayed on | they come off, "Safe!" |
+
+- The two-handed slide, the rolling catch and the overarm throw stay as they were. The throw is a recording of a real person.
+- The dives are filmed in slow motion, so the time in the air comes from gravity, not from the film.
+- `tests/fielding.js` checks the joints and counts 3000 balls, `tests/fieldfilm.py` makes the films in `docs/`.
+
 ## Batter fix 1 of 3 — legs by rule (`batting/legs.js`)
 
 Flat video has no depth, so a leg that points at the camera looks bent. From the video we keep only where the feet go and when. The knees come from a table per shot, and the hips sit where two legs with those knees meet. If the arms cannot reach the ball he steps closer or bends his back. He never drops his hips for it.
@@ -245,7 +260,7 @@ Reading depth from flat video gave wrong hand paths. The feet and legs still com
 | A beaten fast ball that went past him | none | 235 of 376 | 1 of 339 |
 | Wide of him | shuffle first, dive if he must | dive for half of them | shuffle; about 1 in 5 is a dive (fast) |
 | Between balls | stands, knocks his gloves, goes down as the bowler starts | always down | done |
-| Stumping | take and break in one move, appeal at once | never | bails 0.24 s after the take, then the arm goes up |
+| Stumping | take and break in one move, appeal at once | never | bails 0.15 s after the take, then the arm goes up |
 
 He moves over for the angle of the bowler (over or around the wicket), and the slips stand in line with him.
 Against spin a batter who wants to attack comes down the pitch: two steps, and he meets the ball 1.3 m earlier. A flighted ball tempts him most. If he misses, he is stumped.
