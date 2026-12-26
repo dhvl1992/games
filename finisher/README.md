@@ -71,7 +71,7 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 
 ## Conditions and fields
 
-- **Pitch:** Green, Flat, Dry, Dusty, Dead, Hard. **Weather:** Sunny, Cloudy, Windy, Humid (no cricket in rain, and covers keep the ground dry). **Time:** Day, Evening, Night (white ball, floodlights, dew on clear or humid nights: it only makes the ball damp).
+- **Pitch:** Green (thick live grass), Flat (pale and clean), Dry (long cracks, scuffs), Dusty (loose red soil), Dead (faded, worn), Hard (rolled, hairline cracks). Cracks and scuffs lie differently in every match; they are only a picture, the numbers in `conditions.js` decide how the ball plays. **Weather:** Sunny, Cloudy, Windy, Humid (no cricket in rain, and covers keep the ground dry). **Time:** Day, Evening, Night (white ball, floodlights, dew on clear or humid nights: it only makes the ball damp).
 - **Grounds:** the Village and five stadiums of our own invention: White Sails (white shells, city), Snow Peak (red pavilion, mountains), Flat Mountain (brick pavilion, wall of rock), Old Fort (grass banks, fort, sea), Blue Bay (white ring roof, bridge, boats). Never the same one twice in a row. A match opens with a short view from above.
 
 ![The five grounds](docs/grounds.webp)
