@@ -1,9 +1,9 @@
-// The four fast actions, both arms: does every joint move like a body, and is each action still itself?
+// The fast and medium actions, both arms: does every joint move like a body, and is each action still itself?
 ()=>{
  const out={rows:{},failures:[]},keep=[active,around,bowlers.slice(),shot]
- active=2;around=false;shot=null
- for(const st of fastStyles)for(const arm of [1,-1]){
-  bowlers[2]={...people[0],arm,style:st.name};bowler.fresh=bowler.snap=true
+ around=false;shot=null
+ for(const type of [2,1])for(const st of bowlingStyles[type])for(const arm of [1,-1]){
+  active=type;bowlers[type]={...people[0],arm,style:st.name};bowler.fresh=bowler.snap=true
   const F=[],b=bowler.fig.b,D=240
   for(let k=-170;k<=200;k++){const rel=k/D;poseBowler(st.release+rel,1/D);const w=n=>b[n].position.clone().add(new V(0,0,bowler.position.z))
    const R=arm>0?'R':'L',L=arm>0?'L':'R';F.push({rel,hand:w('ha'+R),elbow:w('fa'+R),up:w('ua'+R),front:w('ha'+L),frontElbow:w('fa'+L),head:w('head'),hips:w('hips'),back:w('ft'+R),lead:w('ft'+L),ball:bowler.hand.clone()})}

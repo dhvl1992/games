@@ -1,6 +1,6 @@
-"""Before/after film of the fast bowlers' actions, from the side and from the batter's end, slowed down ten times.
+"""Before/after film of the bowlers' actions, from the side and from the batter's end, slowed down ten times.
 
-python tests/bowlfilm.py                        all four against main -> docs/bowl-whip.webp ...
+python tests/bowlfilm.py                        all of them against main -> docs/bowl-whip.webp ...
 python tests/bowlfilm.py whip --before e1b336f  against any commit
 """
 import argparse, functools, http.server, io, subprocess, tarfile, tempfile, threading
@@ -9,15 +9,16 @@ from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-# name: [arm, title, the action such a bowler had before these four]
+# name: [arm, title, the action such a bowler had before]
 STYLES = {'hammer': [1, 'Short run, straight arms', 'sling'], 'whip': [-1, 'Left-arm whip', 'sling'],
-          'load': [-1, 'Left-arm big jump', 'leap'], 'swing': [1, 'Long run, high arm', 'leap']}
+          'load': [-1, 'Left-arm big jump', 'leap'], 'swing': [1, 'Long run, high arm', 'leap'],
+          'upright': [1, 'Medium, high hands', 'windmill'], 'side-on': [1, 'Medium, side-on', 'classic']}
 W, H = 350, 380
 NAVY, SLATE, GREEN = (16, 33, 58), (62, 82, 108), (0, 107, 88)
 # view 0: from the side his chest faces.  view 1: from the batter's end.
-PAINT = """([style,arm,rel,view])=>{active=2;around=false;shot=null
- const old=typeof bowlingStyles[2].find(s=>s.name===style)?.real==='undefined',at=old?bowlingStyles[2].findIndex(s=>s.name===style):0
- const who={...people[old?at:0],arm,style};bowlers[2]=who
+PAINT = """([style,arm,rel,view])=>{active=bowlingStyles.findIndex(l=>l.some(s=>s.name===style));around=false;shot=null
+ const at=max(0,bowlingStyles[active].findIndex(s=>s.name===style))
+ const who={...people[at],arm,style};bowlers[active]=who
  const p=bowler,s=styleOf();if(window.was!==style||rel<window.last){p.fresh=p.snap=true;window.was=style;window.last=-1.1}
  for(let q=window.last;q<rel-1e-6;q=min(rel,q+1/60))poseBowler(s.release+q,1/60);poseBowler(s.release+rel,1/60);window.last=rel
  for(const q of players)q.fig.root.visible=q===p
