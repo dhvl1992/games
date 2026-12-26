@@ -392,3 +392,15 @@ The poses come from a slow-motion video of one real sweep, seen from the bowler�
 The front foot goes more than a metre past the back one, in line with the ball. The back knee and shin are on the ground, the hips are low and the chest leans far forward, so the head is over the front knee. He meets the ball a long way in front with long arms and a nearly level bat. The bat goes round to leg, never above the shoulders, and ends pointing back past his front side.
 
 `tests/batting.js` plays 48 varied balls and checks the stride, the knee, the lean, the reach, the level bat and the low finish.
+
+## Step 2 review — paddle sweep
+
+![Side views before, at and after contact](docs/paddle-sweep-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/paddle-sweep.webp)
+
+The poses come from a slow-motion video of one real paddle sweep, seen from the bowler’s end. Depth is worked out from the length of the arms and legs. `assets/moves/batting/paddle.js` holds it.
+
+The front foot lands inside the line of the ball and the back knee goes to the ground. He stays upright, with his head over the front foot. The bat falls over in front of him from high, instead of coming round from the side. It meets the ball to leg of the front pad with long arms pointing down, and stops there, low, pointing down and out to leg.
+
+`tests/batting.js` plays 48 varied balls and checks the knee, the upright body, the ball outside the pad, the long arms and the low stop. The old common arm rule for the kneeling shots is gone, because each of the three now has its own test.
