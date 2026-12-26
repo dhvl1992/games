@@ -16,7 +16,7 @@ What this means for one bounce (`js/bounce.js`):
 1. The ball gets back a part of its falling speed. The harder it falls, the smaller the part.
 2. Friction slows it and turns it over. A steep ball loses much, a flat one skids on.
 3. Once it has turned over it grips, and rolls. A solid ball that starts to roll keeps 5/7 of its speed.
-4. Grass and soil swallow a little more. Rain and dew make the grass softer and more slippery.
+4. Grass and soil swallow a little more. Night dew makes the grass softer and more slippery.
 
 Our own choices, not measured: how much less a harder fall gives back, how wet grass plays, how much the boards give back.
 
