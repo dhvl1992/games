@@ -47,6 +47,7 @@
  acting('fielder-barrier',man,{kind:'barrier',hold:true,end:E(0,.05,.24),far:.24,back:.24},-30,14,[-20,0,10])
  keeper.position.set(0,0,0);acting('keeper-keep-take',keeper,{kind:'take',end:E(.12,.85,.45)},-30,48,[-22,0,30])
  film('fielder-throw',man,8,90,36,'R',(q,dt)=>{man.position.set(0,0,0);man.face=0;place(man,throwP(q))},{marks:[-26,0,22],lock:true})
+ film('fielder-throw-quick',man,8,90,36,'R',(q,dt)=>{man.position.set(0,0,0);man.face=0;place(man,throwP(q,true))},{marks:[-26,0,22],lock:true})
  const still=(name,p,P)=>film(name,p,0,60,30,null,()=>{p.position.set(0,0,0);p.face=0;const q=P();q.fly=q.fly;place(p,q)},{still:true})
  still('fielder-ready',man,()=>crouchP('field'));still('fielder-slip',man,()=>crouchP('slip'));still('keeper-keep-crouch',keeper,()=>squatP(0))
  film('fielder-run',man,0,40,20,null,q=>{man.position.set(0,0,q*5.5);man.face=0;const P=runP(q*60/40,5.5);P.fly=true;place(man,P)},{still:true,cycle:true})

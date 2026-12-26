@@ -86,7 +86,8 @@ function planReturn(s){
  }
  if(a.kind!=='pick'&&a.kind!=='barrier'&&a.kind!=='dive')return
  const used=new Set([a.p])
- const launch=a.kind==='dive'?max(1.05,a.after||1.1)+throwAt:throwAt
+ a.quick=a.kind!=='dive'&&min(hypot(a.end.x,a.end.z-10.06),hypot(a.end.x,a.end.z+10.06))<36// close in: no wind-up
+ const launch=a.kind==='dive'?max(1.05,a.after||1.1)+throwAt:letGoAt(a)
  const strideTime=2.80+(slippery()?.08:0)
  s.attempts=s.run
  // Now and then they hesitate over the call. Then a good throw has a real chance.

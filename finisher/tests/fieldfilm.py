@@ -22,6 +22,13 @@ DIVE = """([spec,rel,th,dist])=>{phase='live';elapsed=2;shot=null;const p=spec.k
  const b=a.end.clone();if(rel<0){b.x-=spec.ball[0]*rel;b.y-=spec.ball[1]*rel;b.z-=spec.ball[2]*rel}else b.copy(p.palm)
  const c=new V(a.end.x-a.dir[0]*.55,.72,a.end.z-a.dir[1]*.55);setCamera(c.x+dist*sin(th),c.y+.5,c.z+dist*cos(th),0,.5,1.35);camera.lookAt(c);camera.updateMatrixWorld()
  aimSpot.visible=landMark.visible=false;showBall(b,null,1);breakStumps(0);shine(c.x,c.z,6);gl.render(scene,camera)}"""
+# A throw. Time 0 is the moment the ball leaves the hand.
+THROW = """([quick,rel,th,dist])=>{phase='live';elapsed=2;shot=null;const p=field[4],at=quick&&typeof letGoAt!=='undefined'?letGoAt({quick}):throwAt,r=rel+at
+ if(window.tk!==quick||r<window.tr){window.tk=quick;window.tr=-.3;p.act=null;p.moving=false;p.hidden=false;p.feet=null;p.fresh=p.snap=true;p.slid=null;p.position.set(0,0,0);p.face=0;window.ta={p,kind:'pick',quick,back:.34,dir:[0,1],far:2,time:2,end:new V(0,.05,.3),target:new V(0,1,30)};window.tb=null}
+ const a=window.ta;for(let q=window.tr+1/120;q<r+1e-6;q+=1/120){poseAct(p,a,q,1/120,0);if(!window.tb&&q>=at-1e-6)window.tb=p.palm.clone();window.tr=q}
+ for(const q of players)q.fig.root.visible=q===p;p.fig.wear(kits.bowl,{name:'',num:''})
+ const b=r<0?new V(0,.05,.3-r*6):rel<=0||!window.tb?p.palm.clone():window.tb.clone().add(new V(0,2*rel,31*rel)),c=new V(0,.95,.75);setCamera(c.x+dist*sin(th),c.y+.4,c.z+dist*cos(th),0,.5,1.3);camera.lookAt(c);camera.updateMatrixWorld()
+ aimSpot.visible=landMark.visible=false;showBall(b,null,1);breakStumps(0);shine(0,.7,6);gl.render(scene,camera)}"""
 # The real thing, found among many balls: a stumping, a run out.
 FIND = """want=>{let n=5,k=0;const real=Math.random;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);let s
  for(;k<40000;k++){balls=18;active=want==='stumping'?0:k%3;fieldPick=1;shot=null;around=false;arrange();stance=readBatter();commit()
@@ -35,13 +42,18 @@ LIST = {
     'side': ['Dive to the side, one hand', dict(side=True, one=True, end=[1.95, .5, 0], z0=0, dir=[1, 0], ball=[1.5, -1.5, -24]), [(0, 4.2), (.95, 4.4)]],
     'keeper': ['Keeper, dive to his right', dict(keeper=True, side=True, one=True, end=[-1.9, .75, 0], z0=0, dir=[-1, 0], ball=[-1.2, -1, -26]), [(0, 4.2), (-.95, 4.4)]],
     'rope': ['Save at the rope', dict(save=True, run=True, one=True, end=[0, .05, 67.4], z0=64.2, dir=[0, 1], ball=[-1, 0, 5]), [(1.57, 4.6), (.75, 4.6)]],
+    'throw': ['Long throw', False, [(-1.57, 4.7), (.5, 4.7)]], 'quick': ['Quick throw, close in', True, [(-1.57, 4.7), (.5, 4.7)]],
     'stumping': ['Stumping', None, None], 'runout': ['Run out', None, None]}
 
 
 def film(key, before, after, folder):
     title, spec, views = LIST[key]
     shots = []
-    if spec:
+    if key in ('throw', 'quick'):
+        times = [-.62, -.52, -.44, -.36, -.30, -.25, -.20, -.16, -.12, -.09, -.06, -.03, 0, .03, .06, .10, .14, .19, .25, .32, .40, .50, .62, .76, .9]
+        for game in (before, after):
+            shots.append([[game.shoot(THROW, [spec, t, th, d]) for t in times] for th, d in views])
+    elif spec:
         times = [-.36, -.30, -.25, -.20, -.16, -.12, -.08, -.04, 0, .04, .08, .12, .16, .20, .25, .30, .36, .43, .5, .6, .7, .82, .95, 1.1, 1.3, 1.5]
         for game in (before, after):
             shots.append([[game.shoot(DIVE, [spec, t, th, d]) for t in times] for th, d in views])
