@@ -46,6 +46,7 @@ function poseBowler(t,dt){
  if(st.other){const q=track(st.other,rel);o.LH=q.slice(0,3);o.LE=q.slice(3)}
  o.RW=track(wristKeys2,rel);o.LW=[.15,0];
  if(st.hold){const c=ease(clamp(t/.3));R.RH=mixA(R.RH,[.09,-.24,.27],c);R.LH=mixA(R.LH,[-.12,-.25,.27],c)}// both hands round the ball
+ if(st.early&&w<1){const c=ease(clamp((rel-g0+.09+st.early)/.16));for(const h of ['LH','RH','LE','RE'])R[h]=mixA(R[h]||(h==='LE'?[.5,-.7,-.5]:[-.5,-.7,-.5]),o[h],c)}// his arms start before he leaves the ground
  let blend=w<1?mixP(R,o,w):o,face=0;
  if(gone){// four to six steps, slower and slower, then he stands and watches
   const on=ease(clamp((rel-runOff)/.16)),still=1-ease(clamp((gone.v-.35)/.9)),run=runP(.5+gone.z/strideLen(max(1.6,gone.v)),max(1.3,gone.v)),S=stand();

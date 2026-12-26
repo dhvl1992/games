@@ -47,6 +47,15 @@ Joints read from slow-motion film: head, both hands, elbows, hips, knees, feet. 
 - Every other match the fast bowler is a left-armer.
 - `tests/bowling.js` checks them for both arms, `tests/bowlfilm.py` makes the films in `docs/`.
 
+## Medium pace: two actions (`bowling/styles/medium.js`)
+
+Read from slow-motion film in the same way, on the same legs as the fast actions. They replace the three older medium actions, for right and left arms.
+
+| Action | What makes it his own | Run-up | Leap |
+|---|---|---|---|
+| High hands | the ball goes high beside the ear on the last step, both hands meet over the eyes, then the front arm climbs and the ball drops past the belly; chest half open, upright, bowling arm close to the head | 14 m | 0.15 m |
+| Side-on | fully side-on in the air; the front arm leads up, long and straight, while the ball waits at the hip and only comes up to the chin; long stride, body bent about 30 degrees to the side at the release | 13 m | 0.21 m |
+
 ## Batter fix 1 of 3 — legs by rule (`batting/legs.js`)
 
 Flat video has no depth, so a leg that points at the camera looks bent. From the video we keep only where the feet go and when. The knees come from a table per shot, and the hips sit where two legs with those knees meet. If the arms cannot reach the ball he steps closer or bends his back. He never drops his hips for it.
