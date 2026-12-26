@@ -282,7 +282,7 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
     const away=hand.clone().addScaledVector(d,depth).sub(crown)
     const gap=away.length(),space=drive ? .298 : bat?.sw.reference ? .365 : .32
     if(gap<space){
-     away.x=m*max(.16,m*away.x)
+     if(!drive?.round)away.x=m*max(.16,m*away.x)// round: he has turned his back, the hands may be behind the helmet
      hand.addScaledVector(away.normalize(),(space-gap)*constrained)
     }
    }

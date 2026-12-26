@@ -743,10 +743,40 @@
   if(name==='sweep'&&(m.still>.12||m.stride<.95||m.ahead<.28||m.reach<.28||m.level<-.55||m.arm>95||m.out<.3||m.peak>.08||m.behind<.2||m.wrap>-.2))fail('sweep',[side,m])
   if(name==='paddle'&&(m.still>.10||m.stride<.75||m.ahead<.10||m.ahead>.32||m.clear>.12||m.arm>90||m.rest>.75||m.dips>-.25||m.wrap>-.55))fail('paddle',[side,m])
  }
+ // Reverse ramp: an open stance, the front knee down (or a half squat for a high ball), the bat
+ // comes from low on the leg side, lifts the ball, and he turns his back to the bowler.
+ for(let k=0;k<48;k++){
+  const side=k%2?1:-1,s=load(4,side,{shot:'ramp',seed:k,mode:2,angle:112+k*17%40,ball:{L:5.4+(k*7%30)/12,x:-.02+(k*11%17)/50}}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
+  if(s.miss||s.shot!=='ramp'||s.impact.y>1.2)continue
+  const bend=(a,c,e)=>{const v=n=>b[n].position;return 180-v(a).clone().sub(v(c)).angleTo(v(e).clone().sub(v(c)))/rad}
+  const m={high:s.impact.y,elbowStep:0,helmet:Infinity,shin:Infinity,joint:0,fix:0,slip:0,low:9};let q=null,foot=null
+  for(let j=-140;j<=160;j++){
+   poseBatter(s.contact+j/240*(j<0?s.scale:1),0)
+   const E=['L','R'].map(n=>b['fa'+n].position.clone()),hand=f.bat.position.clone(),down=new V(0,-1,0).applyQuaternion(f.bat.quaternion),tip=hand.clone().addScaledVector(down,.85)
+   const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position)
+   if(q)E.forEach((e,n)=>{const d=e.distanceTo(q[n]);if(d>m.elbowStep){m.elbowStep=d;m.stepAt=j}});q=E
+   if(j>-55&&f.batFix.length()>m.fix){m.fix=f.batFix.length();m.fixAt=j}
+   if(j>-90){const d=new THREE.Line3(hand,tip).closestPointToPoint(crown,true,new V()).distanceTo(crown);if(d<m.helmet){m.helmet=d;m.helmetAt=j}}
+   for(const n of ['L','R']){
+    m.joint=max(m.joint,180-bend('ua'+n,'fa'+n,'ha'+n),180-bend('th'+n,'sh'+n,'ft'+n))
+    const shin=new THREE.Line3(b['sh'+n].position,b['ft'+n].position)
+    if(j>-55)for(let y=.27;y<=.85;y+=.04){const p=hand.clone().addScaledVector(down,y),d=shin.closestPointToPoint(p,true,new V()).distanceTo(p);if(d<m.shin){m.shin=d;m.shinAt=j}}
+   }
+   if(j===-20)foot=b['ft'+rear].position.clone()
+   if(j>=-20&&j<=40)m.slip=max(m.slip,foot.distanceTo(b['ft'+rear].position))
+   if(j>=-8)m.low=min(m.low,b['sh'+lead].position.y)
+   if(j===-40){m.open=chestTurn(b,side);m.leg=hand.z-tip.z;m.floor=tip.y}
+   if(!j){m.wide=b['ft'+rear].position.z-b['ft'+lead].position.z;m.knee=b['sh'+lead].position.y;m.up=b['sh'+rear].position.y-m.knee;m.under=hand.y-tip.y;m.lift=s.strike.n.y}
+   if(j===110){m.round=chestTurn(b,side);m.over=hand.y-b.head.position.y;m.wrap=hand.z-tip.z}
+  }
+  m.gap=abs(inspect(0).gap)
+  if(!Object.values(m).every(Number.isFinite)||m.gap>.005||m.elbowStep>.11||m.helmet<.13||m.shin<.07||m.joint>177||m.fix>.2||m.slip>.05||m.low<.03||m.wide<.85||m.knee>(m.high<.7?.18:.42)||m.up<.15||m.open<66||m.leg<.3||m.floor<-.02||m.lift<.3||m.round>-50||m.over<.1||m.wrap<.3)fail('ramp',[side,m])
+ }
  // After the ball the arms and the bat go up as one piece: for the first 40 ms the bat turns
- // little more than the arms do, neither arm folds, and the bat never speeds up past the hit.
+ // little more than the arms do, neither arm folds, and the bat never speeds up
+ // past the hit. (The ramp is a soft touch and then a free swing, so there it may, a little.)
  const unit={}
- for(const name of ['straight','cover','on','loft','inside','slog','sweep','paddle','flick','pickup','punch','cut','late','pull','hook'])for(let k=0;k<8;k++){
+ for(const name of ['straight','cover','on','loft','inside','slog','sweep','paddle','ramp','flick','pickup','punch','cut','late','pull','hook'])for(let k=0;k<8;k++){
   const side=k%2?1:-1,i=cases[name],s=load(i,side,{shot:name,seed:k,mode:['late','cut','punch','flick','sweep','paddle'].includes(name)?1:2,ball:{x:fixtures[i][4]+sin(k*3)*.05,L:fixtures[i][3]+cos(k*7)*.12}}),f=hitter.fig
   if(s.miss||s.shot!==name)continue
   const lead=side===1?'L':'R',rear=side===1?'R':'L',at=t=>{poseBatter(s.contact+t,0);const h=f.bat.position.clone(),d=new V(0,-1,0).applyQuaternion(f.bat.quaternion),F=f.shoulder[lead].clone(),B=f.shoulder[rear].clone()
@@ -755,7 +785,7 @@
   const hit=at(.004).tip.distanceTo(a.tip)*250
   for(let t=.024;t<.4;t+=.004){const w=at(t);m.again=max(m.again,w.tip.distanceTo(q.tip)*250/hit);q=w}
   unit[name]=mixUnit(unit[name],m)
-  if(m.apart>44||min(m.front,m.back)<-.13||m.again>1.4)fail('one piece',[name,side,k,m])
+  if(m.apart>44||min(m.front,m.back)<-.13||m.again>(name==='ramp'?1.6:1.4))fail('one piece',[name,side,k,m])
  }
  function mixUnit(o,m){return o?{apart:max(o.apart,m.apart),front:min(o.front,m.front),back:min(o.back,m.back),again:max(o.again,m.again)}:m}
  gaps.sort((a,b)=>a-b)
