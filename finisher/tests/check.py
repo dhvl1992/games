@@ -41,6 +41,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     print(json.dumps(result), flush=True)
     assert not result['failures'] and not result['misses'], result
     assert all(n == args.count for n in result['counts'].values())
+    bowling = page.evaluate(script('bowling.js'))
+    print('Bowling', json.dumps(bowling), flush=True)
+    assert not bowling['failures'], bowling['failures']
     # Run the cinematic path including player reset, for both batting sides.
     for side in [1, -1]:
         replay = page.evaluate("""side=>{

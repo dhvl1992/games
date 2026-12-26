@@ -30,6 +30,23 @@ Source: the doc "Cricket motion bible for Finisher". One character per step, the
 
 Just outside the doc: the back knee bends 47 degrees as he lands (doc 20-40), the slinger lets go at 1.94 m, two actions have 19 degrees between hips and shoulders.
 
+## Fast bowling: four actions (`bowling/styles/fast.js`)
+
+Joints read from slow-motion film: head, both hands, elbows, hips, knees, feet. Only the way they move is used. They replace the three older fast actions.
+
+| Action | Arm | What makes it his own | Run-up | Leap |
+|---|---|---|---|---|
+| Short run, straight arms | right | ball goes up behind on a straight arm, front arm points at the batter, front leg kicks, one full stiff circle | 11.5 m | 0.16 m |
+| Whip | left | ball by the ear, front elbow high; the ball waits at the hip, then the arm whips over | 14.5 m | 0.18 m |
+| Big jump | left | both hands together at the eyes in the air, front arm climbs, long front leg | 16 m | 0.29 m |
+| Long run, high arm | right | ball by the ear, front elbow across the chest, front arm to the sky, falls away | 18.5 m | 0.24 m |
+
+- The front foot now stands on the ground from 0.12 s before the ball goes (before, the leg was too short for the stride and the foot hung in the air until about 0.07 s).
+- The hop of the short run and of the whip is lower than the 0.3 m of the doc: that is what the film shows.
+- A video has an unknown slow motion, so the times are fitted to the doc: 0.13 s from back foot to front foot.
+- Every other match the fast bowler is a left-armer.
+- `tests/bowling.js` checks them for both arms, `tests/bowlfilm.py` makes the films in `docs/`.
+
 ## Batter fix 1 of 3 — legs by rule (`batting/legs.js`)
 
 Flat video has no depth, so a leg that points at the camera looks bent. From the video we keep only where the feet go and when. The knees come from a table per shot, and the hips sit where two legs with those knees meet. If the arms cannot reach the ball he steps closer or bends his back. He never drops his hips for it.
