@@ -37,7 +37,8 @@ function dressPitch(){
  screenMat.color.set(dayTime===2?'#20232e':'#ffffff');
  towers.visible=dayTime>0;
  leaves.visible=weather===2;
- groundU.uPitch.value.set(p.clay);groundU.uWorn.value.set(p.worn);groundU.uKind.value=surfaceType;groundU.uNight.value=t.dark;groundU.uGlow.value.copy(tint(t.mid));
+ groundU.uPitch.value.set(p.clay);groundU.uWorn.value.set(p.worn);groundU.uKind.value=surfaceType;groundU.uLot.value=((target||0)*7+(opening||0)*3)%37;// other cracks and scuffs in every match
+ groundU.uNight.value=t.dark;groundU.uGlow.value.copy(tint(t.mid));
  // A white ball under lights, red by day.
  dressBall(dayTime===2);
 }
