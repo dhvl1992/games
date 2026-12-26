@@ -368,3 +368,15 @@ In the video the elbows and the wrists keep the shape they had at the ball for a
 `oneUnit` in `assets/moves/batting/straight.js` changes this for twelve shots (not the two defences, where the bat stops, and not the four that are still to be rebuilt). The hands start at once. The bat keeps its own path, but waits on it: it turns no further than the arms have turned, plus what is left of its own speed, which dies in the wrists. `batter.js` keeps each hand as far from its shoulder as it was at the ball. The finish of every shot is the same as before.
 
 `tests/batting.js` (one piece) checks it for all twelve: how far the bat turns more than the arms, that no arm folds, and that the bat does not speed up again.
+
+## Step 2 review — slog sweep
+
+![Side views before, at and after contact](docs/slog-sweep-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/slog-sweep.webp)
+
+The poses come from a slow-motion video of one real slog sweep, seen from the bowler’s end. Depth is worked out from the length of the arms and legs. `assets/moves/batting/slog-sweep.js` holds it.
+
+The front foot goes a long way down the pitch and out to leg, clear of the ball. The back heel comes up and the back knee goes to the ground (`kneel` in `straight.js`). The head stays still, leaning out over the ball. The bat comes from high behind him, round and from low to high. The arms and the bat go out to leg, then the bat goes up and ends behind his head.
+
+`tests/batting.js` plays 48 varied balls and checks the knee, the still head, the clear front leg, the rise of the bat and the finish. The older rules for the placed sweeps (hands below the shoulders) no longer apply to this shot.

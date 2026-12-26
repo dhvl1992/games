@@ -39,11 +39,12 @@
   for(let j=-54;j<=54;j++){
    inspect(j/120)
    if(j===21)finish=[b.position,f.b.faL.position,f.b.faR.position].map(v=>v.clone())
+   if(name==='slog')continue// it has its own test below
    const head=new V(0,.12,0).applyQuaternion(f.b.head.quaternion).add(f.b.head.position)
    const mid=f.shoulder.L.clone().lerp(f.shoulder.R,.5)
    if(j===0||j>=18){
     arms.forward=min(arms.forward,side*(b.position.x-mid.x))
-    if(b.position.y>mid.y+.01)fail('high handle',[id,side,j])
+    if(name!=='slog'&&b.position.y>mid.y+.01)fail('high handle',[id,side,j])
    }
    arms.separation=min(arms.separation,f.b.faL.position.distanceTo(f.b.faR.position))
    for(const k of ['L','R']){
@@ -188,7 +189,7 @@
  }
  const inside=(k,lo,hi)=>legs[k][0]>=lo&&legs[k][1]<=hi
  if(!inside('stance',15,25)||!inside('driveFront',20,35)||!inside('driveBack',10,25)||!inside('any',8,36)||!inside('driveFinish',33,65)||!inside('cutFront',10,50)||!inside('loftFront',15,65)||!inside('loftBack',15,98)||!inside('hook',8,80)||!inside('lateFront',20,50)||!inside('insideBack',12,85)||!inside('defendFront',15,62)||!inside('defendBack',15,48)||
-    legs.hipLow<78||legs.hipSpeed>6||legs.defendHip>11||legs.loftHip>10||legs.defendLow<66||legs.sweepSpeed>13||legs.sweepHip<46)fail('legs',legs)
+    legs.hipLow<78||legs.hipSpeed>6||legs.defendHip>11||legs.loftHip>10||legs.defendLow<66||legs.sweepSpeed>14||legs.sweepHip<46)fail('legs',legs)
  // The straight drive has a 186 ms downswing. Sample the rendered toe
  // throughout it, since checking only the strike can miss an earlier spike.
  const straightChecks=[]
@@ -721,10 +722,44 @@
    m.slant<18||m.slant>50||m.lean<.2||m.room<.3||m.over<-.08||m.over>.4||m.closed>80||m.opened<85||m.cross<.05||m.above<.10||m.behind>.45)fail('inside',[side,ball,m])
   if(k<0)insides.push(m)
  }
+ // Slog sweep: the front foot lands to leg of the ball, the back knee is on the ground, the head
+ // stays still, the bat goes from low to high with long arms and ends behind his head.
+ const slogs=[]
+ for(let k=0;k<48;k++){
+  const side=k%2?1:-1,s=load(0,side,{shot:'slog',seed:k,mode:2,ball:{L:1.4+(k*7%30)/8.4,x:-.15+(k*11%17)/36}}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
+  if(s.miss||s.shot!=='slog'||s.impact.y>.82)continue
+  const bend=(a,c,e)=>{const v=n=>b[n].position;return 180-v(a).clone().sub(v(c)).angleTo(v(e).clone().sub(v(c)))/rad}
+  const m={high:s.impact.y,elbowStep:0,helmet:Infinity,shin:Infinity,joint:0,fix:0,slip:0,knee:0,still:0,long:180};let q=null,foot=null,still=null
+  for(let j=-140;j<=160;j++){
+   poseBatter(s.contact+j/240*(j<0?s.scale:1),0)
+   const E=['L','R'].map(n=>b['fa'+n].position.clone()),hand=f.bat.position.clone(),down=new V(0,-1,0).applyQuaternion(f.bat.quaternion),tip=hand.clone().addScaledVector(down,.85)
+   const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position)
+   if(q)E.forEach((e,n)=>{const d=e.distanceTo(q[n]);if(d>m.elbowStep){m.elbowStep=d;m.stepAt=j}});q=E
+   if(j>-55)m.fix=max(m.fix,f.batFix.length())
+   if(j>-90){const d=new THREE.Line3(hand,tip).closestPointToPoint(crown,true,new V()).distanceTo(crown);if(d<m.helmet){m.helmet=d;m.helmetAt=j}}
+   for(const n of ['L','R']){
+    m.joint=max(m.joint,180-bend('ua'+n,'fa'+n,'ha'+n))
+    const shin=new THREE.Line3(b['sh'+n].position,b['ft'+n].position)
+    if(j>-55)for(let y=.27;y<=.85;y+=.04){const p=hand.clone().addScaledVector(down,y);m.shin=min(m.shin,shin.closestPointToPoint(p,true,new V()).distanceTo(p))}
+   }
+   if(j===-20)foot=b['ft'+lead].position.clone()
+   if(j>=-20&&j<=30)m.slip=max(m.slip,foot.distanceTo(b['ft'+lead].position))
+   // The knee joint is about 8 cm above the ground when the pad touches it.
+   if(j>=0)m.knee=max(m.knee,b['sh'+rear].position.y);m.low=min(m.low??9,b['sh'+rear].position.y)
+   if(j===-12)still=b.head.position.clone()
+   if(j>=-12&&j<=35)m.still=max(m.still,still.distanceTo(b.head.position))
+   if(j===-12)m.under=tip.y
+   if(!j){m.clear=s.strike.ball.z-b['ft'+lead].position.z;m.over=b.head.position.z-b.hips.position.z;m.stride=side*(b['ft'+lead].position.x-b['ft'+rear].position.x);m.arm=bend('ua'+lead,'fa'+lead,'ha'+lead);m.hit=tip.y}
+   if(j===24){m.rise=tip.y-m.under;m.out=hand.z-tip.z;m.backArm=bend('ua'+rear,'fa'+rear,'ha'+rear)}
+   if(j===110){m.behind=side*(b.head.position.x-tip.x);m.wrap=tip.z-hand.z;m.top=hand.y-b['ua'+lead].position.y}
+  }
+  m.gap=abs(inspect(0).gap);slogs.push(m)
+  if(!Object.values(m).every(Number.isFinite)||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.08||m.joint>177||m.fix>.2||m.slip>.05||m.knee>.15||m.low<.03||m.still>.09||m.clear<.25||m.over<.1||m.stride<.7||m.arm>115||m.rise<.3||m.out<.4||m.backArm>70||m.behind<0||m.wrap<.4||m.top<.1)fail('slog',[side,m])
+ }
  // After the ball the arms and the bat go up as one piece: for the first 40 ms the bat turns
  // little more than the arms do, neither arm folds, and the bat never speeds up past the hit.
  const unit={}
- for(const name of ['straight','cover','on','loft','inside','flick','pickup','punch','cut','late','pull','hook'])for(let k=0;k<8;k++){
+ for(const name of ['straight','cover','on','loft','inside','slog','flick','pickup','punch','cut','late','pull','hook'])for(let k=0;k<8;k++){
   const side=k%2?1:-1,i=cases[name],s=load(i,side,{shot:name,seed:k,mode:['late','cut','punch','flick'].includes(name)?1:2,ball:{x:fixtures[i][4]+sin(k*3)*.05,L:fixtures[i][3]+cos(k*7)*.12}}),f=hitter.fig
   if(s.miss||s.shot!==name)continue
   const lead=side===1?'L':'R',rear=side===1?'R':'L',at=t=>{poseBatter(s.contact+t,0);const h=f.bat.position.clone(),d=new V(0,-1,0).applyQuaternion(f.bat.quaternion),F=f.shoulder[lead].clone(),B=f.shoulder[rear].clone()

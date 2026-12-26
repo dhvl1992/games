@@ -252,7 +252,7 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
  const lead=rel>-9&&bat?rel:-9,wantT=new V(...byChest(track(elbowFront,lead))).normalize(),wantL=new V(...byChest(track(elbowBack,lead))).normalize();
  // The lead arm opens to leg, the trailing elbow stays below the grip.
  // Blend out of the waiting pose before starting the downswing.
- const sweep=bat&&shotBook[bat.sw.key].knee?smooth(-.48,-.22,rel):0
+ const sweep=bat&&!drives[bat.sw.reference]&&shotBook[bat.sw.key].knee?smooth(-.48,-.22,rel):0
  const drive=drives[bat?.sw.reference]
  if(drive){
   const {mix}=drivePhase(drive,rel),aim=driveAxes(bat.sw.strike.turn)
