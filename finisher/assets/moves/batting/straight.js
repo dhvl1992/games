@@ -25,7 +25,7 @@ const straightDrive={
 // out as if he drives straight, about the back foot, and then turned by
 // strike.turn: plus to the off side, minus to leg, nought for the straight drive.
 const drivePivot=[-.19,.11]
-const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot},get pickup(){return pickupShot},get loft(){return loftedDrive},get punch(){return punchShot},get hook(){return hookShot},get late(){return lateCut},get inside(){return insideOut},get slog(){return slogSweep}}
+const drives={get straight(){return straightDrive},get cover(){return coverDrive},get on(){return onDrive},get defend(){return forwardDefence},get block(){return backDefence},get cut(){return squareCut},get pull(){return pullShot},get flick(){return flickShot},get pickup(){return pickupShot},get loft(){return loftedDrive},get punch(){return punchShot},get hook(){return hookShot},get late(){return lateCut},get inside(){return insideOut},get slog(){return slogSweep},get sweep(){return placedSweep}}
 function driveAxes(a){
  const c=cos(a),s=sin(a),[ox,oz]=drivePivot
  const into=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],out=v=>[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c]
@@ -56,7 +56,7 @@ function driveBody(D,P,t,strike,step){
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift
  hip[1]-=.021*shift
- hip[1]+=(D.kneel?clamp((grip[1]-D.level)*.5,-.03,.05):clamp((grip[1]-.937)*.52,-.09,.055))*shift
+ hip[1]+=(D.kneel?clamp((grip[1]-D.level)*.5,-.01,.05):clamp((grip[1]-.937)*.52,-.09,.055))*shift
  hip[2]+=.33+(across-.33)*shift
  // Like the main leg solver, apply a reach adjustment to the whole base.
  const dx=clamp(move[0],-.06,.06)*shift,dz=clamp(move[2],-.06,.06)*shift

@@ -380,3 +380,15 @@ The poses come from a slow-motion video of one real slog sweep, seen from the bo
 The front foot goes a long way down the pitch and out to leg, clear of the ball. The back heel comes up and the back knee goes to the ground (`kneel` in `straight.js`). The head stays still, leaning out over the ball. The bat comes from high behind him, round and from low to high. The arms and the bat go out to leg, then the bat goes up and ends behind his head.
 
 `tests/batting.js` plays 48 varied balls and checks the knee, the still head, the clear front leg, the rise of the bat and the finish. The older rules for the placed sweeps (hands below the shoulders) no longer apply to this shot.
+
+## Step 2 review — sweep
+
+![Side views before, at and after contact](docs/sweep-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/sweep.webp)
+
+The poses come from a slow-motion video of one real sweep, seen from the bowler’s end and from the off side. `assets/moves/batting/sweep.js` holds it.
+
+The front foot goes more than a metre past the back one, in line with the ball. The back knee and shin are on the ground, the hips are low and the chest leans far forward, so the head is over the front knee. He meets the ball a long way in front with long arms and a nearly level bat. The bat goes round to leg, never above the shoulders, and ends pointing back past his front side.
+
+`tests/batting.js` plays 48 varied balls and checks the stride, the knee, the lean, the reach, the level bat and the low finish.

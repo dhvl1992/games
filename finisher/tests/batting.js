@@ -39,7 +39,7 @@
   for(let j=-54;j<=54;j++){
    inspect(j/120)
    if(j===21)finish=[b.position,f.b.faL.position,f.b.faR.position].map(v=>v.clone())
-   if(name==='slog')continue// it has its own test below
+   if(name!=='paddle')continue// they have their own test below
    const head=new V(0,.12,0).applyQuaternion(f.b.head.quaternion).add(f.b.head.position)
    const mid=f.shoulder.L.clone().lerp(f.shoulder.R,.5)
    if(j===0||j>=18){
@@ -724,10 +724,11 @@
  }
  // Slog sweep: the front foot lands to leg of the ball, the back knee is on the ground, the head
  // stays still, the bat goes from low to high with long arms and ends behind his head.
+ // The placed sweep: a longer stride, the chest far forward, the bat level and never above the shoulders.
  const slogs=[]
- for(let k=0;k<48;k++){
-  const side=k%2?1:-1,s=load(0,side,{shot:'slog',seed:k,mode:2,ball:{L:1.4+(k*7%30)/8.4,x:-.15+(k*11%17)/36}}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
-  if(s.miss||s.shot!=='slog'||s.impact.y>.82)continue
+ for(const name of ['slog','sweep'])for(let k=0;k<48;k++){
+  const side=k%2?1:-1,s=load(name==='slog'?0:1,side,{shot:name,seed:k,mode:name==='slog'?2:1,ball:{L:1.4+(k*7%30)/8.4,x:-.15+(k*11%17)/36}}),f=hitter.fig,b=f.b,lead=side===1?'L':'R',rear=side===1?'R':'L'
+  if(s.miss||s.shot!==name||s.impact.y>.82)continue
   const bend=(a,c,e)=>{const v=n=>b[n].position;return 180-v(a).clone().sub(v(c)).angleTo(v(e).clone().sub(v(c)))/rad}
   const m={high:s.impact.y,elbowStep:0,helmet:Infinity,shin:Infinity,joint:0,fix:0,slip:0,knee:0,still:0,long:180};let q=null,foot=null,still=null
   for(let j=-140;j<=160;j++){
@@ -749,18 +750,21 @@
    if(j===-12)still=b.head.position.clone()
    if(j>=-12&&j<=35)m.still=max(m.still,still.distanceTo(b.head.position))
    if(j===-12)m.under=tip.y
-   if(!j){m.clear=s.strike.ball.z-b['ft'+lead].position.z;m.over=b.head.position.z-b.hips.position.z;m.stride=side*(b['ft'+lead].position.x-b['ft'+rear].position.x);m.arm=bend('ua'+lead,'fa'+lead,'ha'+lead);m.hit=tip.y}
+   if(name==='sweep'&&j>=-20)m.peak=max(m.peak??-9,max(tip.y,hand.y)-max(b.uaL.position.y,b.uaR.position.y))
+   if(!j){m.level=down.y;m.ahead=side*(b.head.position.x-b.hips.position.x);m.reach=side*(hand.x-b['ua'+lead].position.x);m.clear=s.strike.ball.z-b['ft'+lead].position.z;m.over=b.head.position.z-b.hips.position.z;m.stride=side*(b['ft'+lead].position.x-b['ft'+rear].position.x);m.arm=bend('ua'+lead,'fa'+lead,'ha'+lead);m.hit=tip.y}
    if(j===24){m.rise=tip.y-m.under;m.out=hand.z-tip.z;m.backArm=bend('ua'+rear,'fa'+rear,'ha'+rear)}
    if(j===110){m.behind=side*(b.head.position.x-tip.x);m.wrap=tip.z-hand.z;m.top=hand.y-b['ua'+lead].position.y}
   }
   m.gap=abs(inspect(0).gap);slogs.push(m)
-  if(!Object.values(m).every(Number.isFinite)||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.08||m.joint>177||m.fix>.2||m.slip>.05||m.knee>.15||m.low<.03||m.still>.09||m.clear<.25||m.over<.1||m.stride<.7||m.arm>115||m.rise<.3||m.out<.4||m.backArm>70||m.behind<0||m.wrap<.4||m.top<.1)fail('slog',[side,m])
+  if(!Object.values(m).every(Number.isFinite)||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.08||m.joint>177||m.fix>.2||m.slip>.05||m.knee>.15||m.low<.03)fail(name,[side,m])
+  if(name==='slog'&&(m.still>.09||m.clear<.25||m.over<.1||m.stride<.7||m.arm>115||m.rise<.3||m.out<.4||m.backArm>70||m.behind<0||m.wrap<.4||m.top<.1))fail('slog',[side,m])
+  if(name==='sweep'&&(m.still>.12||m.stride<.95||m.ahead<.28||m.reach<.28||m.level<-.55||m.arm>95||m.out<.3||m.peak>.08||m.behind<.2||m.wrap>-.2))fail('sweep',[side,m])
  }
  // After the ball the arms and the bat go up as one piece: for the first 40 ms the bat turns
  // little more than the arms do, neither arm folds, and the bat never speeds up past the hit.
  const unit={}
- for(const name of ['straight','cover','on','loft','inside','slog','flick','pickup','punch','cut','late','pull','hook'])for(let k=0;k<8;k++){
-  const side=k%2?1:-1,i=cases[name],s=load(i,side,{shot:name,seed:k,mode:['late','cut','punch','flick'].includes(name)?1:2,ball:{x:fixtures[i][4]+sin(k*3)*.05,L:fixtures[i][3]+cos(k*7)*.12}}),f=hitter.fig
+ for(const name of ['straight','cover','on','loft','inside','slog','sweep','flick','pickup','punch','cut','late','pull','hook'])for(let k=0;k<8;k++){
+  const side=k%2?1:-1,i=cases[name],s=load(i,side,{shot:name,seed:k,mode:['late','cut','punch','flick','sweep'].includes(name)?1:2,ball:{x:fixtures[i][4]+sin(k*3)*.05,L:fixtures[i][3]+cos(k*7)*.12}}),f=hitter.fig
   if(s.miss||s.shot!==name)continue
   const lead=side===1?'L':'R',rear=side===1?'R':'L',at=t=>{poseBatter(s.contact+t,0);const h=f.bat.position.clone(),d=new V(0,-1,0).applyQuaternion(f.bat.quaternion),F=f.shoulder[lead].clone(),B=f.shoulder[rear].clone()
    return {tip:h.clone().addScaledVector(d,.85),d,arm:h.clone().sub(F.clone().add(B).multiplyScalar(.5)),front:h.distanceTo(F),back:h.clone().addScaledVector(d,.125).distanceTo(B)}}
