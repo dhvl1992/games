@@ -355,11 +355,11 @@ The bat goes no further than the ball needs and comes up again in front of him.
 
 The first version followed a drawn chart and was wrong. This one follows a video of one real shot, frame by frame from the bowler’s end. Only the legs from the side still come from the chart. `assets/moves/batting/inside-out.js` holds it.
 
-He makes room to leg of the ball (`apart`) and leans out over it. The bat comes down inside, close to him, and slants out to the off side at the ball. The front elbow is high, level with the shoulder, and points at the bowler. The forearm hangs straight down from it to the hands.
+He makes room to leg of the ball (`apart`) and leans out over it. The bat comes down inside, close to him, and slants out to the off side at the ball. The front arm is long and its elbow points at the bowler, so from the bowler’s end the shoulder, the elbow, the gloves and the bat are one straight line. It stays one line for about 100 ms while the arms rise, until the bat points at the bowler.
 
 Then the chest turns to the bowler and the hands go across him, up past the leg side of his head. The wrists do not roll: the same face of the bat stays to the bowler, and the bat stops over the helmet. It does not go past it.
 
-`tests/batting.js` plays six set balls and sixty varied ones, and checks the front elbow, the slant and the face of the bat, how far the hands cross him and where the bat stops.
+`tests/batting.js` plays six set balls and sixty varied ones, and checks that line, the front elbow, the slant and the face of the bat, how far the hands cross him and where the bat stops.
 
 ## Step 2 review — after the ball the arms and the bat go up as one piece
 

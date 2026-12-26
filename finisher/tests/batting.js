@@ -708,10 +708,16 @@
    }
    if(j===110){m.above=hand.y-b.head.position.y;m.flat=down.y;m.behind=side*(b.head.position.x-tip.x);m.opened=chestTurn(b,side);m.cross=b.head.position.z-hand.z;m.over2=tip.y-crown.y}
    // On the way up the blade points at the bowler for a moment. After that he sees the face.
-   if(j>=34&&j<=150)m.face=min(m.face,side*new V(0,0,1).applyQuaternion(f.bat.quaternion).x)
+   // Seen by the bowler, the front shoulder, elbow, gloves and bat are one line until it points at him.
+   if(j>=0&&j<=20&&j%5===0){
+    const F=b['ua'+lead].position,E=b['fa'+lead].position,H=f.bat.position,ay=H.y-F.y,az=H.z-F.z,size=hypot(ay,az),way=new V(0,-1,0).applyQuaternion(f.bat.quaternion)
+    m.kink=max(m.kink??0,Math.abs((E.y-F.y)*az-(E.z-F.z)*ay)/size)
+    m.corner=max(m.corner??0,Math.acos(clamp((ay*way.y+az*way.z)/size/hypot(way.y,way.z),-1,1))/rad)
+   }
+   if(j>=40&&j<=150)m.face=min(m.face,side*new V(0,0,1).applyQuaternion(f.bat.quaternion).x)
   }
   m.gap=abs(inspect(0).gap)
-  if(!Object.values(m).every(Number.isFinite)||s.shot!=='inside'||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.08||m.joint>177||m.fix>.2||m.slip>.05||m.arm>128||m.back>112||m.drop<-.20||m.point<.14||m.level<-.2||m.hangs<.17||m.face<.45||m.over2<.1||
+  if(!Object.values(m).every(Number.isFinite)||s.shot!=='inside'||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.08||m.joint>177||m.fix>.2||m.slip>.05||m.arm>128||m.back>112||m.drop<-.20||m.kink>.10||m.corner>32||m.point<.12||m.level<-.27||m.hangs<.11||m.face<.45||m.over2<.1||
    m.slant<18||m.slant>50||m.lean<.2||m.room<.3||m.over<-.08||m.over>.4||m.closed>80||m.opened<85||m.cross<.05||m.above<.10||m.behind>.45)fail('inside',[side,ball,m])
   if(k<0)insides.push(m)
  }
