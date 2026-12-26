@@ -8,7 +8,7 @@
 const loftedDrive={
  knees:[[24,23],[38,34],[42,48],[46,74]],low:[[54,64],[50,82]],tall:[[34,40],[40,60]],
  start:-.540,lift:-.420,top:-.180,plant:-.100,heelUp:.060,finish:.280,hold:.930,
- step:{by:[.030,.380],rear:[.030,.210],from:-.540,to:-.420},near:true,meet:.900,sweet:[.765,.40,.085],tipSpeed:38,
+ step:{by:[.030,.380],rear:[.030,.210],from:-.540,to:-.420},near:true,meet:.900,sweet:[.765,.40,.085],tipSpeed:38,wrists:.08,ahead:.07,
  room:[-.75,.75],stretch:0,back:.285,choke:.07,level:1.02,cap:.94,chestLead:.70,heelFirst:.35,
  pelvis:[[.035,.906,-.319],[.060,.860,-.080],[.180,.860,.140],[.190,.850,.140]],
  neck:[[.014,.262],[.030,.340],[-.100,.240],[-.150,.250]],

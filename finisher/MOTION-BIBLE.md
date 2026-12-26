@@ -346,3 +346,25 @@ The front arm is long and the gloves are low, about waist to chest height, howev
 The bat goes no further than the ball needs and comes up again in front of him.
 
 `tests/batting.js` plays six set balls and sixty varied ones, and checks the front arm and knee, the open face, how late the ball is met and the room between bat, pads and helmet.
+
+## Step 2 review — inside-out loft
+
+![Side views before, at and after contact](docs/inside-out-loft-side.webp)
+
+[Watch the two versions in slow motion from the side and the bowler’s end](docs/inside-out-loft.webp)
+
+The first version followed a drawn chart and was wrong. This one follows a video of one real shot, frame by frame from the bowler’s end. Only the legs from the side still come from the chart. `assets/moves/batting/inside-out.js` holds it.
+
+He makes room to leg of the ball (`apart`) and leans out over it. The bat comes down inside, close to him, and slants out to the off side at the ball. The front arm is long and its elbow points at the bowler, so from the bowler’s end the shoulder, the elbow, the gloves and the bat are one straight line. It stays one line for about 100 ms while the arms rise, until the bat points at the bowler.
+
+Then the chest turns to the bowler and the hands go across him, up past the leg side of his head. The wrists do not roll: the same face of the bat stays to the bowler, and the bat stops over the helmet. It does not go past it.
+
+`tests/batting.js` plays six set balls and sixty varied ones, and checks that line, the front elbow, the slant and the face of the bat, how far the hands cross him and where the bat stops.
+
+## Step 2 review — after the ball the arms and the bat go up as one piece
+
+In the video the elbows and the wrists keep the shape they had at the ball for about 80 ms while the arms rise, and only then does the bat go over. In our shots the bat turned 20–70° in the first 40 ms and the arms only 1–13°: the hands stood still and the elbows folded.
+
+`oneUnit` in `assets/moves/batting/straight.js` changes this for twelve shots (not the two defences, where the bat stops, and not the four that are still to be rebuilt). The hands start at once. The bat keeps its own path, but waits on it: it turns no further than the arms have turned, plus what is left of its own speed, which dies in the wrists. `batter.js` keeps each hand as far from its shoulder as it was at the ball. The finish of every shot is the same as before.
+
+`tests/batting.js` (one piece) checks it for all twelve: how far the bat turns more than the arms, that no arm folds, and that the bat does not speed up again.

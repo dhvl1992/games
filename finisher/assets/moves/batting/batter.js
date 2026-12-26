@@ -178,6 +178,8 @@ function solveBatter(t,dt){
    }
    plan=planSwing(S3,mids(move).clone(),s.strike,go,speed);
    sw=s.swing=Object.assign(plan,{key,m,move,reference});
+   // How far each hand is from its shoulder at the ball: front, back.
+   sw.reach=[[m>0?'L':'R',0],[m>0?'R':'L',.125]].map(([k,at])=>{const S=f.shoulder[k].clone();S.x*=m;return s.strike.grip.clone().addScaledVector(s.strike.d,at).distanceTo(S)})
   }
   const o=bodyAt(rel,at,sw);for(const j of ['hip','hipR','spine','LF','RF','LA','RA','LK','RK'])P[j]=mv(P[j]||o[j],o[j]);
   knees=mixA(knees,o.knees,k);low=o.low||0;P.kick=o.kick;if(low)P.hip=o.hip;
@@ -235,7 +237,14 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   const q=swingAt(bat.sw,bat.at,new V(mid.x*m,mid.y,mid.z),bat.from);
   if(bat.rest){const [[lh,ld],g,hip]=bat.rest;q.hand.lerp(new V(hip[0]+lh[0],lh[1],hip[2]+lh[2]),g);q.d=between3(q.d,new V(...ld).normalize(),g)}
   hand=q.hand;d=q.d;fc=q.n;for(const v of [hand,d,fc])v.x*=m;
-  if(bat.down){const g=bat.down;hand.lerp(new V(...X([.18,.80,.34])),g);d.lerp(new V(...X([.10,-.98,.16])),g).normalize();fc.lerp(new V(...X([.9,0,.3])),g)}
+  // While he goes up as one piece, neither arm folds nor stretches.
+  if(q.hold){
+   const at0=hand.clone()
+   for(let i=0;i<4;i++)for(const [k,at,l] of [[top,0,bat.sw.reach[0]],[low,.125,bat.sw.reach[1]]]){
+    const a=hand.clone().addScaledVector(d,at).sub(f.shoulder[k]);hand.addScaledVector(a,(l/a.length()-1)*q.hold*.5)
+   }
+   hand.sub(at0).clampLength(0,.07).add(at0)
+  }
  };
  solve();
  const near=bat?1-ease(clamp((abs(rel)-.02)/.05)):0;// at the ball itself the bat must be where the ball is

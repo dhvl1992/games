@@ -35,8 +35,9 @@ const squareCut={
   [ .195,[ .50,1.36, .02],[-.05,.97,.05],[1,-.05,.05]],
   [ .310,[ .44,1.46,-.20],[-.35,.62,-.70],[.90,.40,-.10]]]
 }
-// Room between him and the ball: arms nearly straight, less for a low one.
-const makeRoom=(D,y)=>D.stretch*smooth(.72,1.02,y)
+// Room between him and the ball: arms nearly straight, less for a low one. Inside-out he
+// makes room for every ball (apart).
+const makeRoom=(D,y)=>D.apart?D.apart(y):D.stretch*smooth(.72,1.02,y)
 // Slanted out to the ball, the gloves are to leg of it. The body goes part of the way with them.
 const bodyAcross=(D,ball,grip)=>D.follow?D.follow*(ball-grip-.10):0
 // He stays further behind a ball that climbs, so his arms can straighten.

@@ -9,7 +9,7 @@
 const pullShot={
  knees:[[24,23],[34,34],[18,22],[9,13]],
  start:-.540,lift:-.420,top:-.165,plant:-.090,heelUp:.060,finish:.330,hold:.930,
- step:{by:[-.160,.360],from:-.540,to:-.300},near:true,meet:.870,sweet:[.870,1,.300],tipSpeed:25.5,
+ step:{by:[-.160,.360],from:-.540,to:-.300},near:true,meet:.870,sweet:[.870,1,.300],tipSpeed:25.5,wrists:.12,
  room:[-.75,.75],stretch:0,level:1.12,cap:1.48,chestLead:.70,
  pelvis:[[.035,.906,-.319],[-.170,.870,.020],[-.060,.890,.070],[-.110,.900,.060]],
  neck:[[.014,.262],[.050,.200],[.150,.060],[-.030,.010]],
