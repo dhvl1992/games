@@ -1,70 +1,55 @@
 "use strict";
-// ---------- the stadium: tiered stands full of people, a lit facade, LED boards, a roof ----------
-// The village ground and the stadium share the field. dressVenue() shows one or the other.
-const standU={uT:{value:0},uJump:{value:0},uNight:{value:0}};
+// ---------- stands: rows of seats or a grass bank full of people, LED boards. The five grounds are in venues.js ----------
+const standU={uT:{value:0},uJump:{value:0},uNight:{value:0},uSeat:{value:[C('#1a264d'),C('#1a264d'),C('#1a264d'),C('#1a264d')]}};
 const standMat=new THREE.MeshLambertMaterial();
 standMat.onBeforeCompile=s=>{
  Object.assign(s.uniforms,standU);
- s.vertexShader='varying vec2 vS;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vS=uv;');
- s.fragmentShader='varying vec2 vS;uniform float uT,uJump,uNight;\n'+noiseGL+s.fragmentShader.replace('#include <color_fragment>',`
+ s.vertexShader='attribute vec3 info;varying vec3 vI;varying vec2 vS;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vS=uv;vI=info;');
+ s.fragmentShader='varying vec3 vI;varying vec2 vS;uniform float uT,uJump,uNight;uniform vec3 uSeat[4];\n'+noiseGL+s.fragmentShader.replace('#include <color_fragment>',`
  // u: once round the ground. v: rows from the front. Each cell is one seat; most have a person in it.
+ // info: grass bank or seats, how full it is, how dark it is under a roof
  vec2 g=vec2(vS.x*1500.,vS.y),cell=floor(g),f=fract(g);float k=hash(cell),fine=max(fwidth(g.x),fwidth(g.y));
- vec3 seat=vec3(.10,.15,.30),shirt=.85*(k<.25?vec3(.10,.22,.55):k<.42?vec3(.85,.40,.12):k<.55?vec3(.92,.92,.88):k<.68?vec3(.18,.42,.78):k<.78?vec3(.70,.12,.16):k<.86?vec3(.95,.75,.25):vec3(.25,.25,.30));
+ float bk=fract(floor(vS.x*44.)*.382+floor(vS.y/15.)*.47);vec3 seat=bk<.25?uSeat[0]:bk<.5?uSeat[1]:bk<.75?uSeat[2]:uSeat[3];
+ seat=mix(seat,mix(vec3(.23,.36,.13),vec3(.17,.29,.10),vnoise(vec2(vS.x*260.,vS.y*.5))),vI.x);
+ vec3 shirt=.85*(k<.25?vec3(.10,.22,.55):k<.42?vec3(.85,.40,.12):k<.55?vec3(.92,.92,.88):k<.68?vec3(.18,.42,.78):k<.78?vec3(.70,.12,.16):k<.86?vec3(.95,.75,.25):vec3(.25,.25,.30));
  vec3 skin=vec3(.55,.36,.24)*(.75+.5*hash(cell+3.));float up=uJump*abs(sin(uT*7.+k*40.))*.35;
- float there=step(hash(cell+9.),.86);
+ float there=step(hash(cell+9.),vI.y*mix(1.,smoothstep(.30,.62,vnoise(vec2(vS.x*130.,vS.y*.35))),vI.x));
  float body=smoothstep(.36,.30,length((f-vec2(.5,.30+up))*vec2(1.,1.4))),head=smoothstep(.17,.12,length(f-vec2(.5,.70+up)));
  vec3 c=mix(seat*(.8+.2*f.y),shirt,body*there);c=mix(c,skin,head*there);
- // From far away single people blur together, first into small groups of shirts, then into blocks between the stairs.
- vec3 avg=mix(seat,vec3(.45,.36,.32),.6),far=avg;
- for(int i=0;i<2;i++){float n=i==0?12.:4.;vec2 q=floor(g/vec2(n,n*.5));float z=hash(q+n);
-  vec3 w=z<.22?vec3(.16,.26,.55):z<.40?vec3(.78,.42,.20):z<.56?vec3(.84,.82,.78):z<.70?vec3(.24,.42,.70):z<.82?vec3(.60,.18,.20):vec3(.22,.22,.28);
-  far=mix(mix(far,w,i==0?.16:.24),far,smoothstep(.25,.8,fine/n*(i==0?1.:1.6)));}
+ // From far away single people blur together: specks of shirts that stay about two pixels big, thinner where fewer people sit.
+ float full=mix(.52,.42,vI.x)*vI.y/.86;if(vI.x>.5)full*=smoothstep(.25,.7,vnoise(vec2(vS.x*130.,vS.y*.35)));
+ float lod=max(0.,log2(max(fine,.01)*2.2)),l0=floor(lod);vec3 far=vec3(0.);
+ for(int i=0;i<2;i++){float n=exp2(l0+float(i));vec2 q=floor(g/vec2(n,max(1.,n*.55)));float z=hash(q+n*3.1),z2=hash(q+n*5.7+2.);
+  vec3 w=z<.24?vec3(.16,.28,.62):z<.38?vec3(.86,.42,.16):z<.60?vec3(.90,.89,.84):z<.74?vec3(.24,.46,.76):z<.84?vec3(.68,.14,.17):z<.92?vec3(.90,.70,.24):vec3(.26,.22,.24);
+  vec3 one=mix(seat,w,smoothstep(full+.16,full-.16,z2)*.85+full*.12)*(.86+.28*z);far+=one*(i==0?1.-(lod-l0):lod-l0);}
  c=mix(c,far,smoothstep(.12,.40,fine));
- float stair=abs(fract(vS.x*44.)-.5)*2.;c=mix(c,vec3(.52,.53,.56),smoothstep(.955,.97,stair)*.75);c*=mix(.78,1.,uNight);
+ float stair=abs(fract(vS.x*44.)-.5)*2.;c=mix(c,vec3(.52,.53,.56),smoothstep(.955,.97,stair)*.75*(1.-vI.x));c*=vI.z;c*=mix(.78,1.,uNight);
  c*=.82+.18*vnoise(vec2(vS.x*90.,vS.y*.2));
  diffuseColor.rgb=c;`);
 };
-const stadium=new THREE.Group();
-(function build(){
- const N=240;
- // A sloped tier: radius r0 to r1, height y0 to y1, with "rows" rows of seats.
- const tier=(r0,r1,y0,y1,rows)=>surf(N,12,(u,v)=>{const a=tau*u,r=lerp(r0,r1,v),y=lerp(y0,y1,v);return [r*sin(a),y,r*cos(a)]},1,{uv:(u,v)=>[u,v*rows],out:[0,y0-50,0]});
- const lower=new THREE.Mesh(tier(77,98,1.4,14.5,30),standMat),upper=new THREE.Mesh(tier(101,121,17.5,34,26),standMat);
- // Walls: the front of each tier and the facade between them, with a red light band.
- const wallMat=new THREE.MeshLambertMaterial({vertexColors:true});
- const wall=(r,y0,y1,col)=>surf(N,4,(u,v)=>{const a=tau*u;return [r*sin(a),lerp(y0,y1,v),r*cos(a)]},col,{out:[0,-60,0]});
- const ring=(r0,r1,y,col)=>surf(N,1,(u,v)=>{const a=tau*u,r=lerp(r0,r1,v);return [r*sin(a),y,r*cos(a)]},col,{out:[0,y-40,0]});
- const navy=[.10,.13,.24];
- const walls=new THREE.Mesh(fuse([wall(77,0,1.4,navy),ring(98,101,14.5,navy),wall(101,14.5,17.5,(u,v)=>v>.35&&v<.6?[.95,.16,.18]:navy),wall(121,34,36.5,navy)]),wallMat);
- // The roof hangs over the top tier.
- const roof=new THREE.Mesh(surf(N,2,(u,v)=>{const a=tau*u,r=lerp(108,128,v),y=lerp(38.5,36.5,v);return [r*sin(a),y,r*cos(a)]},[.20,.22,.28],{out:[0,90,0]}),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
- const bulbs=new THREE.InstancedMesh(new THREE.BoxGeometry(1.2,.25,.6),lampOn,72);
- for(let i=0;i<72;i++){const a=tau*i/72;put.position.set(109*sin(a),38.2,109*cos(a));put.rotation.set(0,a,0);put.scale.setScalar(1);put.updateMatrix();bulbs.setMatrixAt(i,put.matrix)}
- stadium.add(lower,upper,walls,roof,bulbs);stadium.userData.bulbs=bulbs;
- // LED boards in front of the crowd, in place of the cloth fence.
- const led=canvasMap(2048,64,(g,w,h)=>{
-  const words=['FINISHER','  SIX!  ','FINAL THREE','  FOUR  ','DEFEND IT','  OUT!  '];
-  for(let i=0;i<6;i++){const x=i*w/6,gr=g.createLinearGradient(x,0,x+w/6,0);gr.addColorStop(0,i%2?'#0b1a4a':'#c2131d');gr.addColorStop(1,i%2?'#13307a':'#ff4a2a');g.fillStyle=gr;g.fillRect(x,0,w/6,h);g.fillStyle='#fff';g.font='italic bold 40px Arial';g.textAlign='center';g.fillText(words[i],x+w/12,46)}
- });
- led.wrapS=THREE.RepeatWrapping;led.repeat.set(-16,1);
- const boards=new THREE.Mesh(new THREE.CylinderGeometry(73.2,73.2,.95,240,1,true),new THREE.MeshBasicMaterial({map:led,side:THREE.DoubleSide}));boards.position.y=.5;stadium.add(boards);
- stadium.userData.boards=boards;
- for(const m of stadium.children){m.matrixAutoUpdate=false;m.updateMatrix();m.frustumCulled=false}
- stadium.visible=false;scene.add(stadium);
-})();
-const villageGreens=['#a3b98a','#98b07f','#8ba274','#6f8d60'],stadiumGreens=['#628f48','#56813f','#527a3e','#446634'];
-function dressVenue(){
- const s=venue===1;stadium.visible=s;
- for(const m of villageParts)m.visible=!s;
- farHill.visible=nearHill.visible=!s;
- ['uA','uB','uOut','uShade'].forEach((k,i)=>groundU[k].value.set((s?stadiumGreens:villageGreens)[i]));groundU.uVenue.value=venue;
- // Floodlights stand on the roof; by day they are just grey frames.
- towers.scale.setScalar(s?1.45:1);towers.visible=s||dayTime>0;
- for(const t of towers.children)t.children.forEach(c=>{if(c.isSprite)c.visible=dayTime>0});
- stadium.userData.bulbs.visible=dayTime>0;lampOn.color.set(dayTime>0?'#ffffff':'#c6cad3');
- standU.uNight.value=dayTime===2?1:0;
- rimU.value.set(['#5a5246','#8a5a34','#5e6a86'][dayTime]).multiplyScalar(s?1.2:1);rimAll();
- stadium.userData.boards.material.color.set(dayTime===2?'#ffffff':'#d4d4d4');
+// Join parts that carry seats (position, normal, uv, info).
+function joinSeats(list){
+ const g=new THREE.BufferGeometry(),idx=[];let base=0;for(const p of list){for(const i of p.index.array)idx.push(i+base);base+=p.attributes.position.count}
+ for(const [k,from,s] of [['position','position',3],['normal','normal',3],['uv','uv',2],['info','color',3]]){const a=new Float32Array(base*s);let o=0;for(const p of list){a.set(p.attributes[from].array,o);o+=p.attributes[from].array.length}g.setAttribute(k,new THREE.BufferAttribute(a,s))}
+ g.setIndex(idx);return g;
 }
-const dressPitch0=dressPitch;dressPitch=function(){dressPitch0();dressVenue()};
+// Everything below goes round the pitch from bearing a0 to a1 (0 is behind the batter, PI behind the bowler).
+const steps=(a0,a1)=>max(6,round(abs(a1-a0)/tau*220)),whole=(a0,a1)=>abs(a1-a0)>6.28;
+// Rows of seats from r0,y0 up to r1,y1. y may be a function of the bearing.
+const val=(y,a)=>typeof y==='function'?y(a):y;
+const rows=(a0,a1,r0,r1,y0,y1,n,{bank=0,full=.86,dark=1}={})=>surf(steps(a0,a1),bank?6:4,(u,v)=>{const a=lerp(a0,a1,u),r=lerp(r0,val(r1,a),v);return [r*sin(a),lerp(val(y0,a),val(y1,a),v),r*cos(a)]},(u,v)=>[bank,full,lerp(1,dark,v)],{wrap:whole(a0,a1),uv:(u,v)=>[lerp(a0,a1,u)/tau+2,v*n],out:[0,-300,0]});
+// A band: an upright or leaning wall, a floor or a roof, from (r0,y0) to (r1,y1).
+const band=(a0,a1,r0,y0,r1,y1,col,{m=1,out=[0,-300,0]}={})=>{const c=typeof col==='string'?C(col).toArray():col;return surf(steps(a0,a1),m,(u,v)=>{const a=lerp(a0,a1,u),r=lerp(val(r0,a),val(r1,a),v);return [r*sin(a),lerp(val(y0,a),val(y1,a),v),r*cos(a)]},c,{wrap:whole(a0,a1),out})};
+// The two ends of a stand, closed with a wall.
+const ends=(a0,a1,line,col)=>[a0,a1].map(a=>surf(line.length-1,1,(u,v)=>{const [r,y]=line[round(u*(line.length-1))];return [r*sin(a),y*v,r*cos(a)]},C(col).toArray(),{wrap:false}));
+// LED boards in front of the crowd, in place of the cloth fence.
+const led=canvasMap(2048,64,(g,w,h)=>{
+ const words=['FINISHER','  SIX!  ','FINAL THREE','  FOUR  ','DEFEND IT','  OUT!  '];
+ for(let i=0;i<6;i++){const x=i*w/6,gr=g.createLinearGradient(x,0,x+w/6,0);gr.addColorStop(0,i%2?'#0b1a4a':'#c2131d');gr.addColorStop(1,i%2?'#13307a':'#ff4a2a');g.fillStyle=gr;g.fillRect(x,0,w/6,h);g.fillStyle='#fff';g.font='italic bold 40px Arial';g.textAlign='center';g.fillText(words[i],x+w/12,46)}
+});
+led.wrapS=THREE.RepeatWrapping;led.repeat.set(-16,1);
+const stadiumBoards=new THREE.Mesh(new THREE.CylinderGeometry(73.2,73.2,.95,240,1,true),new THREE.MeshBasicMaterial({map:led,side:THREE.DoubleSide}));
+
+stadiumBoards.position.y=.5;stadiumBoards.visible=false;still(stadiumBoards);
+const lights=new THREE.InstancedMesh(new THREE.BoxGeometry(1.2,.25,.6),lampOn,72);lights.frustumCulled=false;lights.visible=false;scene.add(lights);
 function cheerStands(){standU.uT.value=performance.now()*.001;standU.uJump.value=excite}

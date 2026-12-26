@@ -40,7 +40,7 @@ function goOn(from,speed,turn,rolling,seconds){
    const nx=v.x/r,nz=v.z/r,out=u.x*nx+u.z*nz,k=(boardAt-radius-.002)/r;v.x*=k;v.z*=k// cloth and boards give little back
    u.x=(u.x-out*nx)*.7-out*nx*.28;u.z=(u.z-out*nz)*.7-out*nz*.28;w.x=w.z=0;r=boardAt-radius
   }
-  if(venue===1&&r>77&&v.y<1.4+(r-77)*.62){way.gone=true;break}// into the stand
+  if(venue&&r>77&&v.y<1.4+(r-77)*grounds[venue].rise){way.gone=true;break}// into the stand
   if(v.y<=radius&&!rolling){v.y=radius;bounceBall(u,w,on);if(u.y<.32){rolling=true;u.y=0}}
   way.push(v.clone())
  }

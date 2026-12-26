@@ -26,11 +26,13 @@
 | `assets/moves/batting/grip.js` | How two hands hold the bat, and where the elbows go so the wrists stay natural | rarely |
 | `assets/moves/batting/shots/` | The shot book: `front-foot.js`, `back-foot.js`, and `pick.js`, which selects the intended stroke | add or change a shot |
 | `assets/players/kitbag.js` | Helmet, cap, pads, gloves, shoes, cuffs | improve what players wear |
-| `assets/ground/stadium.js` | Stands full of people, LED boards, roof, floodlights; which venue a match uses | change board words, crowd colours |
+| `assets/ground/stadium.js` | Rows of seats full of people, grass banks, LED boards | change board words, crowd colours |
 | `assets/ground/village.js` | Palms and houses around the ground | add a temple, a tea stall |
 | `assets/gear/` | `bat.js`, `ball.js`, stumps, bails, dust, the aim spot. `loft.js` has the shape helpers | improve equipment. The name on bat and ball is `brand` in `bat.js` |
 | `assets/ground/conditions.js` | Every pitch, weather and time of day: look and behaviour in one table | add or rebalance conditions |
-| `assets/ground/` (rest) | Grass, pitch drawing, fence, trees, sky, floodlights, rain, crowd | improve the place |
+| `assets/ground/venues.js` | The five grounds, one function each: stands, buildings, what stands behind them | add a ground (also one line in `grounds`, `conditions.js`) |
+| `assets/ground/landscape.js` | Parts for the grounds: mountains, city, trees, roofs, windows that light up | better parts |
+| `assets/ground/` (rest) | Grass and water, pitch drawing, village, trees, sky, floodlights, wind, crowd | improve the place |
 | `assets/fonts/` | Barlow (SIL Open Font License) | |
 | `js/physics.js` | Ball flight, bat contact, result of a ball | change the cricket |
 | `js/bounce.js` | How the ball bounces, slides, rolls and goes on past the rope (numbers in `BALL-PHYSICS.md`) | make the outfield faster or the bounce livelier |
@@ -69,7 +71,10 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 
 ## Conditions and fields
 
-- **Pitch:** Green, Flat, Dry, Wet, Dusty, Dead, Hard. **Weather:** Sunny, Cloudy, Windy, Humid, Rain. **Time:** Day, Evening, Night (white ball, floodlights, dew on clear or humid nights).
+- **Pitch:** Green, Flat, Dry, Dusty, Dead, Hard. **Weather:** Sunny, Cloudy, Windy, Humid (no cricket in rain, and covers keep the ground dry). **Time:** Day, Evening, Night (white ball, floodlights, dew on clear or humid nights: it only makes the ball damp).
+- **Grounds:** the Village and five stadiums of our own invention: White Sails (white shells, city), Snow Peak (red pavilion, mountains), Flat Mountain (brick pavilion, wall of rock), Old Fort (grass banks, fort, sea), Blue Bay (white ring roof, bridge, boats). Never the same one twice in a row. A match opens with a short view from above.
+
+![The five grounds](docs/grounds.webp)
 - Wind moves the landing spot, so aim off against it. It also carries big hits.
 - **Fields:** eight, in `fields` in `js/game.js`, as `[angle, metres]` from the batter. Keep to the rules: 9 men, at most 5 outside the circle, 5 on the leg side, 2 behind square leg.
 - Batters aim for the gaps, and step across if they learn you always bowl wide.

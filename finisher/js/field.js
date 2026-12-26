@@ -61,7 +61,7 @@ function drawMap(){
  const bar=$('mapbar').getBoundingClientRect(),top=portrait?66:14,room=portrait?bar.top-top-4:H-28,wide=portrait?W-12:bar.left-20
  mapS=min(wide,room)/143;mapX=portrait?W/2:10+wide/2;mapY=top+room/2
  const h=330;mapCam.fov=2*Math.atan(H/2/(mapS*h))/rad;mapCam.aspect=W/H;mapCam.up.set(0,0,1);mapCam.position.set((mapX-W/2)/mapS,h,(mapY-H/2)/mapS);mapCam.lookAt(mapCam.position.x,0,mapCam.position.z);mapCam.updateProjectionMatrix();mapCam.updateMatrixWorld()
- const {near,far}=scene.fog,off=[...players.map(p=>p.fig.root),aimSpot,landMark,ball,rain,leaves],was=off.map(o=>o.visible)
+ const {near,far}=scene.fog,off=[...players.map(p=>p.fig.root),aimSpot,landMark,ball,leaves],was=off.map(o=>o.visible)
  off.forEach(o=>o.visible=false);scene.fog.near=2e3;scene.fog.far=3e3;gl.render(scene,mapCam);scene.fog.near=near;scene.fog.far=far;off.forEach((o,i)=>o.visible=was[i])
  $('map').setAttribute('viewBox','0 0 '+W+' '+H);showMen()
 }

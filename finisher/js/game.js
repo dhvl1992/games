@@ -15,7 +15,7 @@ const attack=[
 let target,surfaceType,weather,remaining,active,overStart,opening
 const oversLeft=3,pick=n=>floor(Math.random()*n)
 const current=()=>attack[active]
-const conditions=()=>pitches[surfaceType].name+' pitch · '+skies[weather].name+' · '+times[dayTime].name+(venue?' · stadium':'')
+const conditions=()=>pitches[surfaceType].name+' pitch · '+skies[weather].name+' · '+times[dayTime].name+' · '+grounds[venue].name
 let score,outs,balls,striker,partner,history,stance,phase,shot,paused=false,elapsed=0,muted=false,lastFrame=0
 let cover=0,facing=1// which hand the last batter used
 let selection={x:.16,L:5.95,swing:1,speed:138},card={bat:{},bowl:{}}
@@ -47,12 +47,12 @@ function fieldMap(plan){
 // Pitch, weather and time on the first screen: an icon, its name, and what it does.
 const marks={
  pitch:'<path d="M8 3h8l4 18H4zM8 7h8M6 16h12"/>',
- sky:['<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/>','<path d="M7 18.5a4 4 0 0 1 .3-8 5.2 5.2 0 0 1 10 1.2 3.4 3.4 0 0 1 .2 6.8z"/>','<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>','<path d="M12 3.5q6 7 6 11a6 6 0 0 1-12 0q0-4 6-11zM9.5 15a2.6 2.6 0 0 0 2.5 2.5"/>','<path d="M7 14a4 4 0 0 1 .3-8 5.2 5.2 0 0 1 10 1.2A3.4 3.4 0 0 1 17.5 14zM8 17l-1 3.5M12.5 17l-1 3.5M17 17l-1 3.5"/>'],
+ sky:['<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/>','<path d="M7 18.5a4 4 0 0 1 .3-8 5.2 5.2 0 0 1 10 1.2 3.4 3.4 0 0 1 .2 6.8z"/>','<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>','<path d="M12 3.5q6 7 6 11a6 6 0 0 1-12 0q0-4 6-11zM9.5 15a2.6 2.6 0 0 0 2.5 2.5"/>'],
  time:['<circle cx="12" cy="12" r="4.5" fill="currentColor"/>','<path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0M12 5v3M4.5 9.5l2 1.5M19.5 9.5l-2 1.5M7 21h10"/>','<path d="M19.5 14.5A8 8 0 1 1 10 4.5a6.5 6.5 0 0 0 9.5 10z"/>']
 }
 function showConditions(){
  const cell=(d,name,note)=>'<div><svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg><b>'+name+'</b><small>'+note+'</small></div>',p=pitches[surfaceType],w=skies[weather]
- $('sky').innerHTML=cell(marks.pitch,p.name,p.note)+cell(marks.sky[weather],w.name,w.note)+cell(marks.time[dayTime],times[dayTime].name,(venue?'stadium':'village')+(dewy()?' · dew':''))
+ $('sky').innerHTML=cell(marks.pitch,p.name,p.note)+cell(marks.sky[weather],w.name,w.note)+cell(marks.time[dayTime],times[dayTime].name,grounds[venue].name+(dewy()?' · dew':''))
  // The arrow points the way the wind blows, as you see it from behind the bowler.
  $('wind').hidden=weather!==2;$('wind').innerHTML='<svg viewBox="0 0 24 24" style="transform:rotate('+round(Math.atan2(-wind.x,wind.z)/rad)+'deg)"><path d="M12 21V4M6 10l6-6 6 6"/></svg>Wind'
 }
@@ -416,7 +416,7 @@ function flight(t){
  }
  if(t>=s.release)aimSpot.visible=false
  if(after>.16)landMark.visible=false
- if(u>=s.first&&!s.bounced){s.bounced=true;const quick=clamp((s.speed*3.6-80)/70);sound('bounce',.25+.75*quick,s.plan.bowler);if(s.speed*3.6>136)jolt=max(jolt,.35+.5*clamp((s.speed*3.6-136)/22));landMark.visible=true;landMark.position.x=s.pitch.x;landMark.position.z=s.pitch.z;puff(s.pitch,surfaceType===4?22:surfaceType===2?15:slippery()?5:9,pitches[surfaceType].dust,.9,.8)}
+ if(u>=s.first&&!s.bounced){s.bounced=true;const quick=clamp((s.speed*3.6-80)/70);sound('bounce',.25+.75*quick,s.plan.bowler);if(s.speed*3.6>136)jolt=max(jolt,.35+.5*clamp((s.speed*3.6-136)/22));landMark.visible=true;landMark.position.x=s.pitch.x;landMark.position.z=s.pitch.z;puff(s.pitch,surfaceType===3?22:surfaceType===2?15:slippery()?5:9,pitches[surfaceType].dust,.9,.8)}
  if(s.keep&&t>s.release&&after<0)keeper.position.x=lerp(s.keep.from,s.keep.met,ease(clamp((u-s.keep.start)/max(.05,s.incoming-s.keep.start))))
  const backing=t<s.release?0:1.25*ease(clamp((t-s.release-.04)/.80))
  if(t>s.release&&after<0){runner.position.z=-9.3+backing;runner.moving=backing>.02;runner.heading=0}
@@ -688,7 +688,9 @@ function coverShot(){
  const m=batSide(),hx=-.33*m;hitter.position.set(hx,0,8.98)
  runner.hidden=bowler.hidden=ump.hidden=true;keeper.receiving=keeper.covering=keeper.moving=false;keeper.position.set(.39*m,0,16.9);keeper.hidden=false;for(const f of field)f.hidden=true
  const x=hx+m*sin(.55+a)*3.4,z=8.98-cos(.55+a)*3.4,at=PI+Math.atan2(x-hx,8.98-z)
- if(portrait)setCamera(x,1.32,z,at,.235,.80);else setCamera(x+.0,1.30,z,at-.36,.36,1.05)
+ // A new match opens high above the ground, so that you see where you are; then the camera comes down to the batter.
+ const near=portrait?[x,1.32,z,at,.235,.80]:[x,1.30,z,at-.36,.36,1.05],high=[-5+t*2,33-t*.8,-70+t*2.2,PI+.05-t*.02,portrait?.20:.32,portrait?.46:.70],down=calm?1:ease(clamp((t-3)/2.6))
+ setCamera(...near.map((v,i)=>lerp(high[i],v,i<3?down:ease(down))))
  showBall(null);show(0,0,hitter.position,5)
 }
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
