@@ -21,7 +21,7 @@
 | `assets/moves/keepers/` | The wicketkeeper's crouch | change the keeper |
 | `assets/moves/fielding/` | Waiting crouch, joy, which move is showing, and the throw (`throwing.js`, from a real recording, see `MOTION-CREDITS.md`) | change how fielders wait or throw |
 | `assets/moves/bowling/action.js` | Turns a style into the bowler you see, and says who bowls which style | rarely |
-| `assets/moves/bowling/styles/` | Nine bowling actions: `fast.js`, `medium.js`, `spin.js`, and the steps in `legs.js` | add or change an action |
+| `assets/moves/bowling/styles/` | Thirteen bowling actions: `fast.js`, `medium.js`, `turners.js` and `spin.js`, and the steps in `legs.js` | add or change an action |
 | `assets/moves/batting/batter.js` | Stance, grip, footwork: turns a shot into the batter you see | rarely |
 | `assets/moves/batting/grip.js` | How two hands hold the bat, and where the elbows go so the wrists stay natural | rarely |
 | `assets/moves/batting/shots/` | The shot book: `front-foot.js`, `back-foot.js`, and `pick.js`, which selects the intended stroke | add or change a shot |

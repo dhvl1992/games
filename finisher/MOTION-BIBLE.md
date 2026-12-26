@@ -56,6 +56,22 @@ Read from slow-motion film in the same way, on the same legs as the fast actions
 | High hands | the ball goes high beside the ear on the last step, both hands meet over the eyes, then the front arm climbs and the ball drops past the belly; chest half open, upright, bowling arm close to the head | 14 m | 0.15 m |
 | Side-on | fully side-on in the air; the front arm leads up, long and straight, while the ball waits at the hip and only comes up to the chin; long stride, body bent about 30 degrees to the side at the release | 13 m | 0.21 m |
 
+## Spin: four actions from film (`bowling/styles/turners.js`)
+
+Read frame by frame from ordinary broadcast film, all four from behind the bowler. They are added to our three older spin actions (`spin.js`), which stay.
+
+| Action | Arm | What makes it his own | Run-up |
+|---|---|---|---|
+| Walk-in | right | a walk; the ball goes out wide and up beside the head, rests at the ear, swings out again as the front arm goes to the sky; big side bend | 4.4 m |
+| Hands over head | right | both hands meet over the head while he still faces the batter, come down past the face and open; then side-on, high arm | 5.4 m |
+| Quick arm | left | brisk; both hands by the ear, the ball slides down the ribs, the arm comes over a little away from the head | 6.4 m |
+| High kick | left | reaches out with the ball, folds it under a high elbow, front knee up and a kick across; the front arm opens like a wing, the arm comes late | 5.8 m |
+
+- Slower than pace: 0.40 s from the back foot to the ball, front foot down 0.10 s before it. Three of the four films run at real speed, so these times are measured; the fourth is slowed down and fitted to the same 0.40 s.
+- The front foot swings across the body in the kick and comes back before it lands.
+- What the side view shows is worked out from the view from behind.
+- Every other match the spinner is a left-armer.
+
 ## Batter fix 1 of 3 — legs by rule (`batting/legs.js`)
 
 Flat video has no depth, so a leg that points at the camera looks bent. From the video we keep only where the feet go and when. The knees come from a table per shot, and the hips sit where two legs with those knees meet. If the arms cannot reach the ball he steps closer or bends his back. He never drops his hips for it.
