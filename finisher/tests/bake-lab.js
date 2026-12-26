@@ -28,7 +28,7 @@
  shot=null;phase='live';elapsed=2
  const styles=[...bowlingStyles[0].map((s,i)=>[0,i,s]),...bowlingStyles[1].map((s,i)=>[1,i,s]),...bowlingStyles[2].map((s,i)=>[2,i,s])]
  for(const [type,i,s] of styles){
-  active=type;around=false;bowlers[type]={...people.find((p,k)=>k%3===i),arm:1};bowlers[type].id=people.find((p,k)=>k%3===i).id
+  active=type;around=false;bowlers[type]={...people.find((p,k)=>k%3===i%3),arm:1,style:s.name};bowlers[type].id=people.find((p,k)=>k%3===i%3).id
   film('bowler-bowl-'+s.name,bowler,-50,60,0,'R',(rel,dt)=>poseBowler(s.release+rel,dt),{marks:[-33,0,36],lock:true})
  }
  const man=field[4],at=(x=0,z=0)=>{man.position.set(x,0,z);man.slot=null;man.watch=false}

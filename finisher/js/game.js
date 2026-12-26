@@ -94,7 +94,7 @@ function choose(){
  for(let [i,b] of Array.from($('options').children).entries()){
   let lock=active===i,quota=remaining[i],a=attack[i]
   b.disabled=(lock||!quota)&&remaining.some((q,j)=>q&&j!==active)||!quota
-  b.querySelector('b').textContent=a.who.name;b.querySelector('small').textContent=(a.who.arm<0?'Left-arm '+a.name.toLowerCase():a.name)+' · '+a.low+'–'+a.high+' km/h'
+  b.querySelector('b').textContent=a.who.name;b.querySelector('small').textContent=(styleOf(a.who,i).title||(a.who.arm<0?'Left-arm '+a.name.toLowerCase():a.name))+' · '+a.low+'–'+a.high+' km/h'
   b.querySelector('span').textContent=!quota?'Used up':lock?'Resting':quota+(quota===1?' over':' overs')
  }
 }

@@ -21,6 +21,8 @@ const positions=[
 let batters=[],bowlers=[],keeperMan=null,spareMan=null;
 function drawSides(){
  const p=people.slice();for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+ // Every other match the fast bowler is a left-armer: their two actions are as common as the right-handers' two.
+ const arm=Math.random()<.5?-1:1,at=p.findIndex(m=>m.arm===arm);[p[2],p[at]]=[p[at],p[2]];
  bowlers=p.slice(0,3);keeperMan=p[3];spareMan=p[4];
  batters=p.slice(5,16).map((m,i)=>({...m,...positions[i],type:['Anchor','Destroyer','Technician','Innovator','Finisher','Technician','Destroyer','Destroyer'][i]||'Tailender'}));
 }

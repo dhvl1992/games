@@ -17,14 +17,14 @@ const bowlingStyles=[spinStyles,mediumStyles,fastStyles];
 const plantTime=t=>t<-.29?t+.04:t<-.1?lerp(-.25,-.12,(t+.29)/.19):t<-.05?lerp(-.12,-.07,(t+.1)/.05):t<0?t*1.4:t;
 // Stretch the leap of each style: as high as he likes, and as long in the air as gravity then makes it.
 bowlingStyles.forEach((list,type)=>{for(const st of list){
- const re=type?plantTime:t=>t,move=rows=>rows.map(([t,k])=>[re(t),k]),legs={body:move(st.legs.body),back:move(st.legs.back),front:move(st.legs.front)};const armRows=st.keys;st.keys=move(st.keys);
+ const re=type?plantTime:t=>t,move=rows=>rows.map(([t,k])=>[re(t),k]),legs={body:move(st.legs.body),back:move(st.legs.back),front:move(st.legs.front)};const armRows=st.keys;if(!st.real)st.keys=move(st.keys);
  const {body,back,front}=legs,land=body[2][0],zl=body[2][1][0],yl=body[2][1][1],t0=body[0][0],T=sqrt(8*st.rise/9.81),air=st.air=T/(land-t0),rise=st.rise;
  const time=t=>t<land?land+(t-land)*air:t,far=z=>z<zl?zl+(z-zl)*air:z;
  const y=t=>{const k=(t-land+T)/T;return lerp(.90,yl,k)+rise*4*k*(1-k)},old=t=>track(body,t)[1];
  const fly=[0,.2,.4,.6,.8].map(k=>{const t=t0+(land-t0)*k;return [time(t),[far(track(body,t)[0]),y(time(t))]]});
  const lift=(rows,front)=>rows.map(([t,[z,h,p]])=>[time(t),[t<land?far(z):z,t<land-.02&&t>t0+.03?max(.085,h+(y(time(t))-old(t))*(front&&t<t0+.12?.3:.8)):h,p]]);
- st.legs={body:[...fly,...body.slice(2)],back:lift(back),front:lift(front,true)};st.keys=st.keys.map(([t,k])=>[time(t),k]);
- const was=armRows[2][0];st.arm=armRows.map(([t,k])=>[t<was?was+(t-was)*air:t,k.slice(6)]);// the arm keeps its own, rounder clock
+ st.legs={body:[...fly,...body.slice(2)],back:lift(back),front:lift(front,true)};if(!st.real)st.keys=st.keys.map(([t,k])=>[time(t),k]);
+ const was=st.real?-9:armRows[2][0];st.arm=armRows.map(([t,k])=>[t<was?was+(t-was)*air:t,k.slice(6)]);// the arm keeps its own, rounder clock
  // The run-up: he starts slowly with short steps and builds up. How far he is and which foot is down, sixty places a second.
  const g0=st.legs.body[0][0],way=st.run+st.legs.body[0][1][0]+.34,up=type?1.15:.6,S=[0],U=[0];
  for(let i=1;S.at(-1)<way&&i<600;i++){const v=st.v*lerp(.30,1,ease(clamp(i/60/up)))*min(1,i/9);S.push(S.at(-1)+v/60);U.push(U.at(-1)+v/60/strideLen(v))}
