@@ -18,6 +18,6 @@ const actions={
   ready:['Ready position','Waiting'],slip:['Slip crouch','Waiting'],run:['Running','Moving'],sad:['Sad walk','Moving'],
   'catch-low':['Low catch','Catching'],'catch-chest':['Chest catch','Catching'],'catch-high':['High catch','Catching'],leap:['Leaping catch','Catching'],
   'dive-side':['Side dive, one hand','Diving'],'dive-rope':['Save at the rope','Diving'],'dive-slide':['Slide dive','Diving'],'dive-roll':['Rolling dive','Diving'],
-  pick:['Pick-up','Ground fielding'],barrier:['Long barrier','Ground fielding'],throw:['Throw','Ground fielding']}}
+  pick:['Pick-up','Ground fielding'],barrier:['Long barrier','Ground fielding'],throw:['Throw','Ground fielding'],'throw-quick':['Quick throw','Ground fielding']}}
 }
 if(typeof module!=='undefined')module.exports=actions

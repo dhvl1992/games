@@ -4,7 +4,7 @@ Some movements in this game are taken from recordings of real people:
 
 | Movement | Recordings | Where |
 |---|---|---|
-| Throw from the field | 124_02 | `assets/moves/fielding/throwing.js` |
+| Throw from the field (body and legs up to the release) | 124_02 | `assets/moves/fielding/throwing.js` |
 | The sad walk of a beaten player | 82_10 | `assets/moves/celebrations/feelings.js` |
 | One of the bowler's celebrations, the joy leap | 142_09 | `assets/moves/celebrations/feelings.js` |
 | Arms, chest and hips while running | 127_06, 16_55, 09_01, 09_05, 09_08 | `assets/moves/running/run.js` |

@@ -83,9 +83,22 @@ Read frame by frame from ordinary broadcast film, all four from behind the bowle
 | Throw after a dive | from where he lies | he jumped back about 1.6 m | from where the dive took him |
 | Bails when he is home | they still come off | stayed on | they come off, "Safe!" |
 
-- The two-handed slide, the rolling catch and the overarm throw stay as they were. The throw is a recording of a real person.
+- The two-handed slide and the rolling catch stay as they were.
 - The dives are filmed in slow motion, so the time in the air comes from gravity, not from the film.
 - `tests/fielding.js` checks the joints and counts 3000 balls, `tests/fieldfilm.py` makes the films in `docs/`.
+
+## The throw (`fielding/throwing.js`)
+
+Body and legs up to the release are still a recording of a real thrower. The arms and everything after the release are read from film of cricket fielders.
+
+| What | Seen on film | Before | Now |
+|---|---|---|---|
+| Wind-up of a long throw | front arm points at the target, ball straight back: one line | arms bent, ball low | one line at shoulder height |
+| Letting go | arm long, in front of the head | elbow still bent, hand over the head | arm long, in front of the head |
+| After it | arm goes on down across the body, back leg comes through, he runs on | hand stopped on his belly, he stood still | as on film |
+| Close to the stumps (under 36 m) | ball by the ear, both elbows high, gone at once | the same long throw | quick throw: let go 0.47 s after he gathers it, not 0.60 s |
+
+`tests/fielding.js` checks the speed of every joint and how long the arm is at the release.
 
 ## Batter fix 1 of 3 — legs by rule (`batting/legs.js`)
 

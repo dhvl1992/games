@@ -23,6 +23,14 @@
   for(let k=-15;k<200;k++){poseAct(p,a,k/60,1/60,0);const h=p.fig.b.hips.position.clone().applyQuaternion(p.fig.root.quaternion).add(p.fig.root.position);if(last&&k>5){const v=h.distanceTo(last)*60;if(v>most){most=v;when=k/60}}last=h}
   out.moves['up and throw '+(a.save?'rope':a.side?'side':'slide')]={hips:+most.toFixed(2),when:+when.toFixed(2)};if(most>6)out.failures.push('jump after the dive')
  }
+ // The two throws: from gathering the ball to standing still again.
+ for(const quick of [false,true]){
+  const a={p,kind:'pick',back:.34,dir:[0,1],far:2,end:new V(0,.05,.3),time:2,quick,target:new V(0,1,30)};p.position.set(0,0,0);p.face=0;p.act=null;p.slid=null;p.snap=p.fresh=true;p.feet=null;const F=[],D=120
+  for(let k=-20;k<230;k++){poseAct(p,a,k/D,1/D,0);const q=p.fig.b;F.push({r:k/D,palm:p.palm.clone(),up:q.uaR.position.clone(),...Object.fromEntries(['haL','haR','faL','faR','shL','shR','ftL','ftR','hips'].map(n=>[n,q[n].position.clone()]))})}
+  const m={},T={};for(const n of ['haR','haL','faR','faL','shR','shL','ftR','ftL','hips']){m[n]=0;for(let i=26;i<F.length;i++){const v=F[i][n].distanceTo(F[i-1][n])*D;if(v>m[n]){m[n]=+v.toFixed(1);T[n]=+F[i].r.toFixed(2)}}}
+  const go=F.find(f=>f.r>=letGoAt(a)-1e-6);m.reach=+go.palm.distanceTo(go.up).toFixed(2);m.ahead=+(go.palm.z-go.up.z).toFixed(2);m.when=T;out.moves['throw '+(quick?'quick':'long')]=m
+  if(m.haR>26||m.haL>13||m.faR>14||m.faL>12||m.shR>13||m.shL>12||m.ftR>14||m.ftL>12||m.hips>5||m.reach<.5||m.ahead<.12)out.failures.push('throw')
+ }
  // A few thousand balls.
  const random=Math.random;let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
  const c={balls:0,fours:0,saved:0,side:0,slide:0,roll:0,throws:0,direct:0,runouts:0,byDirect:0,stumped:0,caught:0,errors:0}
