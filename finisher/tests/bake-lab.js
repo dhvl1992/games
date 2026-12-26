@@ -40,6 +40,8 @@
  acting('fielder-catch-high',man,{kind:'take',end:E(.05,1.90,.30)},-30,48,[-22,0,30])
  acting('fielder-dive-slide',man,{kind:'dive',end:E(0,.42,3),far:3},-24,78,[-14,0,26])
  acting('fielder-dive-roll',man,{kind:'dive',roll:true,one:true,tool:'R',end:E(0,1.35,3),far:3},-26,72,[-14,0,20])
+ acting('fielder-dive-side',man,{kind:'dive',side:true,facing:0,one:true,dir:[1,0],tool:'L',end:E(1.9,.5,0),far:1.9},-26,78,[-18,0,20])
+ acting('fielder-dive-rope',man,{kind:'dive',save:true,one:true,tool:'R',end:E(0,.05,3),far:3},-24,78,[-14,0,26])
  acting('fielder-leap',man,{kind:'leap',one:true,tool:'R',end:E(0,2.5,.1),far:.1,back:.06,up:.29},-36,60,[-26,0,24])
  acting('fielder-pick',man,{kind:'pick',hold:true,tool:'R',end:E(0,.05,.34),far:.34,back:.34},-24,14,[-14,0,10])
  acting('fielder-barrier',man,{kind:'barrier',hold:true,end:E(0,.05,.24),far:.24,back:.24},-30,14,[-20,0,10])

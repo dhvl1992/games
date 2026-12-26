@@ -42,7 +42,7 @@ function takeP(p,a,r){
  if(r<=0||!a.grab)a.grab=toLocal(p,a.end).toArray();
  const [X,h,Z]=a.grab,low=clamp((1.15-h)/.9),soft=stand(),o=mixP(Object.assign(soft,{hip:[0,.875,-.05],hipR:[.14,0,0],spine:[.16,0,0],LF:[.23,.085,.05],RF:[-.23,.085,-.03],LK:[.3,0,1],RK:[-.3,0,1]}),p===keeper?squatP():crouchP('slip'),low),S=p.fig.shoulder,deep0=clamp((.62-h)/.5);
  if(deep0){o.hip=mixA(o.hip,[0,.40,-.20],deep0);o.hipR=mixA(o.hipR,[.78,0,0],deep0);o.spine=mixA(o.spine,[.62,0,0],deep0);o.LF=mixA(o.LF,[.30,.085,.06],deep0);o.RF=mixA(o.RF,[-.30,.085,.02],deep0);o.LK=[.7,.1,.9];o.RK=[-.7,.1,.9]}
- const reach=a.run2?ease(clamp((r+.42)/.34)):1,give=ease(clamp(r/.16)),rise=ease(clamp((r-.14)/.35)),up=a.out?ease(clamp((r-(p===keeper?.52:.80))/.35)):0;
+ const stumping=p===keeper&&shot?.wicket==='Stumped',reach=a.run2?ease(clamp((r+.42)/.34)):1,give=ease(clamp(r/.16))*(stumping?.25:1),rise=ease(clamp((r-(stumping?.34:.14))/.35)),up=a.out?ease(clamp((r-(p===keeper?.52:.80))/.35)):0;
  o.hip[0]=clamp(X*.55,-.45,.45)*reach;o.LF[0]+=o.hip[0]*.8;o.RF[0]+=o.hip[0]*.8;
  if(h>1.85){const lift=min(.22,h-1.85)*ease(clamp(1-abs(r)/.22));o.hip[1]+=lift;o.LF[1]+=lift*.5;o.RF[1]+=lift*.5;o.LA[0]=o.RA[0]=lift*2.6}
  o.hip[1]-=.05*sin(PI*clamp((r+.02)/.30))**2;// the knees give a little with the ball
@@ -52,8 +52,8 @@ function takeP(p,a,r){
  const wx=lerp(lerp(0,X,reach),0,rise),wy=lerp(lerp(1.20,h,reach)-.11*give,1.17,rise),wz=lerp(lerp(.40,Z,reach)-.17*give,.33,rise),apart=(p===keeper?.085:.078)+.05*(1-reach);
  const ball=mixA([wx,wy,wz],[-.22,1.98,.06],up);
  o.LH=mixA([wx-S.L.x+apart,wy-S.L.y-.03,wz-S.L.z],[.10,-.42,.10],up);o.RH=[ball[0]-S.R.x-apart*(1-up),ball[1]-S.R.y-.03,ball[2]-S.R.z];
- if(p===keeper&&shot?.wicket==='Stumped'&&r>.04){// take and break in one move: both gloves sweep to the bails, then up they go
-  const g=ease(clamp((r-.04)/(stumpTime3-.04)))*(1-ease(clamp((r-.46)/.30))),q=toLocal(p,new V(0,.73,10.03)),at=[clamp(q.x,-.5,.5),q.y,min(q.z,.74)];
+ if(stumping&&r>0){// take and break in one move: the gloves never come back to him, they go straight through the bails, then up
+  const g=ease(clamp(r/stumpTime3))*(1-ease(clamp((r-.46)/.30))),q=toLocal(p,new V(0,.73,10.03)),past=ease(clamp((r-stumpTime3)/.16)),way=X>q.x?-1:1,at=[clamp(q.x+way*.24*past,-.6,.6),q.y+.10*past,min(q.z,.74)];
   o.hip=mixA(o.hip,[at[0]*.5,.74,.20],g);o.hipR=mixA(o.hipR,[.50,0,0],g);o.spine=mixA(o.spine,[.34,0,0],g);o.LF=mixA(o.LF,[.22,.085,.22],g);p.fig.pose(o);
   o.LH=mixA(o.LH,[at[0]-S.L.x+.07,at[1]-S.L.y,at[2]-S.L.z],g);o.RH=mixA(o.RH,[at[0]-S.R.x-.07,at[1]-S.R.y,at[2]-S.R.z],g)
  }

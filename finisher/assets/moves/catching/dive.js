@@ -41,6 +41,7 @@ const rollK=[
 const rowAt=track;
 // How this dive meets the ball: where in the flight, how hard he throws himself, how far in front of his feet.
 function diveFit(a){
+ if(a.side)return sideFit(a);
  const K=a.roll?rollK:slideK,h=max(.06,a.end.y),run=a.far>2.6;let at=0;// at: how far into the flight the ball is met
  if(!a.roll)while(at<.34){const k=rowAt(K,at);if(k[0]+k[12]<=h)break;at+=.01}
  if(!run)at=clamp(at,0,max(0,a.time-.26));// near the bat there is no time: he meets it early in the flight
@@ -53,6 +54,7 @@ function diveFit(a){
  return min(a.hold,a.far);
 }
 function diveP(a,r){
+ if(a.side)return sideP(a,r);
  const K=a.roll?rollK:slideK,t=r+a.at,m=a.push,k=rowAt(K,t),dive=t=>rowAt(K,t),q=k[2];
  const [hy0,,,sp,tw,hd,py,pz,pa,oy,oz,oa,cy,cz,uy,uz]=k,end=K.at(-1)[0];
  // A ball higher or lower than in the footage lifts or lowers the jump, and the ground takes him back.
@@ -67,6 +69,11 @@ function diveP(a,r){
  for(const i of [1,2]){reach[i]+=(goal[i]-now[i])*near;if(!a.one)other[i]+=(goal[i]-now[i])*near}
  const o=fromKey([hy,hz,q,sp,tw,hd, max(.085,hy+oy),hz+oz,oa, fy,fz,pa, other[0],max(.07,other[1]),other[2], reach[0],max(.07,reach[1]),reach[2]]);
  if(!a.roll){const low=ease(clamp((t-.05)/.2))*(1-ease(clamp((t-.75)/.2)));o.LE=mixA(o.LE,[.45,-1,-.1],low);o.RE=mixA(o.RE,[-.45,-1,-.1],low)}// elbows under him, they land first
+ if(a.save){// at the rope: the left hand takes his weight, the right one gets past the ball and scoops it back under him
+  const prop=ease(clamp((t-.02)/.14))*(1-ease(clamp((t-.80)/.2))),pull=ease(clamp((r-.03)/.26))*(1-ease(clamp((t-.80)/.2)));
+  o.LH=mixA(o.LH,[.20,.07,hz+.56],prop);o.LE=mixA(o.LE,[.6,.6,-.6],prop);o.RH=mixA(o.RH,[.10,.08,hz+.42],pull);
+  const kick=ease(clamp((t-.16)/.2))*(1-ease(clamp((t-.62)/.24)));o.LF[1]+=.16*kick;o.RF[1]+=.30*kick;o.RF[2]+=.10*kick
+ }
  const cup=-.6*ease(clamp((r+.15)/.12))*(1-ease(clamp((r-.02)/.08)))+.5*ease(clamp((r-.02)/.08));o.RW=[cup,0];o.LW=[a.one?.2:cup,0];
  if(t>end){// on his feet, and the ball goes up
   const s=stand(),e=ease(clamp((t-end)/.28)),z=hz+.10,up=a.out?1:0,turn=a.roll?tau:0;

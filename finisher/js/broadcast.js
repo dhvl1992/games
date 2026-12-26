@@ -116,8 +116,10 @@ function planReturn(s){
  targetPoint.addScaledVector(dir,.44)
  a.target=targetPoint
  a.launch=launch
- const finish=max(launch+flight+.52,setOff+s.run*strideTime-s.time+.12)
- s.relay={strideTime,setOff,close:abs(chosen.margin)<.52,end,receiver:cover.p,runner:chosen.runner,roles:[...options.map(o=>o.cover),backup],flight,launch,finish}
+ // Close to the stumps with one of them struggling: he throws at the stumps himself.
+ const near=a.end.distanceTo(new V(0,0,end*10.06)),direct=abs(chosen.margin)<.42&&near<34&&near>4&&Math.random()<.6
+ const finish=max(launch+flight+(direct?.75:.52),setOff+s.run*strideTime-s.time+.12)
+ s.relay={direct,strideTime,setOff,close:abs(chosen.margin)<.52,end,receiver:cover.p,runner:chosen.runner,roles:[...options.map(o=>o.cover),backup],flight,launch,finish}
 }
 function coverWickets(s,at,rest){
  const r=s.relay
@@ -151,12 +153,25 @@ function receivePose(p,dt){
  P.LF=[.24,.085,.08];P.RF=[-.22,.085,-.06]
  P.LH=[-.11,-.24-.18*tuck,.46-.22*tuck];P.RH=[.11,-.24-.18*tuck,.46-.22*tuck]
  P.LE=[.8,-.4,-.3];P.RE=[-.8,-.4,-.3]
- if(shot.relay.close&&p.gatherTime>0){
+ if(shot.relay.close&&!shot.relay.direct&&p.gatherTime>0){
   const d=toLocal(p,new V(0,.72,10.06*shot.relay.end)),k=ease(clamp(p.gatherTime/.15))
   P.hipR[0]+=.30*k;P.spine[0]+=.28*k;P.hip[1]-=.06*k// down to the bails with both hands
   for(const arm of ['RH','LH'])P[arm]=mixA(P[arm],[d.x+(arm==='RH'?.16:-.16),-.42,d.z],k)
  }
  settleP(p,P,face,dt,21);palmOf(p,{kind:'take'})
+}
+const stumpGoal=new V()
+// The bails are off. Is he home?  Worked out on the same clock as the throw, independent of render speed.  extra: from the hands to the bails.
+function checkRun(s,rest,extra){
+ const r=s.relay;r.checked=true;r.broken=rest;sound('wicket')
+ const ground=runTravel((s.time+r.launch+r.flight+extra-r.setOff)/r.strideTime,s.attempts)
+ const z=r.runner===hitter?8.98-18.28*ground:-9.3+18.46*ground
+ if(r.end*z<8.84){
+  s.wicket='Run out';s.run=s.attempts-1
+  s.dismissed=r.runner===hitter?s.batter:partner
+  s.why=(r.direct?'Direct hit. ':'')+s.dismissed.name+' short of the crease'
+  s.replayed=true
+ }else if(!s.told)stamp('Safe!',(r.runner===hitter?s.batter:partner).name+' is home','bad')
 }
 // Evaluate after poses. The throwing palm and the receiving palm are in world space.
 function returnBall(s,rest){
@@ -168,26 +183,25 @@ function returnBall(s,rest){
   showBall(ball.position.clone(),null,0);return
  }
  const k=clamp((rest-r.launch)/r.flight),from=r.from||p.palm
- const dest=r.receiver.receiving&&r.receiver.palm?r.receiver.palm:a.target
+ const dest=r.direct?stumpGoal.set(0,.52,r.end*10.06):r.receiver.receiving&&r.receiver.palm?r.receiver.palm:a.target
  const pos=from.clone().lerp(dest,k)
  pos.y+=4.905*r.flight*r.flight*k*(1-k)
  if(!r.sent){sound('release');r.sent=true}
+ if(r.direct){
+  if(k>=1){
+   if(!r.taken){r.taken=true;r.gather=rest;checkRun(s,rest,0)}
+   // off the stumps it runs away on the other side
+   const q=rest-r.gather,go=2.2*(1-Math.exp(-q*1.9)),dx=dest.x-from.x,dz=dest.z-from.z,d=hypot(dx,dz)||1
+   pos.set(dest.x+dx/d*go+.25*go,max(radius,.52+.9*q-4.905*q*q),dest.z+dz/d*go)
+  }
+  showBall(pos,null,rest);return
+ }
  if(k>=1&&!r.taken&&r.receiver.receiving){sound('glove');r.taken=true;r.gather=rest}
  if(r.close&&r.taken){
   const sweep=clamp((rest-r.gather)/.18)
   pos.lerp(new V(0,.72,r.end*10.06),ease(sweep))
   if(sweep>=1&&!r.checked){
-   r.checked=true
-   // Evaluate the runner on the same clock as the throw, independent of render speed.
-   const ground=runTravel((s.time+r.launch+r.flight+.18-r.setOff)/r.strideTime,s.attempts)
-   const z=r.runner===hitter?8.98-18.28*ground:-9.3+18.46*ground
-   if(r.end*z<8.84){
-    s.wicket='Run out';s.run=s.attempts-1
-    s.dismissed=r.runner===hitter?s.batter:partner
-    s.why=s.dismissed.name+' short of the crease'
-    r.broken=rest;s.replayed=true
-    sound('wicket')
-   }
+   checkRun(s,rest,.18)
   }
  }
  showBall(pos,null,rest)

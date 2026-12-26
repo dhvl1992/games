@@ -36,7 +36,7 @@ const throwEnd=a=>a.target||new V(0,.95,(a.end.z>0?1:-1)*10.2);
 function poseAct(p,a,r,dt,look,t0=0){
  const along=Math.atan2(a.dir[0],a.dir[1]),k=a.kind;
  if(k==='leap'||k==='take'||k==='dive')p.fig.palms(r>-.32&&r<.022)
- let P,thrown=false,pushing=false,q0=0,face=k==='dive'||k==='pick'?along:look;
+ let P,thrown=false,pushing=false,q0=0,face=a.side?a.facing:k==='dive'||k==='pick'?along:look;
  if(k==='take'){
   P=takeP(p,a,r);
   if(a.run2){
@@ -51,26 +51,30 @@ function poseAct(p,a,r,dt,look,t0=0){
   if(k==='pick'||k==='barrier'){const to=throwEnd(a);if(!a.hold&&r>.10)face=Math.atan2(to.x-p.position.x,to.z-p.position.z)}
   P=k==='dive'?diveP(a,r):k==='leap'?leapP(a,r,a.run2?hypot(a.run2.evx,a.run2.evz):0):stopP(a,a.hold?min(.22,r):r);
   if(k==='dive'&&a.launch&&r>a.launch-throwAt+.15){
+   if(!p.slid&&p.P&&!p.snap){// he throws from where the dive took him, not from where it began
+    const [x,,z]=p.P.hip,s=sin(p.face),c=cos(p.face);p.slid=[x*c+z*s,z*c-x*s];for(const n of ['hip','LF','RF'])p.P[n]=[p.P[n][0]-x,p.P[n][1],p.P[n][2]-z]
+   }
    const q=throwEnd(a);face=Math.atan2(q.x-p.position.x,q.z-p.position.z)
    P=stopP(a,r-a.launch+throwAt)
-  }
+  }else p.slid=null
   if(k==='leap')face=look;// he turns to the ball and goes straight up
   p.fig.root.position.set(p.position.x,0,p.position.z);P=fromShoulders(p,P);P.fly=true;
   // The ball is in his hand: from here on the body moves as the recorded thrower did.
-  const q=k==='dive'?(a.launch?r-a.launch+throwAt:-1):k==='leap'||a.hold?-1:r,w=ease(clamp((q-.07)/.25));q0=q;
+  const q=k==='dive'?(a.launch?r-a.launch+throwAt:-1):k==='leap'||a.hold?-1:r,w=k==='dive'?+!!p.slid:ease(clamp((q-.07)/.25));q0=q;
   if(w>0){P=mixP(P,throwP(q),w);P.rel=P.fly=true;thrown=q>.12;pushing=q>.24&&q<.86}
  }
- p.now=thrown?['fielder-throw',q0-.60,a]:k==='take'?[p===keeper?'keeper-keep-take':a.end.y<.95?'fielder-catch-low':a.end.y<1.65?'fielder-catch-chest':'fielder-catch-high',r,a]:[k==='dive'?(a.roll?'fielder-dive-roll':'fielder-dive-slide'):'fielder-'+k,r,a]
+ p.now=thrown?['fielder-throw',q0-.60,a]:k==='take'?[p===keeper?'keeper-keep-take':a.end.y<.95?'fielder-catch-low':a.end.y<1.65?'fielder-catch-chest':'fielder-catch-high',r,a]:[k==='dive'?(a.side?'fielder-dive-side':a.save?'fielder-dive-rope':a.roll?'fielder-dive-roll':'fielder-dive-slide'):'fielder-'+k,r,a]
  // Turn quickly into the dive while he is still on his feet.
- const go=1-Math.exp(-dt*(thrown?80:k==='dive'?r<-a.lead+.07?34:70:r>-.13&&r<.08?55:18));
+ const go=1-Math.exp(-dt*(thrown?k==='dive'?lerp(9,80,ease(clamp((q0-.12)/.28))):80:k==='dive'?r<-a.lead+.07?34:70:r>-.13&&r<.08?55:18));
  if(!p.P||p.snap){p.P=P;p.face=face;p.snap=false}
  else{p.P=mixP(p.P,P,go);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*(k==='dive'?22:12)))}
- const off=k==='dive'||k==='leap'&&r<a.up+.02;place(p,off?p.P:plant(p,{...p.P},dt,pushing));if(off)p.fresh=true;palmOf(p,a);
+ const at=k==='dive'&&p.slid;if(at){p.position.x+=at[0];p.position.z+=at[1]}
+ const off=k==='dive'||k==='leap'&&r<a.up+.02;place(p,off?p.P:plant(p,{...p.P},dt,pushing));if(off)p.fresh=true;palmOf(p,a);if(at){p.position.x-=at[0];p.position.z-=at[1]}
 }
 // Where the ball sits once he has it.
 function palmOf(p,a){
- const L=p.fig.b.haL,R=p.fig.b.haR,q=(p.palm||=new V()),w=p.palmL||=new V();
- q.set(-.085,-.012,.03).applyQuaternion(R.quaternion).add(R.position);w.set(.085,-.012,.03).applyQuaternion(L.quaternion).add(L.position);
- if(q.distanceTo(w)<.24&&a.kind!=='leap')q.lerp(w,.5);
+ const other=a.side&&a.left,L=other?p.fig.b.haR:p.fig.b.haL,R=other?p.fig.b.haL:p.fig.b.haR,k=other?-1:1,q=(p.palm||=new V()),w=p.palmL||=new V();
+ q.set(-.085*k,-.012,.03).applyQuaternion(R.quaternion).add(R.position);w.set(.085*k,-.012,.03).applyQuaternion(L.quaternion).add(L.position);
+ if(q.distanceTo(w)<.24&&a.kind!=='leap'&&!a.save&&!(a.side&&a.one))q.lerp(w,.5);
  q.applyQuaternion(p.fig.root.quaternion).add(p.fig.root.position);q.y=max(radius,q.y);
 }

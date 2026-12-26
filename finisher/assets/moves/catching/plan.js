@@ -72,6 +72,11 @@ function planCatch(s){
  else act.kind=far>1.4&&short>.30&&quick>7&&h<.7&&Math.random()<.5?'dive':far<1.5&&h<.5?'barrier':'pick';
  act.roll=act.kind==='dive'&&!act.lost&&(s.drop&&!close?s.drop.roll:act.end.y>.95);
  if(close)act.one=far>1.05;
+ const look=p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-f.start.x,9-f.start.z);
+ if(s.saved){act.save=act.one=true;act.kind='dive';act.roll=false}
+ else if(act.kind==='dive'&&!act.lost&&(close||far<=2.6)&&act.end.y<1.6&&sideWays(act.dir,look)){
+  act.side=true;act.roll=false;act.one=far>1.05||!air;const l=Math.atan2(act.dir[0],act.dir[1]);act.facing=l+(wrapA(look-l)>0?1:-1)*PI/2;// square to the way he goes, chest to the ball
+ }
  act.back=act.kind==='dive'?diveFit(act):act.kind==='leap'?min(.06,far):act.kind==='pick'?min(.34,far):act.kind==='barrier'?min(.24,far):close?min(far,.12):min(.30,far);
  act.spot=new V(act.end.x-act.dir[0]*act.back,0,act.end.z-act.dir[1]*act.back);act.start=f.start.clone();
  const way=act.way=max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,.55)/gravity);
