@@ -99,8 +99,12 @@ Not drawn after a film. The run, gravity and the grass give the move; only the j
 | Falling back catch | up with both hands, heels, seat, back, and the legs swing over |
 | When | flying: running hard with no time left. Falling back: the ball is over his head. About 1 catch in 9 together |
 
+| Six knocked back (`saves.js`) | the ball is below 2.92 m at the rope and a man can be there: one hand, jump up to 0.8 m. Nobody is out. He lands, runs after it and throws: two runs, not six |
+| Diving save | as before, but he is up 0.4 s sooner and throws |
+| Crunch: last over, or 12 or less to win | they go for balls 0.3 m to 0.7 m further away, and hold on to more of them |
+
 - He never flies if the slide would take him over the rope.
-- They change how a catch looks, not which balls are caught.
+- The two catches change how a catch looks, not which balls are caught. The saves do change runs: a real ball, a real man near it.
 - `tests/fielding.js` checks gravity, joint speeds and that the ball stays off the grass.
 
 ## The throw (`fielding/throwing.js`)

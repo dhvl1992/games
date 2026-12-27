@@ -71,7 +71,7 @@ function planCatch(s){
  const act={p,kind:'take',end:end.clone(),dir:far>.05?[dx/far,dz/far]:[0,-1],far,back:0,roll:false,air,lost:false,out:!!s.wicket,wait:0,time:s.time,one:false,run:false};
  const short=far-runReach(s.time)*pace,last=s.path.at(-2)||end,quick=hypot(end.x-last.x,end.z-last.z)/dt;
  if(!s.fielder){// chasing a four: a full dive at the rope, and the ball just beats him
-  if(p===bowler||short<.5||short>2.6)return null;
+  if(p===bowler||short<.5||short>(crunch()?3.3:2.6))return null;
   act.kind='dive';act.lost=true;act.far=far-short+.5;act.end.set(f.start.x+act.dir[0]*act.far,.10,f.start.z+act.dir[1]*act.far);
  }else if(p===bowler)act.kind=air||far<.6?'take':'pick';
  else if(p===keeper&&s.miss)act.kind=abs(end.x-s.keep.met)>.95?'dive':'take';// side-steps, never crossing his feet
@@ -83,19 +83,21 @@ function planCatch(s){
  act.roll=act.kind==='dive'&&!act.lost&&(s.drop&&!close?s.drop.roll:act.end.y>.95);
  if(close)act.one=far>1.05;
  const look=p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-f.start.x,9-f.start.z);
- if(s.saved){act.save=act.one=true;act.kind='dive';act.roll=false}
+ if(s.tipped){act.kind='leap';act.one=act.tip=true;act.roll=false}
+ else if(s.saved){act.save=act.one=true;act.kind='dive';act.roll=false}
  else if(act.kind==='dive'&&!act.lost&&!act.fly&&(close||far<=2.6)&&act.end.y<1.6&&sideWays(act.dir,look)){
   act.side=true;act.roll=false;act.one=far>1.05||!air;const l=Math.atan2(act.dir[0],act.dir[1]);act.facing=l+(wrapA(look-l)>0?1:-1)*PI/2;// square to the way he goes, chest to the ball
  }
  const fit=act.fly?flyFit(act):null;if(act.fly&&fit==null){act.fly=false;act.roll=true}// no room for it: a forward roll
  act.back=fit??(act.kind==='dive'?diveFit(act):act.kind==='leap'?min(.06,far):act.kind==='pick'?min(.34,far):act.kind==='barrier'?min(.24,far):close?min(far,.12):min(.30,far));
  act.spot=new V(act.end.x-act.dir[0]*act.back,0,act.end.z-act.dir[1]*act.back);act.start=f.start.clone();
- const way=act.way=max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,.55)/gravity);
+ const way=act.way=max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,act.tip?.80:.55)/gravity);
  if(act.fall)act.after=fallAfter(up);
  act.lead={dive:act.lead,leap:up+.24,take:.60,barrier:.26,pick:.12}[act.kind];
  // Near the bat there is no time to think: straight to it.
  act.hurry=max(1,way/max(.01,runReach(max(.02,s.time-(act.kind==='dive'?act.lead:.10)))*pace))*pace;
  if(!close&&p!==bowler)chase(act,s,{dive:act.lead,leap:0,take:0,barrier:.12,pick:.02}[act.kind],pace);
+ if(act.tip)tipAfter(act);
  return act;
 }
 // The place of a body part in front of a body that is pitched forward by q.

@@ -50,7 +50,7 @@ function diveFit(a){
  // He threw himself forward, so he keeps going forward: nobody rolls on the spot. But he stops inside the rope.
  const d=a.dir,E=a.end,b=E.x*d[0]+E.z*d[1],room=-b+sqrt(max(0,b*b+(rope-.75)**2-E.x*E.x-E.z*E.z)),rest=K.at(-1)[1][1]-k[1];
  a.carry=min(max(a.push,a.roll?1.3:.9),max(.15,room/rest));
- a.lead=min(a.time-.08,at+(a.roll?.24:.16));a.land=(a.roll?.42:.29)-at;a.after=a.roll?1.30:1.60;
+ a.lead=min(a.time-.08,at+(a.roll?.24:.16));a.land=(a.roll?.42:.29)-at;a.after=a.roll?1.30:a.save?1.22:1.60;// at the rope he hurries: up and throw
  return min(a.hold,a.far);
 }
 function diveP(a,r){

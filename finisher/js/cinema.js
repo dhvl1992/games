@@ -4,6 +4,7 @@ function feature(s){
  if(s.padHit||s.wide)return ''
  if(s.wicket==='Bowled')return 'stumps'
  if(s.wicket==='Caught'&&s.fielder&&['leap','dive'].includes(s.act?.kind))return 'hands'
+ if(s.saved)return 'hands'
  if(!s.wicket&&!s.edge&&s.run>=4&&
     (score+(s.scored?0:s.run)>=target||s.run===6&&(s.exitSpeed>=34||balls<=6)))return 'drive'
  return ''
@@ -17,7 +18,7 @@ function clearCut(){
 function beginCut(s){
  s.cut=feature(s)
  if(!s.cut||compact||calm){s.cut='';return}
- s.replayLength=cutLength[s.cut];s.beats={};s.lens=s.look=s.cameraSide=s.cameraSide2=null
+ s.replayLength=s.saved?s.tipped?4.1:3.8:cutLength[s.cut];s.beats={};s.lens=s.look=s.cameraSide=s.cameraSide2=null
  if(s.cut==='hands')s.act.thump=false
  document.body.classList.add('cinema');clearStamp();muffle(true)
  c.clearRect(0,0,W,H);view.style.transform='';freeze=jolt=0
@@ -62,7 +63,7 @@ function filmAction(s,t){
   sample(s,at,v);moveField(s,at,rest);coverWickets(s,at,rest)
   const f=s.fielder.p
   if(f.act)f.snap=true
-  f.fig.palms(r>-.38&&r<.022)
+  f.fig.palms(r>-.38&&r<(s.act.tip?.35:.022))
   focus=f.position;pose+=.46+at+rest
   beat(s,'catch',delta>=0,'glove')
   beat(s,'rise',rest>.65,'cheer',.74)
@@ -101,11 +102,15 @@ function directCut(s){
   if(t>=2.05&&s.cameraSide2==null)s.cameraSide2=infield(p.position,1.36,4.6)(face)
   const h=joint(p,'head',.11),hand=p.palm||a.end
   // Close on the final catch pose, compensating for the reach of the skinned arms.
-  if(p.palm&&p.act){
+  if(p.palm&&p.act&&!(a.tip&&(p.act!==a||p.clock>.012))&&!(s.saved&&p.clock>s.relay?.launch)){
    const weight=ease(clamp((p.clock+.075)/.075))
    ball.position.lerp(p.palm,weight)
   }
-  const w=ease(clamp((t-2.48)/1.07))
+  const w=a.tip?0:ease(clamp((t-2.48)/1.07))*(s.saved?.25:1)
+  if(a.tip&&t>=1.9){// wide enough for the man and the ball he knocked back
+   const chest=joint(p,'chest'),gap=hypot(chest.x-ball.position.x,chest.z-ball.position.z),center=chest.lerp(ball.position,.42);center.y=1.45
+   s.wide3=max(s.wide3||0,gap);lensAt(center,face+s.cameraSide*1.15,8,1.5,3.7,s.wide3+2.2);return
+  }
   if(t<1.17){
    const center=joint(p,'chest'),lead=a.end.clone().sub(center).multiplyScalar(.38)
    center.add(lead.clampLength(0,.85))// a little ahead of him, but he stays in the picture while he runs
