@@ -26,4 +26,6 @@ function drawSides(){
  bowlers=p.slice(0,3);keeperMan=p[3];spareMan=p[4];
  batters=p.slice(5,16).map((m,i)=>({...m,...positions[i],type:['Anchor','Destroyer','Technician','Innovator','Finisher','Technician','Destroyer','Destroyer'][i]||'Tailender'}));
 }
-const battingSide=()=>batters[0].name+' XI',bowlingSide=()=>bowlers[2].name+' XI';
+// The draft trial (js/draft.js) names the sides after their captains.
+let drafting=false,captains=null;
+const battingSide=()=>(captains?captains.bat():batters[0].name)+' XI',bowlingSide=()=>(captains?captains.bowl():bowlers[2].name)+' XI';
