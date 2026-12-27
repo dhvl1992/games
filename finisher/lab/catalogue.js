@@ -12,7 +12,7 @@ const actions={
   'bowl-upright':['Medium: high hands','Bowling'],'bowl-side-on':['Medium: side-on','Bowling'],
   'bowl-roller':['Spin: walk-in','Bowling'],'bowl-arch':['Spin: hands over head','Bowling'],'bowl-dart':['Spin: quick arm','Bowling'],'bowl-wing':['Spin: high kick','Bowling'],
   'bowl-pivot':['Spin: pivot','Bowling'],'bowl-wrist':['Spin: wrist','Bowling'],'bowl-loop':['Spin: loop','Bowling'],
-  'joy-roar':['Fist pump','Celebrations'],'joy-sky':['Fist to the sky','Celebrations'],'joy-wide':['Arms wide','Celebrations'],'joy-ear':['Hand to the ear','Celebrations'],'joy-jump':['Double jump','Celebrations'],'joy-wings':['Wings','Celebrations'],'joy-leap':['Running leap','Celebrations']}},
+  'joy-calm':['Calm','Celebrations'],'joy-twirl':['Magic wrist','Celebrations'],'joy-archer':['Archer','Celebrations'],'joy-finger':['One finger up','Celebrations'],'joy-salute':['March and salute','Celebrations']}},
  keeper:{name:'Keeper',list:{'keep-crouch':['Crouch','Waiting'],'keep-take':['Take the ball','Taking']}},
  fielder:{name:'Fielder',list:{
   ready:['Ready position','Waiting'],slip:['Slip crouch','Waiting'],run:['Running','Moving'],sad:['Sad walk','Moving'],
