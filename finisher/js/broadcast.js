@@ -99,7 +99,7 @@ function planReturn(s){
  }
  const options=[1,-1].map(end=>{
   // Behind the stumps as the ball sees them: it comes in over the bails to his hands.
-  const stump=new V(0,0,end*10.06),to=stump.clone().addScaledVector(stump.clone().sub(a.end).setY(0).normalize(),.62)
+  const stump=new V(0,0,end*10.06),to=stump.clone().addScaledVector(stump.clone().sub(a.end).setY(0).normalize(),.70)
   const cover=reserve(end>0?keeper:bowler,to)
   const distance=a.end.distanceTo(to),flight=clamp(distance/31,.24,2.55)
   const runnerAtEnd=(s.run===1)===(end>0)?runner:hitter
@@ -114,7 +114,7 @@ function planReturn(s){
  const backup=reserve(null,behind)
  const targetPoint=cover.to.clone().setY(1.02)
  const dir=a.end.clone().sub(cover.to).setY(0).normalize()
- targetPoint.addScaledVector(dir,.44)
+ targetPoint.addScaledVector(dir,.46)
  a.target=targetPoint
  a.launch=launch
  // Close to the stumps with one of them struggling: he throws at the stumps himself.
@@ -130,7 +130,8 @@ const stumpRoom=.46;
 const bodyOf=s=>[s.intent.rootX+.13*batSide(),s.intent.meetZ+(shotBook[s.shot]?.back?.38:-.42)]
 function solidsOf(s,self){
  const list=[[0,10.06,stumpRoom],[0,-10.06,stumpRoom],[ump.position.x,ump.position.z,.62]]
- if(!s.run&&s.intent)list.push([...bodyOf(s),.72],[runner.position.x,-8.6,.62])
+ if(!s.run&&s.intent)list.push([...bodyOf(s),.72],[runner.position.x,-8.4,.72])
+ else if(self===bowler)list.push([runner.position.x,-8.2,.72])
  else if(s.intent&&self===keeper)list.push([...bodyOf(s),.62])
  return list
 }
@@ -162,20 +163,40 @@ function bowAt(w,p){
  if(!w)return
  const f=clamp(((p.x-w.x)*w.ux+(p.z-w.z)*w.uz)/w.L)*(w.off.length-1),i=min(w.off.length-2,floor(f)),o=lerp(w.off[i],w.off[i+1],f-i);p.x+=w.px*o;p.z+=w.pz*o
 }
-// The ball lies at the batter's feet: he picks it up from the other side of it, and stays out of the batter.
+// Where the batter's body and bat really are after his shot, seen from above: he is put in that pose for a moment. [x1, z1, x2, z2, radius]
+function outlineOf(s){
+ const f=hitter.fig,was={shot,moving:hitter.moving,face:hitter.face,at:hitter.position.clone(),arm:f.lastArm,hold:f.hold,fix:f.batFix?.clone()},out=[]
+ shot=s;hitter.moving=false
+ for(const rel of [.35,s.time,s.time+.8]){
+  hitter.position.set(s.intent.rootX,0,s.intent.meetZ);f.lastArm=null;f.hold=null;solveBatter(s.contact+rel,0)
+  const b=f.b,at=v=>{const w=v.clone().applyQuaternion(f.root.quaternion).add(f.root.position);return [w.x,w.z]},put=(u,v,r)=>out.push([...at(u),...at(v),r]),blade=k=>f.bat.position.clone().addScaledVector(new V(0,-1,0).applyQuaternion(f.bat.quaternion),k)
+  for(const k of ['L','R']){put(b['th'+k].position,b['sh'+k].position,.085);put(b['sh'+k].position,b['ft'+k].position,.085);put(b['ua'+k].position,b['fa'+k].position,.05);put(b['fa'+k].position,b['ha'+k].position,.05)}
+  put(b.hips.position,b.chest.position,.14);put(b.head.position,b.head.position,.13);put(blade(.1),blade(.84),.05)
+ }
+ shot=was.shot;hitter.moving=was.moving;hitter.face=was.face;hitter.position.copy(was.at);f.lastArm=was.arm;f.hold=was.hold;if(was.fix)f.batFix.copy(was.fix)
+ return out
+}
+const gapTo=(q,x,z)=>{const dx=q[2]-q[0],dz=q[3]-q[1],l=dx*dx+dz*dz,k=l>1e-8?clamp(((x-q[0])*dx+(z-q[1])*dz)/l):0;return hypot(x-q[0]-dx*k,z-q[1]-dz*k)-q[4]}
+// The ball lies near the batter. From which side can a man bend down for it without touching him? His feet and his head both need a free place.
 function besideHim(s,a){
- if(s.run||!s.intent)return
- const [bx,bz]=bodyOf(s),dx=a.end.x-bx,dz=a.end.z-bz,d=hypot(dx,dz)||1;if(hypot(a.spot.x-bx,a.spot.z-bz)>.78||d>1.1)return
- let ux=dx/d,uz=dz/d;if(d<.12){ux=batSide();uz=0}
- // Not into the stumps either.
- if(hypot(a.end.x+ux*.42,a.end.z+uz*.42-10.06)<stumpRoom+.1){ux=(a.end.x||ux)>0?1:-1;uz=0}
- a.back=.42;a.spot.set(a.end.x+ux*.42,0,a.end.z+uz*.42);a.dir=[-ux,-uz];a.way=max(.05,hypot(a.spot.x-a.start.x,a.spot.z-a.start.z))
+ if(s.run||!s.intent||!shotBook[s.shot]||hypot(a.end.x-s.intent.rootX,a.end.z-s.intent.meetZ)>5)return null
+ const body=outlineOf(s),free=(x,z)=>min(...body.map(q=>gapTo(q,x,z))),own=Math.atan2(-a.dir[0],-a.dir[1]);let best=null
+ for(let i=0;i<32;i++)for(const back of [.34,.44,.54,.60]){
+  const t=own+(i-16)*PI/16,ux=sin(t),uz=cos(t),x=a.end.x+ux*back,z=a.end.z+uz*back
+  const tight=max(0,.34-free(x,z))+max(0,.27-free(x-ux*.36,z-uz*.36))+max(0,.62-hypot(x,z-10.06)),cost=12*tight+abs(i-16)*.02+(back-.34)*.5+.05*hypot(x-a.start.x,z-a.start.z)
+  if(!best||cost<best.cost)best={cost,tight,ux,uz,x,z,back}
+ }
+ // Right under him: nobody can get at it. The fielder stops beside him and the ball stays where it is.
+ const under=best.tight>.13;if(under){best.back=1.0;best.x=a.end.x+best.ux*1.0;best.z=a.end.z+best.uz*1.0;s.stop=new V(best.x,0,best.z)}
+ a.back=best.back;a.spot.set(best.x,0,best.z);a.dir=[-best.ux,-best.uz];a.way=max(.05,hypot(a.spot.x-a.start.x,a.spot.z-a.start.z))
+ const list=[];for(const q of body)for(const k of [0,.5,1])list.push([lerp(q[0],q[2],k),lerp(q[1],q[3],k),q[4]+.36])
+ return list
 }
 // A throw takes a long stride. He shortens it when somebody or the stumps are in front of him.
 function shortStride(s,p,P,face){
  const x=P.hip[0]*cos(face)+P.hip[2]*sin(face),z=P.hip[2]*cos(face)-P.hip[0]*sin(face),D=hypot(x,z);if(D<.12)return P
  const list=solidsOf(s,p);for(const m of [hitter,runner,s.relay?.receiver])if(m&&m!==p&&!m.hidden)list.push([m.position.x,m.position.z,.66])
- const k=freeRun(p.position,[x/D,z/D],D,list)/D-1;if(k>-.01)return P
+ const k=freeRun(p.position,[x/D,z/D],D,list.map(q=>[q[0],q[1],q[2]+.16]))/D-1;if(k>-.01)return P
  const lx=P.hip[0]*k,lz=P.hip[2]*k;for(const j of ['hip','LF','RF'])P[j]=[P[j][0]+lx,P[j][1],P[j][2]+lz]
  return P
 }
@@ -186,12 +207,18 @@ function freeRun(p,dir,most,list){
 }
 // Two men never stand in one place. The man with the ball goes first, then the one at the stumps; the others step out of his way.
 const clearOf=.92
+// The place of a running batter nearest to p: the bat goes in front of him, and in a dive all of him is on the ground.
+function runnerAt(r,p){
+ const o=r.position;if(!r.moving)return [o.x,o.z]
+ const d=r.diving||0,h=r.heading||0,k=clamp((p.x-o.x)*sin(h)+(p.z-o.z)*cos(h),-.75*d,.62+.75*d);return [o.x+sin(h)*k,o.z+cos(h)*k]
+}
 function keepApart(s,rest=0){
  const a=s.act,first=a?.p||(s.fielder||s.pursuit)?.p,second=s.relay?.receiver,men=[first,second,keeper,bowler,...field].filter((p,i,all)=>p&&!p.hidden&&all.indexOf(p)===i)
  for(let i=1;i<men.length;i++){
   const p=men[i].position
   for(const other of [hitter,runner,...men.slice(0,i)]){
    const o=other.position;let x=o.x,z=o.z,room=clearOf
+   if(other===hitter||other===runner){[x,z]=runnerAt(other,p);room=.80}
    if(other===first&&a?.kind==='dive'&&other.act===a){// all of him: from his feet to his hands
     const long=(a.back+.7)*ease(clamp((other.clock+a.lead)/a.lead)),k=clamp((p.x-x)*a.dir[0]+(p.z-z)*a.dir[1],0,long);x+=a.dir[0]*k;z+=a.dir[1]*k;room=.72
    }
@@ -204,8 +231,8 @@ function keepApart(s,rest=0){
   }
  }
  // The man with the ball makes room for the runners too, as soon as he has it.
- const free=first&&a?.kind!=='dive'?ease(clamp((rest-.10)/.35)):0
- if(free&&!first.hidden)for(const other of [hitter,runner]){const p=first.position,dx=p.x-other.position.x,dz=p.z-other.position.z,d=hypot(dx,dz);if(d<clearOf&&d>.02){const k=(clearOf-d)*free/d;p.x+=dx*k;p.z+=dz*k}}
+ const free=!first||a?.kind==='dive'?0:rest>0||!a?.spot?ease(clamp((rest-.10)/.35)):clamp(hypot(first.position.x-a.spot.x,first.position.z-a.spot.z)/.4)
+ if(free&&!first.hidden)for(const other of [hitter,runner]){const p=first.position,[x,z]=runnerAt(other,p),dx=p.x-x,dz=p.z-z,d=hypot(dx,dz),room=a?.bow!==undefined&&!s.run&&other===hitter?0:.84;if(d<room&&d>.02){const k=(room-d)*free/d;p.x+=dx*k;p.z+=dz*k}}
  for(const m of men){
   if(m.act?.kind==='dive')continue
   const p=m.position,z=p.z-(p.z>0?1:-1)*10.06,d=hypot(p.x,z);if(d<stumpRoom-.04&&d>.01){const k=(stumpRoom-.04)/d;p.x*=k;p.z+=z*(k-1)}
@@ -245,7 +272,7 @@ function receivePose(p,dt){
  if(shot.relay.close&&!shot.relay.direct&&p.gatherTime>0){
   const d=toLocal(p,new V(0,.72,10.06*shot.relay.end)),k=ease(clamp(p.gatherTime/.15))
   P.hipR[0]+=.30*k;P.spine[0]+=.28*k;P.hip[1]-=.06*k// down to the bails with both hands
-  for(const arm of ['RH','LH'])P[arm]=mixA(P[arm],[d.x+(arm==='RH'?.16:-.16),-.42,d.z],k)
+  for(const arm of ['RH','LH'])P[arm]=mixA(P[arm],[d.x+(arm==='RH'?.21:-.21),-.42,d.z],k)
  }
  settleP(p,P,face,dt,21);palmOf(p,{kind:'take'})
 }

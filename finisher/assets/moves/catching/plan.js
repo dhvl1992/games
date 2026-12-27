@@ -97,11 +97,18 @@ function planCatch(s){
  const way=act.way=behind?hypot(act.spot.x-act.start.x,act.spot.z-act.start.z):max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,act.tip?.80:.55)/gravity);
  if(act.fall)act.after=fallAfter(up);
  act.lead={dive:act.lead,leap:up+.24,take:.60,barrier:.26,pick:.12}[act.kind];
- // Near the bat there is no time to think: straight to it.
- act.hurry=max(1,way/max(.01,runReach(max(.02,s.time-(act.kind==='dive'?act.lead:.10)))*pace))*pace;
  if(!close&&p!==bowler)chase(act,s,{dive:act.lead,leap:0,take:0,barrier:.12,pick:.02}[act.kind],pace);
  // Round the stumps, the batter and the umpire, never through them.
- if(act.kind!=='dive'&&!(p===keeper&&s.miss)){const list=solidsOf(s,p);if(!act.air&&!act.run2)besideHim(s,act);act.bow=bowRound(act.start,act.spot,list);if(act.kind==='pick')act.on=freeRun(act.spot,act.dir,1,list)}
+ if(act.kind!=='dive'&&!(p===keeper&&s.miss)){
+  let list=solidsOf(s,p);const him=!act.air&&!act.run2&&act.kind!=='take'?besideHim(s,act):null
+  if(him)list=[...list.filter(q=>q[2]!==.72),...him]
+  act.bow=bowRound(act.start,s.stop||act.spot,list)
+  if(s.stop){s.stopBow=act.bow;return null}
+  // Beside the batter he steps back with the ball, not on into him.
+  if(act.kind==='pick')act.on=freeRun(act.spot,act.dir,1,list),act.on<.4&&him&&(act.on=-.45)
+ }
+ // Near the bat there is no time to think: straight to it.
+ act.hurry=max(1,act.way/max(.01,runReach(max(.02,s.time-(act.kind==='dive'?act.lead:.10)))*pace))*pace;
  if(act.tip)tipAfter(act);
  return act;
 }

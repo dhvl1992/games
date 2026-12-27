@@ -123,7 +123,7 @@ function resetPlayers(){
  for(const p of players){p.runningHome=0;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.diving=p.goT=0;p.batLeft=false;p.snap=true}
  const s=laneSide();// the runner and the umpire keep out of his way
  bowler.position.set(s,0,bowlerZ(0));poseHitter(1)
- runner.position.set(-1.47*s,0,-9.3);ump.position.x=-.25*s;placeKeeper()
+ runner.position.set(-1.62*s,0,-9.3);ump.position.x=-.25*s;placeKeeper()
  field.forEach(f=>f.position.copy(f.base))
 }
 let faced=''
@@ -343,17 +343,17 @@ function glideTo(p,a,done,t,r){
  bowAt(a.bow,goal)
  const h=t-(p.mt??-9);p.mt=t
  if(a.kind==='pick'){if(r>0)goal.addScaledVector(goal.clone().set(a.dir[0],0,a.dir[1]),(a.on??1)*(1-Math.exp(-r*3.2)));if(p===bowler&&t<.75)p.position.lerp(goal,.2);else p.position.copy(goal);return}
- if(h<=0||h>.3&&p!==bowler)p.position.copy(goal);else p.position.lerp(goal,1-Math.exp(-(h>.3?.017:h)*15))
+ if(h<=0||h>.3&&p!==bowler)p.position.copy(goal);else p.position.lerp(goal,1-Math.exp(-(h>.3?.017:h)*(a.time<.35?60:15)))// no time to be late at slip
 }
 // at: ball time. rest: seconds since the ball was fielded.
 function moveField(s,at,rest=0){
  const a=s.act,f=s.fielder||s.pursuit
  if(!f)return
- const p=f.p,dest=s.path.at(-1)
+ const p=f.p,dest=s.stop||s.path.at(-1)
  if(a?.tip&&rest>a.go){tipRun(s,a,rest);return}
  if(!a){// chasing a ball he will not reach
   const far=hypot(dest.x-f.start.x,dest.z-f.start.z),go=runReach(at+rest*.5)*(p===bowler?.75:1)
-  if(p!==bowler||at>.21){p.position.lerpVectors(f.start,dest,clamp(go/max(.001,far)));p.position.y=0;p.moving=far>go+.15&&go>.02;p.destination=dest}
+  if(p!==bowler||at>.21){p.position.lerpVectors(f.start,dest,clamp(go/max(.001,far)));p.position.y=0;bowAt(s.stopBow,p.position);p.moving=far>go+.15&&go>.02;p.destination=dest}
   return
  }
  const r=at-s.time+rest
@@ -363,7 +363,7 @@ function moveField(s,at,rest=0){
   p.moving=c.v>1.9;p.watch=rest<=0;p.alert=at>.12
   if(c.v>.05)p.destination=(p.dest||(p.dest=new V())).set(c.x+c.vx,0,c.z+c.vz)
  }else{
-  const go=runReach(at),done=a.way<.05?1:clamp(go*a.hurry/a.way)
+  const go=runReach(at),done=a.way<.05?1:max(clamp(go*a.hurry/a.way),a.time<.35&&p.slot?ease(clamp(at/max(.05,a.time-.02))):0)// slip: he goes with the edge
   if(p!==bowler||at>.21||rest){glideTo(p,a,a.way<.01?1:done,at+rest,r);p.destination=a.end;p.moving=done<1&&go>.02&&!(p===keeper&&s.miss)}
  }
  if(r>-(a.run2?a.lead:a.kind==='dive'?a.lead:{take:.24,barrier:.26,pick:.12,leap:.30}[a.kind])){
@@ -432,15 +432,19 @@ function flight(t){
   moveField(s,at,rest);coverWickets(s,at,rest)
   // The man at your end keeps his bat in the crease until you let go. Then he walks a step or two, ready to run, and goes back if there is nothing.
   const gone=!s.wide&&(s.attempts||s.run===1||s.run===2),turnBack=gone||s.run>=4?0:ease(clamp((after-.30)/.85)),stroll=backing*(1-turnBack)
+  // Hit back at the bowler: the man at that end steps out of his way.
+  if(!s.run&&s.fielder?.p===bowler){const h=laneSide();runner.position.x=-(1.62+.45*ease(clamp(after/.28)))*h}
   if(!s.padHit&&s.wicket!=='Bowled'&&s.wicket!=='Stumped'){runner.position.z=-9.3+stroll;runner.moving=turnBack>0?turnBack<1:backing<1.2;runner.heading=turnBack>0?PI:0}
   if((s.attempts||s.run===1||s.run===2)&&!s.wide&&at+rest>.36){
    const limit=s.attempts||s.run,progress=clamp((at+rest-(s.relay?.setOff??.36))/(s.relay?.strideTime||2.94),0,limit)
    const travel=runTravel(progress,limit)
    // Each has his own side of the pitch, clear of the man at the stumps.
-   const w=laneSide(),again=progress>1,hx=q=>again?-1.55*w:lerp(-.33*m,-1.55*w,clamp(q*4)),rx=q=>again?1.55*w:w*(-1.47+ease(clamp(q*2.4))*3.02)
+   const w=laneSide(),again=progress>1,hx=q=>again?-1.55*w:lerp(-.33*m,-1.55*w,clamp(q*4)),rx=q=>again?1.55*w:w*(-1.62+ease(clamp(q*2.4))*3.17)
+   // Somebody is picking the ball up just where he comes home: he runs wider there.
+   const wide=(x,z,q)=>{const a=s.act;return a?.spot&&hypot(a.spot.x-x,a.spot.z-z)<1.7?Math.sign(x)*.65*ease(clamp((q-.45)/.40)):0}
    // The striker finishes his shot first. He leaves a moment later, runs a touch faster and is home at the same time.
    const wait=clamp((.32*s.time/s.duration-(s.relay?.setOff??.36))/(s.relay?.strideTime||2.94),0,.5),mine=runTravel(progress<1?max(0,progress-wait)/(1-wait):progress,limit),off=progress<1?ease(clamp((after-.32)/.4)):1
-   hitter.position.set(lerp(s.intent.rootX,hx(mine),off),0,lerp(s.intent.meetZ,8.98,off)-18.28*mine);runner.position.set(rx(travel),0,-9.3+18.46*travel+stroll*(1-clamp(progress*1.4)))
+   hitter.position.set(lerp(s.intent.rootX,hx(mine),off)+wide(-1.55*w,-9.3,mine),0,lerp(s.intent.meetZ,8.98,off)-18.28*mine);runner.position.set(rx(travel)+wide(1.55*w,9.16,travel),0,-9.3+18.46*travel+stroll*(1-clamp(progress*1.4)))
    const veer=f=>Math.atan2((f(min(1,travel+.01))-f(max(0,travel-.01))),.3692)
    runner.moving=true;hitter.moving=after>.32
    runner.batLeft=hitter.batLeft=progress>1.04

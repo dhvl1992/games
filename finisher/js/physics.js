@@ -410,7 +410,7 @@ function decide(fixture=null){
  const done={intent,strike,scale,trick,trap,fly,type,bad,throat,duck,leave,charge,keep,nerveThen:calm3,breakPost:clamp(round(stump.x/.114),-1,1),...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
   across,offset,meant:angle,normal,batSpeed,edge,miss,exitSpeed,path,beyond,turns,headings,time,duration,events,
   fielder,pursuit,saved,tipped,catchY,drop,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
- done.act=planCatch(done);nameShot(done)
+ nameShot(done);done.act=planCatch(done)
  return done
 }
 let ballTurn=null// how the ball has turned over since it was hit
