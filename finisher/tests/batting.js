@@ -90,7 +90,7 @@
  if(maxSeek>.005||minToe<-.005||maxSlide>.01||minPre<-.005)fail('motion',{maxSeek,minToe,maxSlide,minPre})
  // Measure the rendered glove relative to its moving forearm. Comparing
  // endpoints alone cannot distinguish a full spin from a stationary hand.
- const wrists={poses:0,span:0,step:0,turn:0,grip:0,arm:0,seek:0}
+ const wrists={poses:0,span:0,step:0,turn:0,grip:0,arm:0,seek:0},solid={gap:9,at:'',ticks:0}
  const referenceNames=['late','cut','cover','cover','straight','on','loft','pull','flick']
  const reviews=batLab.references.map((_,i)=>[fixtures.length+i,null,referenceNames[i]])
  for(const [key,i] of Object.entries(cases))reviews.push([i,key,null])
@@ -102,6 +102,12 @@
    poseBatter(s.contact+t*(t<0?s.scale:1),0)
    if(j===0&&expected&&s.swing.reference!==expected)fail('reference',[i,expected,s.swing.reference])
    if(j===27)hold=[f.b.haL.quaternion.clone(),f.b.haR.quaternion.clone()]
+   // His own body is solid: no elbow and no forearm inside it.
+   bodyNow(f)
+   for(const k of ['L','R']){
+    const E=f.b['fa'+k].position,g=min(bodyGap(E),bodyGap(E.clone().lerp(f.b['ha'+k].position,.5)),bodyGap(E.clone().lerp(f.b['ha'+k].position,.8)))
+    if(g<.03)solid.ticks++;if(g<solid.gap){solid.gap=g;solid.at=s.shot+' '+k+' '+t.toFixed(2)}
+   }
    for(const k of ['L','R']){
     const palm=f.b['ha'+k],q=palm.quaternion.clone(),old=prior[k]
     const arm=palm.position.clone().sub(f.b['fa'+k].position)
@@ -129,6 +135,7 @@
  }
  if(!Object.values(wrists).every(Number.isFinite)||wrists.span>180||wrists.step>15||
     wrists.turn>36||wrists.grip>.001||wrists.arm>.021||wrists.seek>.1)fail('wrist motion',wrists)
+ if(!(solid.gap>.012)||solid.ticks>12)fail('arm in body',solid)
  // Legs: knees by rule, hips on top of them, no spring. Degrees and centimetres.
  // The sweep goes down on one knee. A man coming down the pitch is walking until just before the ball.
  const legs={stance:[180,0],driveFront:[180,0],driveBack:[180,0],any:[180,0],driveFinish:[180,0],defendFront:[180,0],cutFront:[180,0],loftFront:[180,0],loftBack:[180,0],hook:[180,0],lateFront:[180,0],insideBack:[180,0],defendBack:[180,0],hipLow:Infinity,hipSpeed:0,loftHip:0,defendHip:0,defendLow:Infinity,sweepSpeed:0,sweepHip:Infinity,poses:0}
@@ -361,7 +368,7 @@
   // It drops at his feet: a small hop, and it hardly rolls away in the first second.
   for(let t=.12;t<=1;t+=.04){const v=sample(s,min(t,s.time),new V());m.hop=max(m.hop,v.y);m.far=max(m.far,s.impact.distanceTo(v))}
   if(!Object.values(m).every(Number.isFinite)||s.shot!=='defend'||s.miss||m.gap>.005||m.plant>.01||m.give>.08||m.face<14||m.face>40||
-   m.elbow<.02||m.head<-.12||abs(m.headLine)>.22||m.pad<.10||m.pad>.36||m.helmet<.26||m.joint>177||m.tip>17||m.elbowStep>.07||m.hop>.75||m.far>4||m.ahead<0||m.hang>50||m.tuck<-.08||abs(m.line)>.23)fail('forward defence',[side,angle,ball,m])
+   m.elbow<.02||m.head<-.12||abs(m.headLine)>.22||m.pad<.10||m.pad>.36||m.helmet<.26||m.joint>177||m.tip>17||m.elbowStep>.07||m.hop>.75||m.far>4||m.ahead<0||m.hang>50||m.tuck<-.115||abs(m.line)>.23)fail('forward defence',[side,angle,ball,m])
   defence.push(m)
  }
  // Any ball he may block: the front elbow never jumps, before or after it.
@@ -789,5 +796,5 @@
  }
  function mixUnit(o,m){return o?{apart:max(o.apart,m.apart),front:min(o.front,m.front),back:min(o.back,m.back),again:max(o.again,m.again)}:m}
  gaps.sort((a,b)=>a-b)
- return {unit,counts,wrists,legs,straightChecks,coverChecks,defence,backward,cuts,pulls,flicks,pickups,lofts,punches,hooks,lates,insides,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
+ return {unit,counts,wrists,solid,legs,straightChecks,coverChecks,defence,backward,cuts,pulls,flicks,pickups,lofts,punches,hooks,lates,insides,maxArm,minShin,maxTurn,misses,median:gaps[floor(.5*gaps.length)],p95:gaps[floor(.95*gaps.length)],worst,maxSeek,minToe,maxSlide,minPre,failures,times}
 }

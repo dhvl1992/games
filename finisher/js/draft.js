@@ -91,7 +91,7 @@ function takeDiary(o){
 const pay={wicket:12,trick:6,dot:2,win:25,played:5}
 const ranks=[[1,'Street Captain'],[5,'Club Captain'],[10,'District Captain'],[20,'State Captain'],[30,'International Captain'],[50,'Legend']]
 const opens=[// what opens at which level
- [2,'Set your own field'],[3,'Slower ball, flight'],[4,'Bouncer, cross seam, top spin'],[5,'Bowl around the wicket'],
+ [2,'Set your own field'],[3,'Slower ball, flight'],[4,'Bouncer, cross seam, top spin'],
  [10,'Batters bluff more'],[20,'Longer batting sides'],[30,'Sharper batters'],[50,'The best there are']]
 const needFor=n=>50+15*(n-1)// XP from level n to n+1
 function levelOf(xp){let n=1;while(n<50&&xp>=needFor(n)){xp-=needFor(n);n++}return {n,xp,need:needFor(n)}}
@@ -269,7 +269,7 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
  updateChoice=(old=>function(){
   const n=myLevel(),own=current()?.who?.craft
   extraBalls[active]?.forEach((e,i)=>{const soft=['slower','flight'].includes(e.id);$('extra'+i).hidden=!(n>=(soft?3:4)||own==='mystery'||own==='slow'&&e.id==='slower')})
-  $('side').hidden=n<5;document.body.classList.toggle('ownfield',n>=2);$('shots').style.gridTemplateColumns='repeat('+(3+[0,1].filter(i=>!$('extra'+i).hidden).length)+',1fr)'
+  document.body.classList.toggle('ownfield',n>=2);$('shots').style.gridTemplateColumns='repeat('+(3+[0,1].filter(i=>!$('extra'+i).hidden).length)+',1fr)'
   old()
  })(updateChoice)
  recordBall=(old=>function(s,note){old(s,note);const d=deliveries.at(-1);if(d&&s.trap?.shock>=.6&&!s.wide&&(s.wicket||s.miss||s.edge||s.mistimed))d.set=1})(recordBall)

@@ -63,7 +63,7 @@ function poseAct(p,a,r,dt,look,t0=0){
   p.fig.root.position.set(p.position.x,0,p.position.z);P=fromShoulders(p,P);P.fly=true;
   // The ball is in his hand: from here on the body moves as the recorded thrower did.
   const q=k==='dive'?(a.launch?r-a.launch+throwAt:-1):k==='leap'||a.hold?-1:throwTime(a,r),w=k==='dive'?+!!p.slid:ease(clamp((q-.07)/.25));q0=q;
-  if(w>0){P=mixP(P,throwP(q,a.quick),w);P.rel=P.fly=true;thrown=q>.12;pushing=q>.24&&q<.86}
+  if(w>0){P=mixP(P,throwP(q,a.quick),w);P.rel=P.fly=true;if(shot?.fielder?.p===p)P=shortStride(shot,p,P,p.face);thrown=q>.12;pushing=q>.24&&q<.86}
  }
  p.now=thrown?[a.quick?'fielder-throw-quick':'fielder-throw',q0-.60,a]:k==='take'?[p===keeper?'keeper-keep-take':a.end.y<.95?'fielder-catch-low':a.end.y<1.65?'fielder-catch-chest':'fielder-catch-high',r,a]:[a.fly?'fielder-fly':a.tip?'fielder-tip':a.fall?'fielder-fall':k==='dive'?(a.side?'fielder-dive-side':a.save?'fielder-dive-rope':a.roll?'fielder-dive-roll':'fielder-dive-slide'):'fielder-'+k,r,a]
  // Turn quickly into the dive while he is still on his feet.

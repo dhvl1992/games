@@ -17,11 +17,23 @@ function handOn(a,d,at,sg,out){
  out.kink=a.angleTo(out.X);return out;
 }
 const tryH={},bestH={},upA=new V(),axis=new V(),pa=new V(),pb=new V(),E1=new V(),aa=new V(),cq=new Q4(),loc=new V();
+// ---------- his own body is solid ----------
+// Chest, belly and hips as the sculptor made them (shapes.js), each on its own bone. How far a point is outside; less than zero is inside him.
+const bodyParts=[['chest',1.320,.004,.176,.172,.118],['spine',1.10,-.002,.131,.165,.095],['hips',.955,.004,.146,.132,.107]].map(a=>({bone:a[0],a,q:new Q4(),o:new V()})),bodyP=new V();
+const bodyNow=f=>{for(const b of bodyParts){const n=f.b[b.bone];b.o.copy(n.position);b.q.copy(n.quaternion).invert()}};
+function bodyGap(p){
+ let d=9;for(const {bone,a,q,o} of bodyParts){const v=bodyP.copy(p).sub(o).applyQuaternion(q),j=J[bone];d=min(d,ell(v.x+j[0],v.y+j[1]-a[1],v.z+j[2]+a[2],a[3],a[4],a[5]))}
+ return d-.0105;// the shirt
+}
+// How far a hand at p must go to his front to be outside him by "room". Always the same way, so that it never hops from side to side.
+const outStep=new V(),outFront=(p,front,room)=>{let k=0;outStep.copy(p);for(let i=0;i<8;i++){const g=room-bodyGap(outStep);if(g<.001)break;k+=g;outStep.copy(p).addScaledVector(front,k)}return k};
+// An arm next to him: elbow, the middle of the forearm, and the upper arm where it has left the shoulder. Positive: how deep it is inside.
+const armP=new V(),armInside=(S,E,W)=>max(0,.046-bodyGap(E))+max(0,.040-bodyGap(armP.copy(E).lerp(W,.5)))*.8+max(0,.026-bodyGap(armP.copy(S).lerp(E,.72)))*.8;
 // Find the elbow. want: where it would like to point.
-// low: he is only waiting, so the elbow hangs.
-function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08){
+// low: he is only waiting, so the elbow hangs. shy: how early an elbow makes room for a chest that turns towards it.
+function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=0){
  const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26;cq.copy(f.b.chest.quaternion).invert();
- const spine0=f.b.hips.position,spine1=f.b.chest.position;let best=1e9,ang=0;
+ const spine0=f.b.hips.position,spine1=f.b.chest.position;bodyNow(f);let best=1e9,ang=0,least=9;
  // Transport the bend direction itself. A saved angle flips its elbow
  // when the wrist passes through the preferred direction.
  const reference=prior||want
@@ -53,7 +65,8 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08){
   // offsets are in metres and mirror across the pitch for a left-hander.
   // Score the elbow candidates, leaving the handle and arm lengths fixed.
   const shape=lift*(52*max(0,.21+o.W.y-E1.y)+(aside<.05?30:12)*abs(E1.z-o.W.z+aside)+6*abs(sg*(E1.x-o.W.x)+.12))
-  const c=shape+max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
+  const inside=armInside(S,E1,o.W);if(inside<least)least=inside
+  const c=shape+max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+inside*170+(shy?max(0,.13-bodyGap(E1))*shy:0)+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
   if(c<best){best=c;ang=th}
  }
  let angle=prior?clamp2(ang,-step,step):ang
@@ -65,8 +78,11 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08){
   const gap=g3.copy(E1).addScaledVector(arm,u).distanceTo(head)
   angle=lerp(angle,clamp2(ang,-step*1.35,step*1.35),1-smooth(.19,.245,gap))
  }
+ // Out of his body at once, whatever the hurry of the rest.
+ if(prior&&angle!==ang){solve(angle,bestH);const deep=armInside(S,E1,bestH.W);if(deep>.004)angle=clamp2(ang,-step*(1+min(3,deep*80)),step*(1+min(3,deep*80)))}
  solve(angle,bestH)
- return {W:bestH.W.clone(),pole:pa.clone().multiplyScalar(cos(angle)).addScaledVector(pb,sin(angle))}
+ // least: what stays inside him with the best of all elbows. Then the hands themselves are in the wrong place.
+ return {least,E:E1.clone(),W:bestH.W.clone(),pole:pa.clone().multiplyScalar(cos(angle)).addScaledVector(pb,sin(angle))}
 }
 // Keep a separate moving frame on each forearm. Carry the last palm
 // along the arm before measuring pronation. A shaft pointing straight

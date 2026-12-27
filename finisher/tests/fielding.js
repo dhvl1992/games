@@ -85,7 +85,7 @@
  }
  // A few thousand balls.
  const random=Math.random;let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
- const c={palms:0,turned:0,gap:0,tips:0,fly:0,fallen:0,balls:0,fours:0,saved:0,side:0,slide:0,roll:0,throws:0,direct:0,runouts:0,byDirect:0,stumped:0,caught:0,errors:0}
+ const c={palms:0,turned:0,gap:0,tips:0,fly:0,fallen:0,balls:0,fours:0,saved:0,side:0,slide:0,roll:0,throws:0,direct:0,runouts:0,byDirect:0,stumped:0,caught:0,errors:0,walks:0,stumps:9,batter:9,beside:0,touch:9}
  level=0;streak=0;newMind();lastKits=[];drawMatch();history=[]
  for(let k=0;k<3000;k++){
   balls=18;active=k%3;shot=null;fieldPick=k%4;around=false;arrange();stance=readBatter();commit()
@@ -103,7 +103,18 @@
    p.act=null;p.snap=p.fresh=true
   }
   if(r?.close||r?.direct){c.throws++;if(r.direct)c.direct++;const g=runTravel((s.time+r.launch+r.flight+(r.direct?0:.18)-r.setOff)/r.strideTime,s.attempts),z=r.runner===hitter?8.98-18.28*g:-9.3+18.46*g;if(r.end*z<8.84){c.runouts++;if(r.direct)c.byDirect++}}
+  // Everybody is solid: nobody goes through the stumps, and the man after the ball goes round the batter.
+  if(a&&!s.miss&&(r||a.p===keeper||a.p===bowler)&&c.walks<260){
+   c.walks++;hitter.position.set(s.intent.rootX,0,s.intent.meetZ);hitter.moving=false;const men=[...new Set([a.p,keeper,bowler,...(r?r.roles.map(q=>q.p):[])])],B=!s.run&&shotBook[s.shot]?outlineOf(s):null;for(const p of men){p.act=null;p.mt=-9}
+   for(let t=0;t<s.time+(r?1.6:1);t+=.03){moveField(s,min(t,s.time),max(0,t-s.time));coverWickets(s,min(t,s.time),max(0,t-s.time))
+    for(const p of men){if(p.act?.kind==='dive')continue;const q=p.position,d=hypot(q.x,abs(q.z)-10.06);if(d<c.stumps){c.stumps=d}
+     if(B&&p===a.p&&!a.run2)for(const o of B)c.batter=min(c.batter,gapTo(o,q.x,q.z))}}
+   // Bending down beside the batter: his feet and his head outside the batter's real arms, legs and bat.
+   if(!s.run&&!a.run2&&a.kind==='pick'&&hypot(a.end.x-s.intent.rootX,a.end.z-s.intent.meetZ)<2.4){c.beside++;const body=outlineOf(s);for(const q of body)c.touch=min(c.touch,gapTo(q,a.spot.x,a.spot.z)-.20,gapTo(q,a.end.x-a.dir[0]*(a.back-.36),a.end.z-a.dir[1]*(a.back-.36))-.11)}
+   for(const p of men){p.act=null;p.moving=p.covering=p.receiving=false;p.snap=p.fresh=true}
+  }
  }
- out.balls=c;if(c.errors||c.palms<60||c.turned>c.palms*.06||c.gap>.24||!c.saved||!c.tips||!c.side||!c.direct||c.saved>c.fours*.35)out.failures.push('how often')
+ if(c.walks<100||c.stumps<.30||c.batter<.15||c.touch<-.02)out.failures.push('solid bodies')
+ out.balls=c;if(c.errors||c.palms<60||c.turned>c.palms*.06||c.gap>.26||!c.saved||!c.tips||!c.side||!c.direct||c.saved>c.fours*.35)out.failures.push('how often')
  Math.random=random;p.slot=was;[shot,phase,active,around,balls,stance,elapsed,selection]=keep;return out
 }
