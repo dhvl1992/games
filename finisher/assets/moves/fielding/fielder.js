@@ -7,7 +7,7 @@ function settleP(p,P,face,dt,rate=13){// soften changes between poses
  else{const k=1-Math.exp(-dt*(rate+clamp((p.runFor-.05)/.3)*90));p.P=mixP(p.P,P,k);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*11))}
  if((P.run||p!==hitter&&p!==runner&&p!==bowler)&&!P.fly){p.P.run=P.run;const o=plant(p,{...p.P},dt);o.fly=false;place(p,o)}else place(p,p.P);
 }
-function place(p,P){dressHands(p);p.fig.root.position.set(p.position.x,0,p.position.z);p.fig.root.rotation.y=p.face;p.fig.root.visible=!p.hidden;if(!p.hidden){const E=editPose(p,P);p.fig.pose(E);palmsToBall(p,E);posedPalms(p);if(p!==hitter&&p!==runner&&phase!=='joy'&&phase!=='finale'&&(p!==bowler||p.act||p.receiving))naturalJoints(p)}}// batting, bowling and celebrations have their own rules// editPose: js/moves-live.js
+function place(p,P){dressHands(p);p.fig.root.position.set(p.position.x,0,p.position.z);p.fig.root.rotation.y=p.face;p.fig.root.visible=!p.hidden;if(!p.hidden){const E=editPose(p,P);p.fig.pose(E);const own=p!==hitter&&p!==runner&&phase!=='joy'&&phase!=='finale'&&(p!==bowler||p.act||p.receiving);if(own&&p.fig.b.hips.position.y<.7)shouldersUp(p,E);palmsToBall(p,E);posedPalms(p);if(own){naturalJoints(p);handsUp(p)}}}// batting, bowling and celebrations have their own rules// editPose: js/moves-live.js
 function toLocal(p,v,out=new V()){const s=sin(p.face),k=cos(p.face),x=v.x-p.position.x,z=v.z-p.position.z;return out.set(x*k-z*s,v.y,x*s+z*k)}
 
 // Eyes on the ball. The neck turns as far as it can, the rest is up to the body.

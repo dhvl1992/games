@@ -26,7 +26,7 @@ function sprintP(a,r){
  const pic=t<0?t:q<0?.28*t/a.tl:q<a.ts?.28+.34*q/a.ts:.62+(q-a.ts)/.52*(sideEnd-.10-.62)*1.0,k=track(sideK,pic);
  const [,, ,pi0,tu,bend,back,nx,ny,nz,fx,fy,fz,lx,ly,lz,ox,oy,oz]=k,p1=clamp((t+.17)/.17),up=ease(clamp((q-a.ts)/.52));
  const x=q<0?x0+v*r:x0+v*a.land+a.vs*s-.5*slideRub*gravity*s*s;
- const hy=t<0?lerp(.905,sprintUp,ease(p1)):q<0?sprintUp+a.u*t-.5*gravity*t*t:lerp(.155+(sprintDown-.155)*Math.exp(-q*14),k[0],up);
+ const hy=t<0?lerp(.905,sprintUp,ease(p1)):q<0?sprintUp+a.u*t-.5*gravity*t*t:max(.188,lerp(.188+(sprintDown-.188)*Math.exp(-q*14),k[0],up));
  // In the air a body keeps turning at one steady rate.
  const tilt=t<0?lerp(.10,.36,p1):q<0?lerp(.36,1.52,t/a.tl):lerp(lerp(1.52,1.60,clamp(q/.1)),k[2],up),yaw=(PI/2)*(1-ease(clamp((t+.15)/(.17+a.tc*.75))))+tu,open=yaw-tu;
  const o=stand();o.rel=false;o.fly=true;o.hip=[x,hy,0];o.hipR=leaning(tilt,yaw,pi0*.6);o.spine=[back,tu*.4,-bend*(1-open/2)];

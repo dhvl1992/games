@@ -117,15 +117,15 @@
  }
  if(c.walks<100||c.stumps<.30||c.batter<.15||c.touch<-.02)out.failures.push('solid bodies')
  // Joints: over real balls no arm inside the body, no elbow and no knee turned further than a shoulder or a hip allows. A few moments of change are allowed.
- {const j=out.joints={frames:0,arm:0,elbow:0,knee:0,deep:0},put=(a,b)=>a.clone().sub(b);level=0;newMind()
+ {const j=out.joints={grass:9,frames:0,arm:0,elbow:0,knee:0,deep:0},put=(a,b)=>a.clone().sub(b);level=0;newMind()
   for(let k=0;k<70;k++){balls=12;active=k%3;fieldPick=k%4;shot=null;arrange();stance=readBatter();commit();selection={x:between(-.24,.4),L:between(1,8),speed:current().stock,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*60};const s=shot=decide(),a=s.act;if(!a)continue
    planReturn(s);const p=a.p,f=p.fig,b=f.b;p.snap=p.fresh=true;p.act=null;p.rt=null;p.mt=-9;p.feet=null
-   for(let t=max(0,s.time-.8);t<s.time+1.6;t+=1/60){moveField(s,min(t,s.time),max(0,t-s.time));sample(s,min(t,s.time),ball.position);poseTime+=1/60;p.clock=t-s.time;poseFielder(p,s.contact+t,1/60);j.frames++;bodyNow(f)
+   for(let t=max(0,s.time-.8);t<s.time+1.6;t+=1/60){moveField(s,min(t,s.time),max(0,t-s.time));sample(s,min(t,s.time),ball.position);poseTime+=1/60;p.clock=t-s.time;poseFielder(p,s.contact+t,1/60);j.frames++;for(const q of ['L','R'])j.grass=min(j.grass,lowestOf(f.hand?[f.hand[q]]:b['ha'+q].children.filter(m=>m.isMesh),b['ha'+q]),b['fa'+q].position.y-.05,f.shoulder[q].y-.06);bodyNow(f)
     for(const q of ['L','R']){const sg=q==='L'?1:-1,E=b['fa'+q].position,W=b['ha'+q].position,T=b['th'+q].position,K=b['sh'+q].position,g=min(bodyGap(E),bodyGap(E.clone().lerp(W,.5)),bodyGap(W))
      j.deep=max(j.deep,-g);if(g<.012)j.arm++;let z=jointTurn(b.chest.quaternion,put(E,f.shoulder[q]),put(W,E),sg,false);if(z.fold>.45&&abs(z.turn)>1.8)j.elbow++
      z=jointTurn(b.hips.quaternion,put(K,T),put(b['ft'+q].position,K),sg,true);if(z.fold>.5&&(z.turn<-.90||z.turn>1.08))j.knee++}}
    p.act=null;p.moving=false;p.snap=p.fresh=true}
-  if(j.frames<4000||j.arm>j.frames*.004||j.elbow>j.frames*.004||j.knee>j.frames*.002)out.failures.push('joints')}
+  if(j.grass<-.004||j.frames<4000||j.arm>j.frames*.004||j.elbow>j.frames*.004||j.knee>j.frames*.002)out.failures.push('joints')}
  // Running with the bat: level at the waist in a sprint, on the ground in the turn, never under it, and no arm inside the body.
  {const h=hitter,was=[h.moving,h.position.clone(),h.heading,h.face,h.P],q=out.bat={level:[1,-1],low:9,inside:9,turns:[]};shot=null;h.moving=true;h.hidden=false
   for(const left of [false,true]){h.goT=h.v=0;h.inLeft=null;h.rt=null;h.snap=h.fresh=true;h.home=h.diving=h.runningHome=h.turning=0;h.batLeft=left

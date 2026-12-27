@@ -30,7 +30,7 @@ function sideP(a,r){
  const t=r+a.at,k=track(sideK,t),at0=track(sideK,a.at),m=a.push;
  const [hy0,hu,ro,pi0,tu,bend,back,nx,ny,nz,fx,fy,fz,lx,ly,lz,ox,oy,oz]=k;
  const dy=a.end.y-(at0[0]+at0[14]),swell=ease(clamp((r+.22)/.20))*(1-ease(clamp(r/.30))),after=max(0,hu-at0[1]);
- const hy=max(.155,hy0+dy*.88*swell),u=(hu-after)*m+after*max(m,.75)+(a.back-a.hold);
+ const hy=max(.188,hy0+dy*.88*swell),u=(hu-after)*m+after*max(m,.75)+(a.back-a.hold);
  const o=stand(),off=ease(clamp((t+.05)/.10)),near=ease(clamp((r+.14)/.14))*(1-ease(clamp((r-.04)/.20)));
  o.rel=false;o.fly=true;o.hip=[u,hy,0];o.hipR=[pi0,tu,-ro];o.spine=[back,tu*.4,-bend];o.head=[.05,tu,-ro*.62];
  // The near foot holds the ground until he has pushed.
