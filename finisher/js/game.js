@@ -340,8 +340,9 @@ function ring(s,t){
 const goal=new V()
 function glideTo(p,a,done,t,r){
  goal.lerpVectors(a.start,a.spot,done);goal.y=0
+ bowAt(a.bow,goal)
  const h=t-(p.mt??-9);p.mt=t
- if(a.kind==='pick'){if(r>0)goal.addScaledVector(goal.clone().set(a.dir[0],0,a.dir[1]),1.0*(1-Math.exp(-r*3.2)));if(p===bowler&&t<.75)p.position.lerp(goal,.2);else p.position.copy(goal);return}
+ if(a.kind==='pick'){if(r>0)goal.addScaledVector(goal.clone().set(a.dir[0],0,a.dir[1]),(a.on??1)*(1-Math.exp(-r*3.2)));if(p===bowler&&t<.75)p.position.lerp(goal,.2);else p.position.copy(goal);return}
  if(h<=0||h>.3&&p!==bowler)p.position.copy(goal);else p.position.lerp(goal,1-Math.exp(-(h>.3?.017:h)*15))
 }
 // at: ball time. rest: seconds since the ball was fielded.
@@ -358,7 +359,7 @@ function moveField(s,at,rest=0){
  const r=at-s.time+rest
  if(a.run2){// a fielder in the deep: he follows his own run
   const c=chaseAt(a,at+rest,p.way||(p.way={}))
-  p.position.set(c.x,0,c.z);if(a.kind==='pick'&&r>0){const q=1.0*(1-Math.exp(-r*3.2));p.position.x+=a.dir[0]*q;p.position.z+=a.dir[1]*q}
+  p.position.set(c.x,0,c.z);bowAt(a.bow,p.position);if(a.kind==='pick'&&r>0){const q=(a.on??1)*(1-Math.exp(-r*3.2));p.position.x+=a.dir[0]*q;p.position.z+=a.dir[1]*q}
   p.moving=c.v>1.9;p.watch=rest<=0;p.alert=at>.12
   if(c.v>.05)p.destination=(p.dest||(p.dest=new V())).set(c.x+c.vx,0,c.z+c.vz)
  }else{

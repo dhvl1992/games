@@ -100,6 +100,8 @@ function planCatch(s){
  // Near the bat there is no time to think: straight to it.
  act.hurry=max(1,way/max(.01,runReach(max(.02,s.time-(act.kind==='dive'?act.lead:.10)))*pace))*pace;
  if(!close&&p!==bowler)chase(act,s,{dive:act.lead,leap:0,take:0,barrier:.12,pick:.02}[act.kind],pace);
+ // Round the stumps, the batter and the umpire, never through them.
+ if(act.kind!=='dive'&&!(p===keeper&&s.miss)){const list=solidsOf(s,p);if(!act.air&&!act.run2)besideHim(s,act);act.bow=bowRound(act.start,act.spot,list);if(act.kind==='pick')act.on=freeRun(act.spot,act.dir,1,list)}
  if(act.tip)tipAfter(act);
  return act;
 }

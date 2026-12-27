@@ -293,37 +293,49 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
  const place2=()=>{
   const constrained=bat?smooth(.005,.023,abs(rel)):1
   const reach=bat?smooth(.0042,.012,abs(rel)):1
-  // The strike arc already solved for both grips. Project only free poses.
-  for(let i=0;i<4;i++){
-   for(const depth of [0,.125]){
-    const away=hand.clone().addScaledVector(d,depth).sub(crown)
-    const gap=away.length(),space=drive ? .298 : bat?.sw.reference ? .365 : .32
-    if(gap<space){
-     if(!drive?.round)away.x=m*max(.16,m*away.x)// round: he has turned his back, the hands may be behind the helmet
-     hand.addScaledVector(away.normalize(),(space-gap)*constrained)
+  bodyNow(f)
+  const freeHands=()=>{
+   // The strike arc already solved for both grips. Project only free poses.
+   for(let i=0;i<4;i++){
+    for(const depth of [0,.125]){
+     const away=hand.clone().addScaledVector(d,depth).sub(crown)
+     const gap=away.length(),space=drive ? .298 : bat?.sw.reference ? .365 : .32
+     if(gap<space){
+      if(!drive?.round)away.x=m*max(.16,m*away.x)// round: he has turned his back, the hands may be behind the helmet
+      hand.addScaledVector(away.normalize(),(space-gap)*constrained)
+     }
+     // Round his body, never through it: a glove and a wrist need this much.
+     if(bat)hand.addScaledVector(chestF,outFront(away.copy(hand).addScaledVector(d,depth),chestF,.095)*constrained)
+    }
+    for(const s of [top,low]){const S=f.shoulder[s],g=hand.clone().addScaledVector(d,s===top?0:.125),e=g.distanceTo(S);if(e>.575)hand.addScaledVector(S.clone().sub(g).normalize(),(e-.575)*reach);else if(e<.25)hand.addScaledVector(g.sub(S).normalize(),(.25-e)*constrained)}
+   }
+   // A helmet correction can put the opposite hand outside its reach.
+   // Finish with both reach limits, in batting order on either side.
+   if(bat&&reach){
+    for(let i=0;i<3;i++)for(const s of [top,low]){
+     const delta=hand.clone().addScaledVector(d,s===top?0:.125).sub(f.shoulder[s])
+     const length=delta.length()
+     if(length>.563)hand.addScaledVector(delta,(.563/length-1)*reach)
     }
    }
-   for(const s of [top,low]){const S=f.shoulder[s],g=hand.clone().addScaledVector(d,s===top?0:.125),e=g.distanceTo(S);if(e>.575)hand.addScaledVector(S.clone().sub(g).normalize(),(e-.575)*reach);else if(e<.25)hand.addScaledVector(g.sub(S).normalize(),(.25-e)*constrained)}
   }
-  // A helmet correction can put the opposite hand outside its reach.
-  // Finish with both reach limits, in batting order on either side.
-  if(bat&&reach){
-   for(let i=0;i<3;i++)for(const s of [top,low]){
-    const delta=hand.clone().addScaledVector(d,s===top?0:.125).sub(f.shoulder[s])
-    const length=delta.length()
-    if(length>.563)hand.addScaledVector(delta,(.563/length-1)*reach)
-   }
-  }
+  freeHands()
   const normal=fc.clone().addScaledVector(d,-fc.dot(d)).normalize()
   const clearance=bladeFloor(hand,d,normal)
   if(clearance<.002)hand.y+=.002-clearance
-  for(const s of [top,low]){
+  const arms=()=>[top,low].map(s=>{
    const grip=hand.clone().addScaledVector(d,s===top?0:.125)
    const follow=drive&&!drive.track&&s===top?max(0,rel+(drive.high||0)):0
-   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,drive?.dead&&rel>.02?0:step,crown,follow,drive?.aside)
+   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,drive?.dead&&rel>.02?0:step,crown,follow,drive?.aside,drive?.track?20:0)
    hold[s]=r.pole
    P[s+'H']=r.W.toArray()
    P[s+'E']=r.pole.toArray()
+   return r
+  })
+  // With his shoulders turned away, the straight line to the bat can cross his own chest. Then no elbow helps: the hands go a wider way round.
+  for(let i=0,all=arms();bat&&constrained&&i<4;i++,all=arms()){
+   const r=all[0].least>all[1].least?all[0]:all[1];if(r.least<.004)break
+   hand.addScaledVector(chestF,min(.07,r.least*1.2+.004)*constrained);freeHands()
   }
   f.pose(P)};
  place2();
