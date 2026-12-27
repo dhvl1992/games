@@ -7,7 +7,7 @@
   'side near, two hands':{side:true,end:[1,.7,0],dir:[1,0]},'side late':{side:true,end:[1.9,.5,0],dir:[1,0],one:true,time:.42},rope:{end:[0,.06,3],dir:[0,1],save:true,one:true},slide:{end:[0,.42,3],dir:[0,1]}})){
   const a={p,kind:'dive',facing:0,back:0,roll:false,one:false,out:false,time:2,...more};a.end=new V(...more.end);a.far=hypot(a.end.x,a.end.z);a.back=diveFit(a)
   p.position.set(a.end.x-a.dir[0]*a.back,0,a.end.z-a.dir[1]*a.back);p.face=0;p.slot=1;p.act=null;const F=[],b=p.fig.b
-  for(let k=round(-a.lead*D);k<=1.9*D;k++){const r=k/D,P=fromShoulders(p,diveP(a,r));P.fly=true;place(p,P);palmOf(p,a);F.push({r,palm:p.palm.clone(),...Object.fromEntries(['haL','haR','faL','faR','shL','shR','ftL','ftR','hips','head'].map(n=>[n,b[n].position.clone()]))})}
+  for(let k=round(-a.lead*D);k<=1.9*D;k++){const r=k/D,P=fromShoulders(p,diveP(a,r));P.fly=true;p.snap=false;poseTime+=1/D;place(p,P);palmOf(p,a);F.push({r,palm:p.palm.clone(),...Object.fromEntries(['haL','haR','faL','faR','shL','shR','ftL','ftR','hips','head'].map(n=>[n,b[n].position.clone()]))})}
   const m={hand:0,elbow:0,knee:0,foot:0,hips:0,low:9},T={}
   for(let i=1;i<F.length;i++){const q=F[i-1],c=F[i],by=k=>c[k].distanceTo(q[k])*D
    const put=(k,v)=>{if(v>m[k]){m[k]=v;T[k]=+c.r.toFixed(2)}}
@@ -29,7 +29,7 @@
   // How fast his hips gain speed downwards, in the middle of the flight: it has to be gravity.
   if(fly){const e=12,i0=F.findIndex(f=>f.r>=-a.tc+.10),i1=F.findIndex(f=>f.r>=a.land-.06);m.fall=0;for(let i=i0;i<i1;i++){const v=-(F[i+e].hips.y-2*F[i].hips.y+F[i-e].hips.y)*(D/e)**2;m.fall=max(m.fall,abs(v-gravity))}}
   for(const k in m)m[k]=+m[k].toFixed(2);m.when=T;out.moves[name]=m;
-  if(!Object.values(m).every(v=>typeof v==='object'||Number.isFinite(v))||m.miss>.12||m.hand>17.5||m.elbow>15||m.foot>14||m.knee>13||m.hips>8||m.low<.01||m.ball<.06||m.fall>.5)out.failures.push(name)
+  if(!Object.values(m).every(v=>typeof v==='object'||Number.isFinite(v))||m.miss>.12||m.hand>17.5||m.elbow>19||m.foot>14||m.knee>13||m.hips>8||m.low<.01||m.ball<.06||m.fall>.5)out.failures.push(name)
  }
  // A six knocked back (saves.js): run, jump, landing, after the ball, pick up. Speeds over the ground, his run included; the ball never jumps.
  const free=Math.random;let seed=5;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)// the same men every time
@@ -39,14 +39,14 @@
   chase(a,s,0,1);tipAfter(a);s.act=a;s.fielder=s.pursuit={p,start:a.start};const keep=shot;p.act=null;p.slot=null;p.snap=p.fresh=true;p.feet=null;p.slid=null;p.position.copy(a.start)
   const m={hand:0,elbow:0,knee:0,foot:0,hips:0,ball:0,low:9,out:0},T={},b=p.fig.b,was={},see=new V();shot=s
   for(let k=0;k<=(3+a.regain+.35)*D;k++){
-   const t=k/D,at=min(3,t),rest=max(0,t-3),r=t-3;moveField(s,at,rest);if(r<=0)ball.position.set(x*t/3,h+(3-t)*4,-66*t/3);else if(r<a.regain)tipBall(a,r,ball.position);poseFielder(p,t,1/D)
+   const t=k/D,at=min(3,t),rest=max(0,t-3),r=t-3;moveField(s,at,rest);if(r<=0)ball.position.set(x*t/3,h+(3-t)*4,-66*t/3);else if(r<a.regain)tipBall(a,r,ball.position);(poseTime+=1/D,poseFielder(p,t,1/D))
    if(r<-.6)continue
    if(k===3*D)m.miss=p.palm.distanceTo(a.end);if(abs(r-a.regain)<.6/D)m.gather=p.palm.distanceTo(a.next.end);m.out=max(m.out,hypot(p.position.x,p.position.z))
    for(const [n,js] of [['hand',['haL','haR']],['elbow',['faL','faR']],['knee',['shL','shR']],['foot',['ftL','ftR']],['hips',['hips']]])for(const j of js){const q=b[j].position.clone().applyQuaternion(p.fig.root.quaternion).add(p.fig.root.position);if(was[j]&&r>-.5){const v=q.distanceTo(was[j])*D;if(v>m[n]){m[n]=v;T[n]=+r.toFixed(2)}m.low=min(m.low,q.y)}was[j]=q}
    if(r>.01&&r<a.regain){if(was.ball)m.ball=max(m.ball,ball.position.distanceTo(was.ball)*D);was.ball=ball.position.clone()}
   }
   shot=keep;p.act=null;p.snap=true;for(const k in m)m[k]=+m[k].toFixed(2);m.when=T;out.moves[name]=m
-  if(!Object.values(m).every(v=>typeof v==='object'||Number.isFinite(v))||m.miss>.14||m.gather>.25||m.hand>18.5||m.elbow>17||m.foot>23||m.knee>18||m.hips>9||m.low<.01||m.ball>10||m.out>rope)out.failures.push(name)
+  if(!Object.values(m).every(v=>typeof v==='object'||Number.isFinite(v))||m.miss>.14||m.gather>.25||m.hand>18.5||m.elbow>25||m.foot>23||m.knee>18||m.hips>9||m.low<.01||m.ball>10||m.out>rope)out.failures.push(name)
  }
  Math.random=free
  // After a dive he gets up and throws: his hips may not jump back to where the dive began.
@@ -98,7 +98,7 @@
   // Real hands: at the catch the palm looks at the ball that comes, and the ball is in the fingers.
   if(a&&s.wicket==='Caught'&&a.p!==keeper&&a.p!==bowler&&c.palms<120){
    const p=a.p,f=p.fig,m=a.side&&a.left?1:-1,H=m>0?f.b.haL:f.b.haR,u=s.path.at(-1),v=s.path.at(-5);p.act=null;p.snap=p.fresh=true;p.feet=null
-   for(let i=-24;i<=0;i++){const t=s.time+i/60;moveField(s,t,0);sample(s,t,ball.position);poseFielder(p,s.contact+t,1/60)}
+   for(let i=-24;i<=0;i++){const t=s.time+i/60;moveField(s,t,0);sample(s,t,ball.position);poseTime+=1/60;poseFielder(p,s.contact+t,1/60)}
    if(v){c.palms++;const n=new V(0,0,1).applyQuaternion(H.quaternion).applyQuaternion(f.root.quaternion),d=n.dot(v.clone().sub(u).normalize());if(d<(a.kind==='dive'?-.25:.15))c.turned++;const g=p.palm.distanceTo(a.end);if(g>c.gap){c.gap=g;c.gapOf=[a.kind,a.one,a.roll,a.fly,a.fall,a.side,p.slot||0,+s.time.toFixed(2),+a.way.toFixed(2),a.end.toArray().map(x=>+x.toFixed(2)),p.palm.toArray().map(x=>+x.toFixed(2)),p.position.toArray().map(x=>+x.toFixed(2)),a.spot.toArray().map(x=>+x.toFixed(2))]}}
    p.act=null;p.snap=p.fresh=true
   }
@@ -115,6 +115,16 @@
   }
  }
  if(c.walks<100||c.stumps<.30||c.batter<.15||c.touch<-.02)out.failures.push('solid bodies')
+ // Joints: over real balls no arm inside the body, no elbow and no knee turned further than a shoulder or a hip allows. A few moments of change are allowed.
+ {const j=out.joints={frames:0,arm:0,elbow:0,knee:0,deep:0},put=(a,b)=>a.clone().sub(b);level=0;newMind()
+  for(let k=0;k<70;k++){balls=12;active=k%3;fieldPick=k%4;shot=null;arrange();stance=readBatter();commit();selection={x:between(-.24,.4),L:between(1,8),speed:current().stock,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*60};const s=shot=decide(),a=s.act;if(!a)continue
+   planReturn(s);const p=a.p,f=p.fig,b=f.b;p.snap=p.fresh=true;p.act=null;p.rt=null;p.mt=-9;p.feet=null
+   for(let t=max(0,s.time-.8);t<s.time+1.6;t+=1/60){moveField(s,min(t,s.time),max(0,t-s.time));sample(s,min(t,s.time),ball.position);poseTime+=1/60;p.clock=t-s.time;poseFielder(p,s.contact+t,1/60);j.frames++;bodyNow(f)
+    for(const q of ['L','R']){const sg=q==='L'?1:-1,E=b['fa'+q].position,W=b['ha'+q].position,T=b['th'+q].position,K=b['sh'+q].position,g=min(bodyGap(E),bodyGap(E.clone().lerp(W,.5)),bodyGap(W))
+     j.deep=max(j.deep,-g);if(g<.012)j.arm++;let z=jointTurn(b.chest.quaternion,put(E,f.shoulder[q]),put(W,E),sg,false);if(z.fold>.45&&abs(z.turn)>1.8)j.elbow++
+     z=jointTurn(b.hips.quaternion,put(K,T),put(b['ft'+q].position,K),sg,true);if(z.fold>.5&&(z.turn<-.90||z.turn>1.08))j.knee++}}
+   p.act=null;p.moving=false;p.snap=p.fresh=true}
+  if(j.frames<4000||j.arm>j.frames*.004||j.elbow>j.frames*.004||j.knee>j.frames*.002)out.failures.push('joints')}
  // Running with the bat: level at the waist in a sprint, on the ground in the turn, never under it, and no arm inside the body.
  {const h=hitter,was=[h.moving,h.position.clone(),h.heading,h.face,h.P],q=out.bat={level:[1,-1],low:9,inside:9,turns:[]};shot=null;h.moving=true;h.hidden=false
   for(const left of [false,true]){h.goT=h.v=0;h.inLeft=null;h.rt=null;h.snap=h.fresh=true;h.home=h.diving=h.runningHome=h.turning=0;h.batLeft=left

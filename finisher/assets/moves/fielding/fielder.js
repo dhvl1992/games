@@ -7,7 +7,7 @@ function settleP(p,P,face,dt,rate=13){// soften changes between poses
  else{const k=1-Math.exp(-dt*(rate+clamp((p.runFor-.05)/.3)*90));p.P=mixP(p.P,P,k);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*11))}
  if((P.run||p!==hitter&&p!==runner&&p!==bowler)&&!P.fly){p.P.run=P.run;const o=plant(p,{...p.P},dt);o.fly=false;place(p,o)}else place(p,p.P);
 }
-function place(p,P){dressHands(p);p.fig.root.position.set(p.position.x,0,p.position.z);p.fig.root.rotation.y=p.face;p.fig.root.visible=!p.hidden;if(!p.hidden){const E=editPose(p,P);p.fig.pose(E);palmsToBall(p,E);posedPalms(p)}}// editPose: js/moves-live.js
+function place(p,P){dressHands(p);p.fig.root.position.set(p.position.x,0,p.position.z);p.fig.root.rotation.y=p.face;p.fig.root.visible=!p.hidden;if(!p.hidden){const E=editPose(p,P);p.fig.pose(E);palmsToBall(p,E);posedPalms(p);if(p!==hitter&&p!==runner&&phase!=='joy'&&phase!=='finale'&&(p!==bowler||p.act||p.receiving))naturalJoints(p)}}// batting, bowling and celebrations have their own rules// editPose: js/moves-live.js
 function toLocal(p,v,out=new V()){const s=sin(p.face),k=cos(p.face),x=v.x-p.position.x,z=v.z-p.position.z;return out.set(x*k-z*s,v.y,x*s+z*k)}
 
 // Eyes on the ball. The neck turns as far as it can, the rest is up to the body.
@@ -43,8 +43,10 @@ function poseAct(p,a,r,dt,look,t0=0){
   P=takeP(p,a,r);
   if(a.run2){
    const c=p.way,w=ease(clamp((c.v-1.3)/1.4));
-   if(r<0)face=p.look0=Math.atan2(ball.position.x-p.position.x,ball.position.z-p.position.z);else if(r<.8)face=p.look0??p.face;// he does not spin round with the ball in his hands
-   if(r<.05&&c.v>1.3||r>=.05&&a.ran){a.ran=true;const S=stride(p,t0),go=Math.atan2(c.vx,c.vz);if(c.v>.3)face+=wrapA(go-face)*w;// taken on the run: the legs keep running under the hands
+   if(a.chest!=null){// he comes round to the ball as he runs, and turns to it fully once he slows down
+    const go=Math.atan2(c.vx,c.vz),near=ease(clamp((r+.75)/.5)),base=r<0&&c.v>.3?go+wrapA(a.chest-go)*near:a.chest;face=base+wrapA(a.toBall-base)*(1-w)*(r<0?near:ease(clamp((r-.05)/.4)))
+   }else if(r<0)face=p.look0=Math.atan2(ball.position.x-p.position.x,ball.position.z-p.position.z);else if(r<.8)face=p.look0??p.face;// he does not spin round with the ball in his hands
+   if(r<.05&&c.v>1.3||r>=.05&&a.ran){a.ran=true;const S=stride(p,t0),go=Math.atan2(c.vx,c.vz);if(c.v>.3&&a.chest==null)face+=wrapA(go-face)*w;// taken on the run: the legs keep running under the hands
     for(const q of ['hip','hipR','LF','RF','LA','RA'])P[q]=mixA(P[q],S[q],w);P.LK=mixA(P.LK||[.1,0,1],[.1,0,1],w);P.RK=mixA(P.RK||[-.1,0,1],[-.1,0,1],w);if(w>.5)P.run=true}
    if(r<0)watchBall(p,P);
   }

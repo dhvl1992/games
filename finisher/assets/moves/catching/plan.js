@@ -94,7 +94,10 @@ function planCatch(s){
  // A ball in the air to his hands: he stands behind it, so that it comes to him in front of his chest and not at his nose.
  const behind=act.kind==='take'&&(air||close)&&!act.run&&p!==keeper&&p!==bowler;
  if(behind){const u=hypot(s.impact.x-end.x,s.impact.z-end.z)||1,b=end.y>1.05?.40:close?.16:.30;act.back=b;act.spot.set(end.x-(s.impact.x-end.x)/u*b,0,end.z-(s.impact.z-end.z)/u*b)}
- const way=act.way=behind?hypot(act.spot.x-act.start.x,act.spot.z-act.start.z):max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,act.tip?.80:.55)/gravity);
+ // Still running when the ball is there: his chest is half turned to it, and he takes it in front of that chest, never beside or behind him.
+ const turned=act.kind==='take'&&!close&&p!==bowler&&act.far>1.6;
+ if(turned){const go=Math.atan2(act.dir[0],act.dir[1]),to=Math.atan2(s.impact.x-end.x,s.impact.z-end.z);act.toBall=to;act.chest=go+clamp(wrapA(to-go),-.75,.75);act.back=end.y>1.05?.42:.34;act.spot.set(end.x-sin(act.chest)*act.back,0,end.z-cos(act.chest)*act.back)}
+ const way=act.way=behind||turned?hypot(act.spot.x-act.start.x,act.spot.z-act.start.z):max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,act.tip?.80:.55)/gravity);
  if(act.fall)act.after=fallAfter(up);
  act.lead={dive:act.lead,leap:up+.24,take:.60,barrier:.26,pick:.12}[act.kind];
  if(!close&&p!==bowler)chase(act,s,{dive:act.lead,leap:0,take:0,barrier:.12,pick:.02}[act.kind],pace);
