@@ -399,18 +399,20 @@ function stepOut(s,t){
  const a=s.intent
  hitter.position.set(a.rootX,0,lerp(a.rootZ,a.meetZ,stepProgress(s,t)))
 }
-// You hear a foot exactly when it comes down, harder and harder up to the last big step.
-function footfalls(k){
+// You hear a foot exactly when it comes down. The microphone is at the stumps: his run is faint and comes nearer,
+// only the landing after the jump and the last big step are clear.
+function footfalls(k,left){
+ const loud=left<.18?1:left<.34?.62:.07+.20*k*k
  for(const n of ['ftL','ftR']){
   const y=k>.02?bowler.fig.b[n].matrixWorld.elements[13]:0;if(!y){bowler[n]=false;continue}
-  if(y>.16)bowler[n]=true;else if(y<.12&&bowler[n]){bowler[n]=false;sound('step',k*k)}
+  if(y>.16)bowler[n]=true;else if(y<.12&&bowler[n]){bowler[n]=false;sound('step',loud)}
  }
 }
 function flight(t){
  const s=shot,m=batSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:s.wicket==='Stumped'?after-s.duration-stumpTime3:-1
  const u=clamp((t-s.release)/(s.scale||1.64),0,s.incoming||1),at=s.time*ratio,v=ball.position
  const placeAt=(a,b)=>{const o=new V();return a<0?incomingPosition(s,max(0,b),o):sample(s,max(0,a),o)}
- if(t<s.release){commit(ease(clamp((t-s.release+.62)/.5)));poseHitter(min(1,(s.from||0)+t/.6));footfalls(clamp(t/s.release))}
+ if(t<s.release){commit(ease(clamp((t-s.release+.62)/.5)));poseHitter(min(1,(s.from||0)+t/.6));footfalls(clamp(t/s.release),s.release-t)}
  s.direct=null
  let focus=hitter.position,size=8
  const rest=max(0,after-s.duration),a=s.act

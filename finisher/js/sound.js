@@ -109,7 +109,7 @@ function sound(event,power=.6,who=2){
   case 'wicket':clip('stumps',1,vary)||thud(2700,.45,.19);buzz([45,30,110]);break
   case 'roar':eruption(1,.05);clip('claps',.4,1,.8);break
   case 'cheer':eruption(.6+.4*power,0,'cheer');break
-  case 'step':lastStep=(lastStep+1+floor(Math.random()*4))%5;clip('step'+lastStep,.10+.30*power,between(.92,1.08));break
+  case 'step':lastStep=(lastStep+1+floor(Math.random()*4))%5;clip('step'+lastStep,.38*power,between(.92,1.08));break
   case 'clap':clip('claps',.30,vary);break
   default:{const s={turf:[310,.11,.11],tap:[440,.025,.08],release:[1900,.04,.10]}[event];if(s)thud(...s)}
  }
