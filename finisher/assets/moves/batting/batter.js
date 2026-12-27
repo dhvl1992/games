@@ -373,29 +373,68 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
  f.swingBat(hand.x,hand.y,hand.z,d,fc);closeHand(f,top,hand,d,prior,hold,soften)
  closeHand(f,low,hand.clone().addScaledVector(d,.125),d,prior,hold,soften)
 }
+const heldH={}
 function batInHand(p,dir,left=false){
  if(p.goT>0&&p.goT<.4){const w=p.goT/.4,q=new V(0,-1,0).applyQuaternion(p.fig.bat.quaternion);dir=q.lerp(new V(...dir).normalize(),clamp(w*.6)).normalize().toArray()}
- const f=p.fig,b=left?f.b.haL:f.b.haR;f.swingBat(b.position.x-(left?-.02:.02),b.position.y+.02,b.position.z+.02,new V(...dir),new V(1,.2,0))}
+ // The fist closes round the handle as in a stroke (grip.js): the bat follows the forearm, it does not hang from it.
+ const f=p.fig,k=left?'L':'R',sg=left?1:-1,b=f.b['ha'+k],a=b.position.clone().sub(f.b['fa'+k].position).normalize(),d=new V(...dir).normalize()
+ const o=handOn(a,d,b.position,sg,heldH),at=b.position.clone().addScaledVector(o.X,PALM).addScaledVector(o.Z,DEEP),look=o.Z.clone()
+ f.swingBat(at.x,at.y,at.z,d,look);b.quaternion.setFromRotationMatrix(tm.makeBasis(o.X.multiplyScalar(sg),o.Y,o.Z))
+}
 
-// The bat goes in one hand and that arm still pumps, a little shorter. Near the crease he stretches low and slides it in.
+// Running with a bat, from a film of a real batter: one hand, elbow bent, the bat nearly level in front of him at the waist, and it swings with that arm.
+// p.turning (0 to 1): he turns for another run, low, his chest to the ball, the toe of the bat on the ground over the line. p.runningHome: the last strides.
 function runWithBat(p,t,dt){
  p.goT=(p.goT||0)+dt;const fresh=p.goT<.26;// out of the shot and into the run without a jump
- let P=stride(p,t);const k=p.runningHome||0,arm=clamp(P.RH[2]/.21,-1,1)
+ let P=stride(p,t);const k=p.runningHome||0,T=p.turning||0,arm=clamp(P.RH[2]/.21,-1,1),pump=clamp(P.LH[2]/.21,-1,1)
  P.hipR[0]+=.24*k;P.spine[0]+=.30*k;P.hip[1]-=.10*k
- P.RH=mixA([-.10,lerp(-.36,-.20,clamp(arm*.5+.5)),.12+.15*arm],[-.08,-.42,.42],k)
+ // Which hand has it. He changes over in front of his body, on the run, with both hands on it for a moment.
+ const want=p.batLeft?1:0;p.inLeft=fresh||p.inLeft==null?0:clamp(p.inLeft+clamp(want-p.inLeft,-dt/.30,dt/.30));const left=p.inLeft>.5,both=1-abs(p.inLeft*2-1),m=left?1:-1,swing=left?pump:arm
+ const X=left?'L':'R',O=left?'R':'L'
+ P[X+'H']=[m*(.07+.03*swing),-.37+.05*swing,.21+.13*swing];P[X+'E']=[m*.75,-.55,-.65]
+ let dir=[m*lerp(-.34,.10,swing*.5+.5),lerp(-.16,-.36,swing*.5+.5),.92]
+ // Only walking up: the arm is long and the bat hangs beside his leg.
+ const slow=p===runner?1-smooth(1.9,3.6,p.v):0;if(slow>0){P[X+'H']=mixA(P[X+'H'],[m*.09,-.45,.10+.08*swing],slow);dir=mixA(dir,[m*.16,-.93,.30+.12*swing],slow)}
+ if(both>0){const q=ease(both);P[X+'H']=mixA(P[X+'H'],[-m*.10,-.36,.33],q);P[O+'H']=mixA(P[O+'H'],[m*.05,-.40,.36],q);dir=mixA(dir,[-m*.1,-.2,1],q)}
+ // Home: he leans and stretches for the line, the toe of the bat runs along the ground in front of him.
+ if(k>0){P[X+'H']=mixA(P[X+'H'],[m*.03,-.40,.38],k);dir=mixA(dir,[-m*.05,-.62,.80],k)}
  // Home: both feet down, still low over the bat, looking up for the umpire.
- p.home=p.v<.9?(p.home||0)+dt:0;const e=ease(clamp(p.home/.32))
- if(e>0){const S=stand();S.hip=[0,.87,0];S.hipR=[.22,0,0];S.spine=[.26,0,0];S.head=[-.06,0,0];S.LF=[.14,.085,.20];S.RF=[-.14,.085,-.20];S.LK=[.2,0,1];S.RK=[-.2,0,1];S.RH=[-.06,-.44,.34];S.LH=[.10,-.40,.26];const run=P.run;P=mixP(P,S,e);P.run=run&&e<.6}
+ p.home=p.v<.9&&!T?(p.home||0)+dt:0;const e=ease(clamp(p.home/.32))
+ if(e>0){const S=stand();S.hip=[0,.87,0];S.hipR=[.22,0,0];S.spine=[.26,0,0];S.head=[-.06,0,0];S.LF=[.14,.085,.20];S.RF=[-.14,.085,-.20];S.LK=[.2,0,1];S.RK=[-.2,0,1];S[X+'H']=[m*.06,-.44,.34];S[O+'H']=[-m*.10,-.40,.26];const run=P.run;P=mixP(P,S,e);P.run=run&&e<.6}
+ if(T>0){// the turn: feet wide across his way, hips down, bat over the line on that side, the other arm out for balance
+  const q=ease(T),S=stand();S.hip=[m*.05,.66,-.06];S.hipR=[.42,0,0];S.spine=[.40,m*-.12,0];S.head=[-.42,0,0]
+  S.LF=[.36,.085,.08];S.RF=[-.36,.085,.08];S.LA=[0,.55];S.RA=[0,-.55];S.LK=[.55,0,1];S.RK=[-.55,0,1]
+  S[X+'H']=[m*.16,-.44,.24];S[X+'E']=[m*.7,-.4,-.6];S[O+'H']=[-m*.26,-.30,.22];S[O+'E']=[-m*.8,-.5,-.3]
+  const run=P.run;P=mixP(P,S,q);P.run=run&&q<.5;dir=mixA(dir,[m*.62,-.62,.30],q)
+ }
  if(p.diving>0){// full length for the line: the bat first, sliding along the ground
   const q=p.diving,e=ease(clamp(q*1.5)),up=sin(PI*clamp(q*1.25)),S=stand();S.hip=[0,lerp(.74,.17,ease(clamp(q*1.15)))+.10*up,0];S.hipR=[lerp(.7,1.44,e),0,0];S.spine=[-.10*e,0,0];S.head=[-.70*e,0,0]
-  S.LF=[.12,.13+.16*up,-.80];S.RF=[-.10,.12+.24*up,-.76];S.LA=S.RA=[1.25,0];S.LK=[.2,-.8,.3];S.RK=[-.2,-.8,.3];S.RH=[.04,-.06,.54];S.LH=[.06,-.10,.50];S.RE=[-.6,.3,-.1];S.LE=[.6,.3,-.1]
-  P=mixP(P,S,e);P.run=false;P.fly=true;settleP(p,P,p.heading||0,dt,45);if(!p.hidden)batInHand(p,mixA([.12,-.55,.80],[.02,-.06,1],e));return
+  S.LF=[.12,.13+.16*up,-.80];S.RF=[-.10,.12+.24*up,-.76];S.LA=S.RA=[1.25,0];S.LK=[.2,-.8,.3];S.RK=[-.2,-.8,.3];S[X+'H']=[m*-.04,-.06,.54];S[O+'H']=[-m*.06,-.10,.50];S[X+'E']=[m*.6,.3,-.1];S[O+'E']=[-m*.6,.3,-.1]
+  P=mixP(P,S,e);P.run=false;P.fly=true;settleP(p,P,p.heading||0,dt,45);if(!p.hidden)batInHand(p,onGround(p,mixA([m*-.12,-.55,.80],[m*-.02,-.06,1],e),left,max(k,e)),left);return
  }
- // Turning for another run the bat changes hands, so that he sees the ball.
- const left=!!p.batLeft;if(left){const R=P.RH,L=P.LH;P.RH=flipX(L);P.LH=flipX(R);const e=P.RE,l=P.LE;P.RE=flipX(l);P.LE=flipX(e)}
+ // He keeps an eye on the ball, as far as his neck goes. Behind his back he looks where he runs.
+ if(ball.visible&&!p.home){const v=toLocal(p,ball.position,new V()),yaw=Math.atan2(v.x,v.z),w=.85*(1-smooth(1.5,2.5,abs(yaw)))*(1-k)*smooth(.2,.6,p.goT),to=clamp(yaw,-1.05,1.05)*w,was=fresh?0:p.eye||0;p.eye=was+clamp(to-was,-6*dt,6*dt);P.head=[P.head[0],P.head[1]+p.eye,P.head[2]]}else p.eye=0
  if(fresh)P.run=false
- settleP(p,P,p.heading||0,dt,fresh?9:18)
- if(!p.hidden)batInHand(p,mixA([left?-.14:.14,-.80+.26*arm,.58],[left?-.08:.08,-.62,.78],k),left)
+ settleP(p,P,p.heading||0,dt,fresh?9:T>0?24:18)
+ if(p.goT<.6&&!p.hidden)armsOut(p.fig)
+ if(!p.hidden)batInHand(p,onGround(p,dir,left,max(T,k)),left)
+}
+// Out of a big follow-through into the run: his arms come round his body, never through it.
+function armsOut(f){
+ bodyNow(f);const front=new V(0,0,1).applyQuaternion(f.b.chest.quaternion);front.y=0;front.normalize()
+ for(const s of ['L','R']){
+  const S=f.b['ua'+s].position.clone(),e=f.b['fa'+s],h=f.b['ha'+s],W=h.position.clone(),out=outFront(W,front,.075);W.addScaledVector(front,out)
+  const axis=W.clone().sub(S).normalize(),pole=e.position.clone().sub(S);pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+  const bad=q=>{const len=clamp(W.distanceTo(S),.19,.549),x=(.0841-.0676+len*len)/(2*len),E=S.clone().addScaledVector(axis,x).addScaledVector(q,sqrt(max(0,.0841-x*x)));return max(0,.044-bodyGap(E))+max(0,.040-bodyGap(E.clone().lerp(W,.5)))}
+  let best=pole,least=bad(pole);if(!out&&least<.002)continue
+  for(let i=1;i<=12&&least>.002;i++)for(const w of [1,-1]){const q=pole.clone().applyAxisAngle(axis,w*i*.26),v=bad(q);if(v<least-.001){least=v;best=q}}
+  f.limb(f.b['ua'+s],e,h,S,W,.29,.26,best,new V(s==='L'?1:-1,0,0),1,.185);h.position.copy(W)
+ }
+}
+// w 1: the toe of the bat touches the ground, however high his hand is. w 0: it only never goes below.
+function onGround(p,dir,left,w){
+ const y=p.fig.b['ha'+(left?'L':'R')].position.y,d=new V(...dir).normalize(),down=clamp((y-.035)/.865,-.2,.97),want=w>0?lerp(-d.y,down,ease(clamp(w*1.3))):min(-d.y,down)
+ const side=hypot(d.x,d.z)||1,h=sqrt(max(0,1-want*want));return [d.x/side*h,-want,d.z/side*h]
 }
 function poseRunner(t,dt){
  const p=runner;let P,face=.25,d=[-.10,-.93,.34];

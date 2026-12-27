@@ -99,7 +99,7 @@
   if(a&&s.wicket==='Caught'&&a.p!==keeper&&a.p!==bowler&&c.palms<120){
    const p=a.p,f=p.fig,m=a.side&&a.left?1:-1,H=m>0?f.b.haL:f.b.haR,u=s.path.at(-1),v=s.path.at(-5);p.act=null;p.snap=p.fresh=true;p.feet=null
    for(let i=-24;i<=0;i++){const t=s.time+i/60;moveField(s,t,0);sample(s,t,ball.position);poseFielder(p,s.contact+t,1/60)}
-   if(v){c.palms++;const n=new V(0,0,1).applyQuaternion(H.quaternion).applyQuaternion(f.root.quaternion),d=n.dot(v.clone().sub(u).normalize());if(d<(a.kind==='dive'?-.25:.15))c.turned++;c.gap=max(c.gap,p.palm.distanceTo(a.end))}
+   if(v){c.palms++;const n=new V(0,0,1).applyQuaternion(H.quaternion).applyQuaternion(f.root.quaternion),d=n.dot(v.clone().sub(u).normalize());if(d<(a.kind==='dive'?-.25:.15))c.turned++;const g=p.palm.distanceTo(a.end);if(g>c.gap){c.gap=g;c.gapOf=[a.kind,a.one,a.roll,a.fly,a.fall,a.side,p.slot||0,+s.time.toFixed(2),+a.way.toFixed(2),a.end.toArray().map(x=>+x.toFixed(2)),p.palm.toArray().map(x=>+x.toFixed(2)),p.position.toArray().map(x=>+x.toFixed(2)),a.spot.toArray().map(x=>+x.toFixed(2))]}}
    p.act=null;p.snap=p.fresh=true
   }
   if(r?.close||r?.direct){c.throws++;if(r.direct)c.direct++;const g=runTravel((s.time+r.launch+r.flight+(r.direct?0:.18)-r.setOff)/r.strideTime,s.attempts),z=r.runner===hitter?8.98-18.28*g:-9.3+18.46*g;if(r.end*z<8.84){c.runouts++;if(r.direct)c.byDirect++}}
@@ -115,6 +115,16 @@
   }
  }
  if(c.walks<100||c.stumps<.30||c.batter<.15||c.touch<-.02)out.failures.push('solid bodies')
+ // Running with the bat: level at the waist in a sprint, on the ground in the turn, never under it, and no arm inside the body.
+ {const h=hitter,was=[h.moving,h.position.clone(),h.heading,h.face,h.P],q=out.bat={level:[1,-1],low:9,inside:9,turns:[]};shot=null;h.moving=true;h.hidden=false
+  for(const left of [false,true]){h.goT=h.v=0;h.inLeft=null;h.rt=null;h.snap=h.fresh=true;h.home=h.diving=h.runningHome=h.turning=0;h.batLeft=left
+   for(let i=0;i<150;i++){const t=i/60,run=i<100;h.position.set(0,0,-8+6*min(t,1.66));h.heading=0;h.turning=run?0:ease(clamp((i-100)/12));runWithBat(h,t,1/60)
+    const f=h.fig,d=new V(0,-1,0).applyQuaternion(f.bat.quaternion),y=f.bat.position.y+.86*d.y,X=left?'L':'R',E=f.b['fa'+X].position;bodyNow(f)
+    q.low=min(q.low,y);q.inside=min(q.inside,bodyGap(E),bodyGap(E.clone().lerp(f.b['ha'+X].position,.5)))
+    if(i>50&&run)q.level=[min(q.level[0],d.y),max(q.level[1],d.y)]
+    if(i===149)q.turns.push(+y.toFixed(3))}}
+  if(q.low<.0||q.level[0]<-.55||q.level[1]>.1||q.turns.some(y=>y>.09)||q.inside<.02)out.failures.push('running with the bat')
+  h.moving=was[0];h.position.copy(was[1]);h.heading=was[2];h.face=was[3];h.turning=0;h.inLeft=null;h.batLeft=false;h.snap=h.fresh=true}
  out.balls=c;if(c.errors||c.palms<60||c.turned>c.palms*.06||c.gap>.26||!c.saved||!c.tips||!c.side||!c.direct||c.saved>c.fours*.35)out.failures.push('how often')
  Math.random=random;p.slot=was;[shot,phase,active,around,balls,stance,elapsed,selection]=keep;return out
 }

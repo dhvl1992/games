@@ -120,7 +120,7 @@ let tell=()=>0
 const showing=()=>lerp(max(.095,.5*tell()),1,stance.open||0)
 function poseHitter(k){k*=showing();hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,8.98-stance.depth*.30*k)}
 function resetPlayers(){
- for(const p of players){p.runningHome=0;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.diving=p.goT=0;p.batLeft=false;p.snap=true}
+ for(const p of players){p.runningHome=p.turning=0;p.inLeft=null;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.diving=p.goT=0;p.batLeft=false;p.snap=true}
  const s=laneSide();// the runner and the umpire keep out of his way
  bowler.position.set(s,0,bowlerZ(0));poseHitter(1)
  runner.position.set(-1.62*s,0,-9.3);ump.position.x=-.25*s;placeKeeper()
@@ -447,13 +447,15 @@ function flight(t){
    hitter.position.set(lerp(s.intent.rootX,hx(mine),off)+wide(-1.55*w,-9.3,mine),0,lerp(s.intent.meetZ,8.98,off)-18.28*mine);runner.position.set(rx(travel)+wide(1.55*w,9.16,travel),0,-9.3+18.46*travel+stroll*(1-clamp(progress*1.4)))
    const veer=f=>Math.atan2((f(min(1,travel+.01))-f(max(0,travel-.01))),.3692)
    runner.moving=true;hitter.moving=after>.32
-   runner.batLeft=hitter.batLeft=progress>1.04
+   // For a second run he turns with his chest to the ball. So the bat has to be in the hand that is then nearer to the line.
+   const ballX=(s.act?.end||s.path.at(-1)).x>0?1:-1;hitter.batLeft=limit>1&&progress>.30&&ballX>0;runner.batLeft=limit>1&&progress>.30&&ballX<0
    // A close one: the man running to that end throws himself in.
    if(s.relay?.close){const q=clamp((progress-(limit-.15))/.15),h=s.relay.runner;h.diving=q;if(q>.62&&!s.slid){s.slid=true;sound('bounce');puff(new V(h.position.x,.05,h.position.z+(s.relay.end)*.7),14,pitches[surfaceType].dust,.9,.8)}}
    // Low into the crease. For a second run he plants his foot, turns there and pushes off again.
-   const turned=limit>1?ease(clamp((progress-.93)/.12)):0
-   runner.runningHome=hitter.runningHome=max(clamp((progress-(limit-.18))/.18),limit>1?clamp(1-abs(progress-1)/.13):0)
-   hitter.heading=PI*(1-turned)-veer(hx);runner.heading=PI*turned+veer(rx)
+   const turned=limit>1?ease(clamp((progress-.92)/.15)):0
+   runner.turning=hitter.turning=limit>1?ease(clamp(1-abs(progress-.99)/.11)):0
+   runner.runningHome=hitter.runningHome=clamp((progress-(limit-.18))/.18)
+   hitter.heading=PI*(1-ballX*turned)-veer(hx);runner.heading=ballX*PI*turned+veer(rx)
   }
  }
  if(smash>=0&&!s.smashed){s.smashed=true;sound('wicket');freeze=.07;jolt=1.7;excite=1;puff(new V(0,.2,10.06),14,'#d6bd8e',1.3,1.3)}
