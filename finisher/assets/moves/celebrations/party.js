@@ -2,32 +2,30 @@
 // ---------- celebrations: who does what, and when ----------
 // After a wicket: the bowler alone first, then the team.   After the match: the winners.
 const joyKey={calm:1.35,twirl:1.5,archer:1.34,finger:1.4,salute:.9}// the high point of each, for the Action Lab
-let party=null,lastSolo='',lastGroup='';
-const choices=(list,last)=>{const q=list.filter(x=>x!==last);return q[floor(Math.random()*q.length)]};
+let party=null,lastSolo='';
 function planParty(who,men,big=false){
  const own=['calm','twirl','archer','finger','salute'],men3=attack.map(a=>a.who).filter((q,k,all)=>q&&all.findIndex(z=>z.id===q.id)===k),taken=new Set();
  // Every bowler has his own, always the same: you get to know it. In one side no two have the same.
  for(const q of men3){let k=max(0,people.findIndex(z=>z.id===q.id))%own.length;while(taken.has(own[k])&&taken.size<own.length)k=(k+1)%own.length;taken.add(own[k]);if(q.id===current().who.id)lastSolo=own[k]}
  const way=soloWay[lastSolo],close=way.run+way.last;
- lastGroup=big?'huddle':choices(['five','huddle'],lastGroup);
- party={who,men,big,solo:lastSolo,group:lastGroup,c:new V(0,0,-6.9),run:way.run,way,close,length:close+(big?2.6:1.35)};
- for(const p of men){p.party=true;p.fresh=true}return party;
+ party={who,men,big,solo:lastSolo,c:new V(0,0,-6.9),stand:new V(0,0,-7.05),run:way.run,way,close};party.length=planMates(party);
+ for(const p of men){p.party=true;p.fresh=p.snap=true;p.wx=p.wt=p.lx=p.lz=p.head1=null;p.way1=Math.random()}return party;
 }
-function endParty(){if(party)for(const p of party.men){p.party=false;p.joyHands=null;p.fig.lids=0;p.fig.palms(false);p.fig.face.userData.u.uMouth.value=0}party=null;endGrief()}
+function endParty(){if(party)for(const p of party.men){p.party=false;p.joyHands=null;p.wx=p.wt=p.lx=p.lz=p.head1=null;p.fig.lids=0;p.fig.palms(false);p.fig.face.userData.u.uMouth.value=0}party=null;endGrief()}
 // Everybody's place at time t.
 const seat=new V();
 function moveParty(t){
  if(party.walk)return moveWalk(t);
- const q=party,near=q.group==='five'?.60:.50,close=ease(clamp((t-q.close-1.15)/.35)),r=q.group==='five'?lerp(.60,.50,close):near;
+ const q=party;
  q.men.forEach((p,i)=>{
-  ringSpot(i,r,q.c,seat);p.hidden=false;
-  if(i===0){// the bowler runs up the pitch and stops, then steps back into the ring
-   const k=clamp(t/q.run),march=q.solo==='salute',gone=march?min(t,q.run)/marchBeat*marchStep:0,z=march?q.c.z-.05-(q.run/marchBeat*marchStep-gone):lerp(q.c.z-q.way.from,q.c.z-.15,1-(1-k)**1.5),w=ease(clamp((t-q.close+.40)/.45));
-   p.position.set(lerp(0,seat.x,w),0,lerp(z,seat.z,w));p.moving=!march&&t<q.run-.06;p.aim=seat.clone().setZ(q.c.z+3);
-  }else{// the others come from where they stood
-   const from=[0,1,-1,1.55,-1.55][i],d0=7.5+i*.7,go=ease(clamp((t-q.close+1.75-.08*i)/(1.75-.08*i))),d=lerp(d0,0,go);
-   p.position.set(seat.x+from*d*.62,0,seat.z-d*(i<3?.62:.18));p.moving=d>.22;p.aim=q.c;
+  p.moving=false;p.hidden=false;
+  if(i===0){// the bowler runs up the pitch, stops, has his moment, and then turns to his mates
+   const k=clamp(t/q.run),march=q.solo==='salute',gone=march?min(t,q.run)/marchBeat*marchStep:0;
+   p.position.set(0,0,march?q.c.z-.05-(q.run/marchBeat*marchStep-gone):lerp(q.c.z-q.way.from,q.c.z-.15,1-(1-k)**1.5));p.moving=!march&&t<q.run-.06;p.aim=seat.set(0,0,q.c.z+3).clone();return
   }
+  const m=q.meet[i-1];
+  if(m){matePlace(m,q.stand,t,p.position);p.hidden=t<m.at-mateLead}
+  else{const u=max(0,t-q.close+1.2);p.position.set(q.stand.x-q.side*(3.1-.75*u),0,q.stand.z-3.6+.55*u);p.hidden=u<=0}// one more, behind them, clapping
  });
 }
 function poseParty(p,t,dt){
@@ -46,16 +44,28 @@ function poseParty(p,t,dt){
   p.now=['bowler-joy-'+m,u-joyKey[m],q];p.fig.palms(false);p.joyHands=handsOf[m](max(0,u));
   if(m==='calm'){const k=ease(clamp((u-.62)/.3));mouth.value*=1-k;p.fig.lids=k}else if(m==='salute'){mouth.value=u>1.5?mouth.value:.05;p.fig.lids=0}else if(m==='twirl'||m==='archer')mouth.value=.10
  }
- else{
-  if(i===0)face=0;p.fig.root.position.set(p.position.x,0,p.position.z);p.face=lerp(p.face,face,.5);
-  P=fromShoulders(p,groupP(p,i,max(0,t-q.close),q.group,q.c,q.men));P.fly=true;
-  p.fig.palms(q.group==='five'&&t>q.close-.1&&t<q.close+1.35);
+ else if(i===0){// one after the other: he turns to each, and their palms meet
+  const next=q.meet.reduce((a,m)=>abs(t-m.at)<abs(t-a.at)?m:a),u=t-next.at,go=ease(clamp((t-q.close+.25)/.5));
+  P=stand();P.hip=[0,.925+.008*sin(t*5),0];P.LF=[.17,.085,.05];P.RF=[-.17,.085,-.05];P.LK=[.15,0,1];P.RK=[-.15,0,1];P.LH=[.12,-.46,.10];P.RH=[-.12,-.46,.10];P.LE=[.5,-.4,-.7];P.RE=[-.5,-.4,-.7];
+  face=next.from*.80*go;P.spine[1]=.14*Math.sign(next.from)*go;p.fig.root.position.set(p.position.x,0,p.position.z);p.fig.root.rotation.y=p.face;
+  clapHands(p,P,u,p.position,next.p.position,next.how,true);P.head=[-.05,clamp(wrapA(Math.atan2(next.p.position.x-p.position.x,next.p.position.z-p.position.z)-p.face),-.9,.9),0];
+  mouth.value=.35+.35*sin(t*9)**2;
+ }else{
+  const m=q.meet[i-1],b=q.men[0].position,dx=p.position.x-(p.lx??p.position.x),dz=p.position.z-(p.lz??p.position.z);if(hypot(dx,dz)>.0015&&hypot(dx,dz)<.4)p.head1=Math.atan2(dx,dz);p.lx=p.position.x;p.lz=p.position.z;
+  const to=Math.atan2(b.x-p.position.x,b.z-p.position.z),u=m?t-m.at:9,look=m?ease(clamp((u+1.0)/.3))*(1-ease(clamp((u-.22)/.45))):0;
+  P=strollP(p,t);face=to+wrapA((p.head1??to)-to)*(1-look);p.fig.root.position.set(p.position.x,0,p.position.z);p.fig.root.rotation.y=p.face;
+  P.head=[-.05,clamp(wrapA(to-p.face),-1,1)*(u<1.1?1:.35),0];
+  const w=m?clapHands(p,P,u,p.position,b,m.how):0;
+  if(!w&&(!m||u>.5||u<-.9)&&p!==keeper){// on the way there and afterwards he claps for him
+   const on=m?ease(clamp(u>0?(u-.55)/.25:(-u-.9)/.25)):1,[L,R]=clapLow(.11*abs(sin(PI*2.3*t+i*1.7))**1.2);P.LH=mixA(P.LH,L,on);P.RH=mixA(P.RH,R,on);P.LE=mixA(P.LE,[.9,-.6,-.2],on);P.RE=mixA(P.RE,[-.9,-.6,-.2],on);p.joyHands={L:[['flat',on],['rest',1-on]],R:[['flat',on],['rest',1-on]]}
+  }
+  mouth.value=.25+.35*sin(t*8+i*2)**2;
  }
- settleP(p,P,face,dt,p.moving?13:i===0&&t<q.close-.25?q.solo==='salute'?30:lerp(9,30,clamp((t-q.run+.06)/.30)):22);
+ settleP(p,P,face,dt,p.moving?13:i===0?t<q.close-.25?q.solo==='salute'?30:lerp(9,30,clamp((t-q.run+.06)/.30)):lerp(8,34,clamp((t-q.close+.25)/.55)):40);
 }
-// The camera: low and close for the man, then back and round for the team.
+// The camera: low and close for the man. When his mates come it stays with their heads and hands.
 function filmParty(t){
  if(party.walk)return filmWalk(t);
- const q=party,k=ease(clamp((t-q.close+.55)/.8)),sw=lerp(-.34,.40,ease(clamp(t/q.length))),R=lerp(lerp(4.6,3.5,ease(clamp(t/1.1))),4.1,k),x=q.c.x+sin(sw)*R,z=q.c.z+cos(sw)*R,aim=q.c.z-.1;
- setCamera(x,lerp(1.05,1.42,k),z,Math.atan2(q.c.x-x,-(aim-z)),portrait?lerp(.40,.36,k):lerp(.40,.30,k),portrait?lerp(lerp(1.05,q.way.zoom,ease(clamp((t-q.run+.35)/.8))),.96,k):lerp(1.5,1.42,k));
+ const q=party,k=ease(clamp((t-q.close+.35)/.8)),sw=lerp(lerp(-.34,.22,ease(clamp(t/q.close))),-.10*q.side+.05*sin(t*.9),k),R=lerp(lerp(4.6,3.5,ease(clamp(t/1.1))),3.0,k),g=q.meet.map(m=>Math.exp(-(((t-m.at)/.42)**2))),mid=.30*k*q.meet.reduce((a,m,i)=>a+g[i]*Math.sign(m.from),0)/(.25+g.reduce((a,b)=>a+b,0)),X=q.c.x+mid,x=X+sin(sw)*R,z=q.c.z+cos(sw)*R,aim=q.c.z-.1;// a little to the side of the man who is with him
+ setCamera(x+.012*sin(t*2.3)*k,lerp(1.05,1.50,k)+.01*sin(t*3.1)*k,z,Math.atan2(X-x,-(aim-z)),portrait?lerp(.40,.37,k):lerp(.40,.34,k),portrait?lerp(lerp(1.05,q.way.zoom,ease(clamp((t-q.run+.35)/.8))),1.12,k):lerp(1.5,1.62,k));
 }

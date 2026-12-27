@@ -472,9 +472,9 @@ function startJoy(){
  document.body.classList.remove('replaying');document.body.classList.add('joy')
  if(!shot.told){stamp(shot.wicket==='LBW'?'LBW!':shot.wicket+'!',shot.batter.name);wicketNoise(0)}// after an LBW the finger goes up here
  gather(shot.relay?.receiver||shot.fielder?.p,false)
- party.length=compact?party.way.run+1.1:outs===10?party.close-.35:party.close+1.15
+ party.length=compact?party.way.run+1.1:outs===10?party.close-.35:party.length
  // Two times in three we also see what it means to the batter.
- if(!compact&&outs<10&&Math.random()<.5){planGrief('out',party.length-.15,party.length+1.45);party.length+=1.45}
+ if(!compact&&outs<10&&Math.random()<.35){planGrief('out',party.length-.15,party.length+1.45);party.length+=1.45}
 }
 // The man who took the catch is always one of the first to be there.
 function gather(hero,big){
@@ -488,7 +488,7 @@ function celebrate(t){
  moveParty(t);if(grieving(t)){showBall(null);show(t+.001,0,filmGrief(t),6);return}
  filmParty(t);showBall(null);drawDust(.016);show(t+.001,0,party.walk?walkFocus(t):new V(0,0,-7),party.walk?7:6)
  if(party.walk)excite=max(excite,.85)
- if(party.group==='five'&&!party.clap&&t>party.close+.28){party.clap=true;sound('glove')}
+ for(const m of party.meet||[])if(!m.heard&&t>=m.at){m.heard=true;sound('glove',m.how==='both'?.8:.6)}
 }
 // The last picture of the match belongs to the winners.
 function startFinale(){

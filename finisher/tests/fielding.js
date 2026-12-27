@@ -73,6 +73,14 @@
    for(let i=0;i<(party.close-.3)*60;i++){elapsed=i/60;now+=1000/60;celebrate(elapsed);for(const j of ['haL','haR','ftL','ftR']){const q=b[j].position.clone().applyQuaternion(bowler.fig.root.quaternion).add(bowler.fig.root.position);if(was[j]&&i>12)top=max(top,q.distanceTo(was[j])*60);was[j]=q;low=min(low,q.y)}}
    out.moves['joy '+party.solo]={hand:+top.toFixed(1),low:+low.toFixed(2)};if(!(top<22&&low>.03))out.failures.push('joy '+party.solo)
   }
+  // His mates: the palms really meet, nobody's hands fly, no foot slides.
+  for(let n=0;n<4;n++){
+   planParty(bowler,party.men);const W=(p,j)=>p.fig.b[j].position.clone().applyQuaternion(p.fig.root.quaternion).add(p.fig.root.position),was={},m={gap:0,hand:0,slide:0}
+   for(let i=0;i<party.length*60;i++){elapsed=i/60;now+=1000/60;celebrate(elapsed)
+    for(const e of party.meet){if(abs(elapsed-e.at)<.5/60)for(const [a,b] of e.how==='both'?[['L','R'],['R','L']]:[['R','R']])m.gap=max(m.gap,W(bowler,'ha'+a).distanceTo(W(e.p,'ha'+b)));if(elapsed>e.at-1.6)for(const j of ['haL','haR','ftL','ftR']){const k=party.men.indexOf(e.p)+j,q=W(e.p,j),v=was[k]?q.distanceTo(was[k])*60:0;if(j[0]==='h')m.hand=max(m.hand,v);else if(q.y<.095&&was[k]?.y<.095)m.slide=max(m.slide,v);was[k]=q}}
+   }
+   for(const k in m)m[k]=+m[k].toFixed(2);out.moves['high five '+n]=m;if(m.gap>.24||m.hand>13||m.slide>2.6)out.failures.push('high five')
+  }
   if(seen.size<5)out.failures.push('not five celebrations');endParty();[shot,phase,elapsed]=keep;attack.forEach((a,i)=>a.who=keep[3][i]);performance.now=keep[4];gl.render=still;resetPlayers()
  }
  // A few thousand balls.
