@@ -56,7 +56,7 @@ const throwQuick=[
 ...throwLong.slice(6)];
 const throwRest=1.42;
 // Quick ones leave the hand sooner. r: seconds since he gathered the ball. The keys above are for a ball let go at throwAt.
-const quickAt=.47,throwTime=(a,r)=>!a?.quick||r<.10?r:r<quickAt?.10+(r-.10)*(throwAt-.10)/(quickAt-.10):r+throwAt-quickAt,letGoAt=a=>a.quick?quickAt:throwAt;
+const quickAt=.47,throwTime=(a,r0,r=r0-(a?.pause||0))=>!a?.quick||r<.10?r:r<quickAt?.10+(r-.10)*(throwAt-.10)/(quickAt-.10):r+throwAt-quickAt,letGoAt=a=>(a.quick?quickAt:throwAt)+(a.pause||0);
 function throwP(r,quick=false){
  const k=track(throwing,r-.025*ease(clamp((r-.40)/.15))*(1-ease(clamp((r-.62)/.1)))),o={rel:true,fly:true};let i=0;for(const [n,c] of throwParts){o[n]=k.slice(i,i+c);i+=c}
  const m=track(quick?throwQuick:throwLong,r);o.LH=m.slice(0,3);o.RH=m.slice(3,6);o.LE=m.slice(6,9);o.RE=m.slice(9,12);

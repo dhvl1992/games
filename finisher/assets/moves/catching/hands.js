@@ -24,10 +24,10 @@ const barrierK=(D,h)=>[
  [-.12,[.36,-.14,.55,.42,0,.35, .085,.10,0, .11,-.30,1.1, .07,h+.05,D+.04, -.07,h+.05,D+.04]],
  [.05,[.34,-.14,.60,.44,0,.45, .085,.10,0, .11,-.30,1.1, .055,h,D, -.055,h,D]]];
 // On the run. A ball on the grass: he bends down to it. One that has bounced up: he stays upright, and his hands are at its height.
-const pickK=(D,h)=>{
+const pickK=(D,h,one)=>{
  const u=smooth(.40,1.05,h),q=(a,b)=>lerp(a,b,u);return [
  [-.22,[q(.72,.90),-.04,q(.50,.12),q(.32,.08),-.1,q(.10,-.10), .085,.26,0, q(.20,.12),q(-.42,-.28),q(.8,.4), q(.20,.13),q(.62,h-.10),q(.30,.36), q(-.12,-.11),q(.45,h-.10),q(.32,.36)]],
- [0,[q(.45,.91),-.02,q(.96,.10),q(.56,.05),q(-.15,0),q(.30,-.12), .085,q(.36,.28),-.05, q(.12,.085),q(-.36,-.26),q(.7,.3), q(.16,.06),q(h+.14,h),q(D+.02,D), q(-.03,-.06),h,D]]]};
+ [0,[q(.45,.91),-.02,q(.96,.10),q(.56,.05),q(-.15,0),q(.30,-.12), .085,q(.36,.28),-.05, q(.12,.085),q(-.36,-.26),q(.7,.3), ...(one?[q(.34,.30),q(.52,h),q(D-.30,.10), q(-.03,-.06),h,D]:[.055,h,D, -.055,h,D])]]]};
 // Turn, step, arm back, over the top. "z" is where his feet are in his own frame.
 const throwAt=.60,throwK=[
  [.22,[.80,.02,.30,.14,-.45,.05, .085,.18,0, .10,-.28,.3, .10,1.05,.24, -.12,1.02,.18]],
@@ -38,7 +38,7 @@ const throwAt=.60,throwK=[
  [1.05,[.88,.36,.16,.10,.10,0, .085,.52,0, .085,.20,.2, .24,.70,.40, -.10,.72,.52]]];
 const withWrist=(w,o)=>{o.RW=w;o.LW=[w[0]<0&&w[0]>-.6?w[0]:.1,0];return o};
 const throwWrist=[[-.2,[-.2,0]],[0,[-.5,0]],[.12,[.4,0]],[.40,[-.4,0]],[.54,[-.9,0]],[throwAt+.03,[.8,0]],[.8,[.4,0]],[1.2,[.1,0]]];
-const stopP=(a,r)=>withWrist(track(throwWrist,r),fromKey(track([...(a.kind==='pick'?pickK(a.back,a.end.y):barrierK(a.back,a.end.y)),...(r>.1||a.kind==='pick'?throwK:[[.22,throwK[0][1]],...throwK.slice(1)])],r)));
+const stopP=(a,r)=>withWrist(track(throwWrist,r),fromKey(track([...(a.kind==='pick'?pickK(a.back,a.end.y,a.one):barrierK(a.back,a.end.y)),...(r>.1||a.kind==='pick'?throwK:[[.22,throwK[0][1]],...throwK.slice(1)])],r)));
 // The normal catch: two hands. They wait in front of the chest, go to the ball together, give with it, and bring it in to the body.
 function takeP(p,a,r){
  if(r<=0||!a.grab)a.grab=toLocal(p,a.end).toArray();

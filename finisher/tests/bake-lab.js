@@ -43,7 +43,7 @@
  acting('fielder-dive-side',man,{kind:'dive',side:true,facing:0,one:true,dir:[1,0],tool:'L',end:E(1.9,.5,0),far:1.9},-26,78,[-18,0,20])
  acting('fielder-dive-rope',man,{kind:'dive',save:true,one:true,tool:'R',end:E(0,.05,3),far:3},-24,78,[-14,0,26])
  acting('fielder-leap',man,{kind:'leap',one:true,tool:'R',end:E(0,2.5,.1),far:.1,back:.06,up:.29},-36,60,[-26,0,24])
- acting('fielder-pick',man,{kind:'pick',hold:true,tool:'R',end:E(0,.05,.34),far:.34,back:.34},-24,14,[-14,0,10])
+ acting('fielder-pick',man,{kind:'pick',hold:true,one:true,tool:'R',end:E(0,.05,.34),far:.34,back:.34},-24,14,[-14,0,10])
  acting('fielder-barrier',man,{kind:'barrier',hold:true,end:E(0,.05,.24),far:.24,back:.24},-30,14,[-20,0,10])
  keeper.position.set(0,0,0);acting('keeper-keep-take',keeper,{kind:'take',end:E(.12,.85,.45)},-30,48,[-22,0,30])
  film('fielder-throw',man,8,90,36,'R',(q,dt)=>{man.position.set(0,0,0);man.face=0;place(man,throwP(q))},{marks:[-26,0,22],lock:true})

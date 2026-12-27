@@ -93,6 +93,7 @@ function planCatch(s){
  // One hand: the one on the side he goes to.
  if((act.kind==='leap'&&act.one)||act.save){const l=act.dir[0]*cos(look)-act.dir[1]*sin(look);act.left=l>(act.save?0:.35)}
  act.back=fit??(act.kind==='dive'?diveFit(act):act.kind==='leap'?min(p.slot?.20:.06,far):act.kind==='pick'?min(.34,far):act.kind==='barrier'?min(.24,far):close?min(far,.12):min(.30,far));
+ if(act.kind==='pick'||act.kind==='barrier'){chooseHands(act,look);if(act.kind==='barrier')act.one=false}
  act.spot=new V(act.end.x-act.dir[0]*act.back,0,act.end.z-act.dir[1]*act.back);act.start=f.start.clone();
  // A ball in the air to his hands: he stands behind it, so that it comes to him in front of his chest and not at his nose.
  const behind=act.kind==='take'&&(air||close)&&!act.run&&p!==keeper&&p!==bowler;

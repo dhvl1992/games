@@ -65,6 +65,17 @@
   const go=F.find(f=>f.r>=letGoAt(a)-1e-6);m.reach=+go.palm.distanceTo(go.up).toFixed(2);m.ahead=+(go.palm.z-go.up.z).toFixed(2);m.when=T;out.moves['throw '+(quick?'quick':'long')]=m
   if(m.haR>26||m.haL>13||m.faR>14||m.faL>12||m.shR>13||m.shL>12||m.ftR>14||m.ftL>12||m.hips>5||m.reach<.5||m.ahead<.12)out.failures.push('throw')
  }
+ // From the pick-up to the throw: a right arm turns through his left when the ball is on his left, a left arm the other way; he ends facing the target
+ // with the ball in his throwing hand, and nothing on the way flies off.
+ for(const [name,deg,lefty] of [['left',-90],['right',90],['ahead',-20],['away',170],['away, other way',-150],['left-armer, right',90,true],['left-armer, left',-90,true]]){
+  const T=deg*rad,a={p,kind:'pick',back:.34,dir:[0,1],far:9,end:new V(0,.05,.34),time:2,lefty:!!lefty},m={hand:0,elbow:0,foot:0};a.target=new V(sin(T)*30,1,.34+cos(T)*30);chooseHands(a,wrapA(T));
+  a.turn=turnToThrow(a,a.target.x,a.target.z);a.pause=turnWait(a.turn);p.position.set(0,0,0);p.face=0;p.act=null;p.slid=null;p.snap=p.fresh=true;p.feet=null;const D=120,b=p.fig.b,was={};let turned=0,last=0,hand=null
+  for(let k=-20;k<(letGoAt(a)+.4)*D;k++){const r=k/D;poseTime+=1/D;poseAct(p,a,r,1/D,0);if(r>0)turned+=wrapA(p.face-last);last=p.face
+   for(const [n,js] of [['hand',['haL','haR']],['elbow',['faL','faR']],['foot',['ftL','ftR']]])for(const j of js){const q=b[j].position.clone();if(was[j]&&r>.02)m[n]=max(m[n],q.distanceTo(was[j])*D);was[j]=q}
+   if(abs(r-letGoAt(a))<.5/D)hand=p.palm.distanceTo(b['ha'+(lefty?'L':'R')].getWorldPosition(new V()))}
+  m.turned=turned/rad;m.off=abs(wrapA(p.face-T))/rad;m.late=a.pause;m.palm=hand;for(const n in m)m[n]=+m[n].toFixed(2);m.one=!!a.one;out.moves['gather '+name]=m
+  if(m.off>3||m.palm>.16||m.hand>27||m.elbow>16||m.foot>16||abs(m.turned-(a.turn/rad))>4||(lefty?a.turn>70*rad:a.turn<-70*rad))out.failures.push('gather '+name)
+ }
  // The five celebrations: everyone has his own, nothing breaks, no foot goes into the ground and no joint flies off.
  {const keep=[shot,phase,elapsed,attack.map(a=>a.who),performance.now],seen=new Set(),still=gl.render;let now=1e6;performance.now=()=>now;gl.render=()=>{}
   for(let n=0;n<5;n++){

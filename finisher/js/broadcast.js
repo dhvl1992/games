@@ -86,8 +86,10 @@ function planReturn(s){
  }
  if(a.kind!=='pick'&&a.kind!=='barrier'&&a.kind!=='dive')return
  const used=new Set([a.p])
- a.quick=a.kind!=='dive'&&min(hypot(a.end.x,a.end.z-10.06),hypot(a.end.x,a.end.z+10.06))<36// close in: no wind-up
- const launch=a.kind==='dive'?max(1.05,a.after||1.1)+throwAt:late+letGoAt(a)
+ a.quick=a.kind!=='dive'&&min(hypot(a.end.x,a.end.z-10.06),hypot(a.end.x,a.end.z+10.06))<(a.one?58:36)// close in, or with the ball on his throwing side: he throws on the run, no wind-up
+ a.pause=0;a.turn=null;a.from=null
+ const base=a.kind==='dive'?max(1.05,a.after||1.1)+throwAt:late+letGoAt(a),turns=a.kind!=='dive'// a dive has its own way up
+ if(a.lefty==null)a.lefty=lefty(a.p)
  const strideTime=2.80+(slippery()?.08:0)
  s.attempts=s.run
  // Now and then they hesitate over the call. Then a good throw has a real chance.
@@ -101,15 +103,17 @@ function planReturn(s){
   // Behind the stumps as the ball sees them: it comes in over the bails to his hands.
   const stump=new V(0,0,end*10.06),to=stump.clone().addScaledVector(stump.clone().sub(a.end).setY(0).normalize(),.70)
   const cover=reserve(end>0?keeper:bowler,to)
+  // The end he has to turn the long way for takes longer.
+  const turn=turns?turnToThrow(a,to.x,to.z):0,pause=turns?turnWait(turn):0,launch=base+pause
   const distance=a.end.distanceTo(to),flight=clamp(distance/31,.24,2.55)
   const runnerAtEnd=(s.run===1)===(end>0)?runner:hitter
   const ready=cover.from.distanceTo(to)/5.9+.65
   const arrival=max(ready,s.time+launch+flight)
   const margin=setOff+strideTime*s.run-arrival-.18+(runnerAtEnd===hitter?.06:0)
-  return {end,cover,flight,margin,runner:runnerAtEnd}
+  return {end,cover,flight,margin,runner:runnerAtEnd,turn,pause,launch}
  })
  const chosen=options.sort((b,c)=>c.margin-b.margin)[0]
- const {end,cover,flight}=chosen
+ const {end,cover,flight,launch}=chosen
  const behind=cover.to.clone().sub(a.end).setY(0).normalize().multiplyScalar(5).add(cover.to)
  const backup=reserve(null,behind)
  const targetPoint=cover.to.clone().setY(1.02)
@@ -117,6 +121,7 @@ function planReturn(s){
  targetPoint.addScaledVector(dir,.46)
  a.target=targetPoint
  a.launch=launch
+ if(turns){a.turn=chosen.turn;a.pause=chosen.pause}
  // Close to the stumps with one of them struggling: he throws at the stumps himself.
  const near=a.end.distanceTo(new V(0,0,end*10.06)),direct=abs(chosen.margin)<.42&&near<34&&near>4&&Math.random()<.6
  const finish=max(launch+flight+(direct?.75:.52),setOff+s.run*strideTime-s.time+.12)
