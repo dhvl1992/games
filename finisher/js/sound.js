@@ -1,11 +1,11 @@
 "use strict";
 // ---------- sound: bat, ball, stumps, crowd, the ground around you, soft music on the first screen ----------
 // Recordings live in assets/sounds/. If one cannot be loaded the game simply goes on without it.
-const clips={bat:'bat.wav',pitch:'pitch.wav',stumps:'stumps.wav',glove:'glove.wav',cheer:'cheer.mp3',claps:'claps.mp3',music:'music.mp3',day:'day.mp3',night:'night.mp3'},raw={},buffers={}
+const clips={bat:'bat.wav',pitch:'pitch.wav',stumps:'stumps.wav',crack:'crack.wav',step:'step.wav',glove:'glove.wav',roar:'roar.mp3',oooh:'oooh.mp3',crowd:'crowd.mp3',rise:'rise.mp3',claps:'claps.mp3',music:'music.mp3',day:'day.mp3',night:'night.mp3'},raw={},buffers={}
 const grab=n=>raw[n]||=fetch('assets/sounds/'+clips[n]).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>null)
-const loops={music:160/3,day:44,night:24}// seconds. Each file has a little extra at both ends, so the join is never heard
+const loops={music:160/3,day:44,night:24,crowd:26,rise:10}// seconds. Each file has a little extra at both ends, so the join is never heard
 const quick=Object.keys(clips).filter(n=>!loops[n]);for(const n of quick)grab(n)
-let audioCtx,master,room,noiseBuffer,musicOn=true,nowAt='menu';const beds={}
+let audioCtx,master,room,noiseBuffer,musicOn=true,nowAt='menu',crowdIn=false,rising=0,lastRoar=null;const beds={}
 try{musicOn=localStorage.getItem('finisher.music')!=='off'}catch{}
 function wake(){
  if(muted||!window.AudioContext)return false
@@ -31,17 +31,32 @@ function clip(n,vol=1,rate=1,wait=0,cut=0){
  if(muted||!buffers[n])return false
  const s=audioCtx.createBufferSource(),g=audioCtx.createGain();s.buffer=buffers[n];s.playbackRate.value=rate;g.gain.value=vol
  let out=s;if(cut){out=audioCtx.createBiquadFilter();out.type=cut<0?'lowpass':'highpass';out.frequency.value=Math.abs(cut);s.connect(out)}
- out.connect(g).connect(master);s.start(audioCtx.currentTime+wait);return true
+ out.connect(g).connect(master);s.start(audioCtx.currentTime+wait);return g
 }
+// ---------- the crowd ----------
+// It comes alive when the bowler starts to run and it stays until the next ball. It answers what everybody can see, never what will happen.
+const crowdSize=()=>venue?1:.55// a village has fewer people
+// 0-1: the swell under the talking. Up as he runs in, down while the ball travels, up again for a high ball or one near the rope.
+function crowdRise(v,quick=.12){
+ if(!beds.rise||abs(v-rising)<.03&&v)return
+ rising=v;const t=audioCtx.currentTime;beds.rise.gain.setTargetAtTime(v*crowdSize(),t,quick);beds.rise.from.playbackRate.setTargetAtTime(.93+.14*v,t,.2)
+}
+function endRoar(quick){if(lastRoar)lastRoar.gain.setTargetAtTime(0,audioCtx.currentTime,quick);lastRoar=null}
+// Everybody at once. It falls away by itself over ten seconds, or when the next ball starts.
+function eruption(vol=1,wait=0){if(!wake())return;endRoar(.15);crowdRise(0,.6);lastRoar=clip('roar',vol*crowdSize(),between(.97,1.03),wait)}
 // Where you are decides what is around you.  menu: music.  think: birds by day, crickets at night.  ball: they step back.
 function ambience(where){
- nowAt=where;if(!audioCtx)return
- const air=venue?'':dayTime===2?'night':'day',want={music:where==='menu'&&musicOn?.34:0,day:0,night:0}
+ nowAt=where;if(where==='ball')crowdIn=true;if(where==='menu')crowdIn=false
+ if(!audioCtx)return
+ if(where==='ball')endRoar(.5)
+ if(where!=='menu'){load('crowd');load('rise')}
+ rising=0
+ const air=venue?'':dayTime===2?'night':'day',want={music:where==='menu'&&musicOn?.34:0,day:0,night:0,crowd:crowdIn?(where==='hush'?.10:.30)*crowdSize():0,rise:0}
  if(air&&where!=='menu')want[air]=where==='think'?.30:where==='hush'?0:.12
  for(const n in want){
   if(want[n]&&!buffers[n]){load(n);continue}
-  if(want[n]&&!beds[n]){const s=audioCtx.createBufferSource(),g=audioCtx.createGain();s.buffer=buffers[n];s.loop=true;s.loopStart=.2;s.loopEnd=.2+loops[n];g.gain.value=0;s.connect(g).connect(master);s.start(0,.2+(n==='music'?0:Math.random()*loops[n]));beds[n]=g}
-  if(beds[n])beds[n].gain.setTargetAtTime(want[n],audioCtx.currentTime,where==='think'?.7:.3)
+  if((want[n]||n==='rise'&&where==='ball'&&buffers.rise)&&!beds[n]){const s=audioCtx.createBufferSource(),g=audioCtx.createGain();s.buffer=buffers[n];s.loop=true;s.loopStart=.2;s.loopEnd=.2+loops[n];g.gain.value=0;s.connect(g).connect(master);s.start(0,.2+(n==='music'?0:Math.random()*loops[n]));beds[n]=g;g.from=s}
+  if(beds[n])beds[n].gain.setTargetAtTime(want[n],audioCtx.currentTime,where==='think'||n==='crowd'?.7:.3)
  }
 }
 // Slow motion: the world goes under water, until the ball meets something.
@@ -82,8 +97,8 @@ function sound(event,power=.6,who=2){
  if(!wake())return
  const vary=between(.97,1.04)
  switch(event){
-  case 'hit':clip('bat',.95+1.65*power,vary*(1.05-.07*power))||(thud(1150,.68,.16),tone('sine',190,70,.4,.12));break
-  case 'edge':clip('bat',.95,1.55*vary,0,1100)||thud(2040,.36,.095);break
+  case 'hit':clip('bat',.55+1.1*power,vary*(1.05-.07*power));clip('crack',.30+.70*power,vary*(1.10-.12*power))||(thud(1150,.68,.16),tone('sine',190,70,.4,.12));break
+  case 'edge':clip('crack',.42,1.5*vary,0,1100)||thud(2040,.36,.095);break
   case 'bounce':// pace cracks, a cutter grips, a spinner scuffs
    clip('pitch',.30+.75*power,vary*[1.32,.94,1.12-.20*power][who],0,[900,-1500,0][who])||thud(295,.38,.13);if(power>.75)tone('sine',120,46,.30*power,.10);break
   case 'glove':clip('glove',.35+.75*power,vary*(1.10-.18*power));break
@@ -91,10 +106,11 @@ function sound(event,power=.6,who=2){
   case 'boom':tone('sine',105,34,.75,.30);tone('triangle',58,30,.5,.42);break// a hit you feel in your stomach
   case 'replayWicket':clip('stumps',.34,.78);break
   case 'wicket':clip('stumps',1,vary)||thud(2700,.45,.19);buzz([45,30,110]);break
-  case 'roar':clip('cheer',.95,1,.10);clip('claps',.4,1,.8);break
-  case 'cheer':clip('cheer',.35+.35*power,1);break
+  case 'roar':eruption(1,.05);clip('claps',.4,1,.8);break
+  case 'cheer':eruption(.55+.40*power);break
+  case 'step':clip('step',.09+.30*power,vary*(1.08-.14*power))||thud(120,.16,.07);break
   case 'clap':clip('claps',.30,vary);break
-  default:{const s={turf:[310,.11,.11],tap:[440,.025,.08],step:[120,.16,.07],release:[1900,.04,.10]}[event];if(s)thud(...s)}
+  default:{const s={turf:[310,.11,.11],tap:[440,.025,.08],release:[1900,.04,.10]}[event];if(s)thud(...s)}
  }
 }
 $('audio').onclick=()=>{

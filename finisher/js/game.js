@@ -399,11 +399,18 @@ function stepOut(s,t){
  const a=s.intent
  hitter.position.set(a.rootX,0,lerp(a.rootZ,a.meetZ,stepProgress(s,t)))
 }
+// You hear a foot exactly when it comes down, harder and harder up to the last big step.
+function footfalls(k){
+ for(const n of ['ftL','ftR']){
+  const y=k>.02?bowler.fig.b[n].matrixWorld.elements[13]:0;if(!y){bowler[n]=false;continue}
+  if(y>.16)bowler[n]=true;else if(y<.12&&bowler[n]){bowler[n]=false;sound('step',k*k)}
+ }
+}
 function flight(t){
  const s=shot,m=batSide(),after=t-s.contact,ratio=clamp(after/s.duration),smash=s.wicket==='Bowled'?after-s.duration:s.wicket==='Stumped'?after-s.duration-stumpTime3:-1
  const u=clamp((t-s.release)/(s.scale||1.64),0,s.incoming||1),at=s.time*ratio,v=ball.position
  const placeAt=(a,b)=>{const o=new V();return a<0?incomingPosition(s,max(0,b),o):sample(s,max(0,a),o)}
- if(t<s.release){commit(ease(clamp((t-s.release+.62)/.5)));poseHitter(min(1,(s.from||0)+t/.6));const beat=floor(runRow('U',t)*2);if(t<s.release-.3&&beat!==s.beat){s.beat=beat;sound('step')}}
+ if(t<s.release){commit(ease(clamp((t-s.release+.62)/.5)));poseHitter(min(1,(s.from||0)+t/.6));footfalls(clamp(t/s.release))}
  s.direct=null
  let focus=hitter.position,size=8
  const rest=max(0,after-s.duration),a=s.act
@@ -459,7 +466,7 @@ function flight(t){
   }
  }
  if(smash>=0&&!s.smashed){s.smashed=true;sound('wicket');freeze=.07;jolt=1.7;excite=1;puff(new V(0,.2,10.06),14,'#d6bd8e',1.3,1.3)}
- if(s.run>=4&&!s.wicket&&ratio>.72&&!s.roared){s.roared=true;sound('cheer',s.run===6?1:.4);excite=1}
+ if(s.run>=4&&!s.wicket&&ratio>(s.run===6?.80:.93)&&!s.roared){s.roared=true;sound('cheer',s.run===6?1:.6);excite=1}
  if(s.miss&&!s.padHit&&!s.wicket&&ratio>=1&&!s.taken){s.taken=true;sound('glove',.25+.75*clamp((s.speed*3.6-80)/70))}
  drawDust(clamp(t-lastFlight,0,.05));lastFlight=t
  // Place the ball. Until the release it lives in his fingers.
