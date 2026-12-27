@@ -82,7 +82,7 @@ function readBatter(){
  s.fake=0;s.real={lean:s.lean,depth:s.depth};
  if(s.lean&&Math.random()<lie(against.s)){s.real.lean=-s.lean;s.fake=1}
  if(s.depth&&Math.random()<lie(against.l)){s.real.depth=-s.depth;s.fake=1}
- s.shown={lean:s.lean,depth:s.depth};
+ s.shown={lean:s.lean,depth:s.depth};s.beat=performance.now()%3400/1000;
  return s;
 }
 // Until the ball is let go he shows you very little. Then he moves for real.

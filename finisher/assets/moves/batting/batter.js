@@ -59,6 +59,17 @@ function solveBatter(t,dt){
  // The trigger: as you come into your action he takes a small step back and across, and the bat starts to rise. Everybody does it, so it tells you nothing.
  const cue=shot&&(phase==='live'||phase==='replay')?(t-shot.release+.36)/.24:-1,trig=ease(clamp(cue)),hop=sin(PI*clamp(cue));
  if(trig>0){P.RF=[P.RF[0]-.07*trig,P.RF[1]+.05*hop,P.RF[2]+.08*trig];P.hip=[P.hip[0]-.02*trig,P.hip[1],P.hip[2]+.045*trig];knees=[knees[0]+2*trig,knees[1]+3*trig];hand=[hand[0]-.02*trig,hand[1]+.07*trig,hand[2]];dir=new V(...dir).lerp(new V(-.62,.62,.30),.45*trig).normalize().toArray()}
+ // Small signs while he waits. Feet and weight: forward or back. Front foot and where he stands: which side.
+ // And now and then his eyes go to the place he really wants to hit, also when his feet are bluffing.
+ const sign=tell()*idle*k*(1-(stance.open||0));
+ if(sign>.01){
+  const d=stance.depth,l=stance.lean,eyes=stance.real?.lean??l,beat=(performance.now()*.001+(stance.beat||0))%3.4,look=ease(clamp((beat-1.5)/.22))*ease(clamp((2.45-beat)/.25));
+  P.hip[0]+=.055*d*sign;P.hip[1]-=.012*abs(d)*sign;P.spine[2]-=.10*d*sign;P.hipR[1]-=(l<0?.10:.20)*l*sign;P.LA[1]-=.38*l*sign;
+  P.LF[0]+=.045*max(0,d)*sign;P.RF[0]-=.05*max(0,-d)*sign;P.LA[0]-=.16*max(0,-d)*sign;P.RA[0]+=.22*max(0,d)*sign;
+  P.RF[1]+=.022*max(0,d)*sign;P.LF[1]+=.012*max(0,-d)*sign;
+  P.head[1]-=(.62*eyes)*look*sign;P.head[0]-=.05*look*abs(eyes)*sign;
+  knees=[knees[0]+5*d*sign,knees[1]-5*d*sign].map(q=>clamp(q,12,28));
+ }
  let bat=null;
  if(live&&s.duck){// under it: knees and head go down, the bat drops out of the way, and then he looks up at you
   const d=ease(clamp((rel+.30)/.22)),up=ease(clamp((rel-.42)/.55)),q=d*(1-up*.85)

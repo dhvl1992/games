@@ -233,6 +233,8 @@ if(/[?&]draft\b/.test(location.search)){
  }
  // Behind the cards you see the ground from above, not a man behind the words.
  coverShot=(old=>function(){const real=cover,now=performance.now();if(document.body.classList.contains('picking'))cover=now-min(now-cover,2600+(now-cover)*.02);old();cover=real})(coverShot)
+ // His body gives small signs, never words. Better sides hide them better.
+ tell=()=>phase==='ready'||phase==='live'?lerp(.8,.5,rankAt(myLevel())/5):0
  // No words over the buttons when a new man comes in.
  next=(old=>function(){faced=striker.id;old()})(next)
  // Controls that are not open yet are not there. A man's own special ball always is.
