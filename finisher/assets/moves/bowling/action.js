@@ -61,5 +61,5 @@ function poseBowler(t,dt){
  const left=armOf()<0,pose=left?mirrorP(blend):blend;
  p.face=face;p.P=pose;p.now=['bowler-bowl-'+st.name,rel,shot||p,left];place(p,pose);// moves of the Action Lab go on top
  // Where the ball sits: in the fingers of his bowling hand.
- const h=left?p.fig.b.haL:p.fig.b.haR;palmDownPitch(p.fig,left?'L':'R',rel,active===2);p.hand=(p.hand||new V()).set(...(g=>[left?-g[0]:g[0],g[1],g[2]])(gripAt[active===2?'spin':'pace'])).applyQuaternion(h.quaternion).add(h.position);p.hand.x+=p.position.x;p.hand.z+=p.position.z;
+ const h=left?p.fig.b.haL:p.fig.b.haR;palmDownPitch(p.fig,left?'L':'R',rel,active===0);p.hand=(p.hand||new V()).set(...(g=>[left?-g[0]:g[0],g[1],g[2]])(gripAt[active===0?'spin':'pace'])).applyQuaternion(h.quaternion).add(h.position);p.hand.x+=p.position.x;p.hand.z+=p.position.z;
 }

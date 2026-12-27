@@ -40,7 +40,7 @@ function dressHands(p){
  const a=p.act,r=p.clock,s=shot,quick=p.snap||!f.dressed;f.dressed=true;let L=calmHand,R=calmHand,rate=.28;
  const holds=(phase==='live'||phase==='replay'||phase==='result'||phase==='joy')&&s?.grip===p,near=f.b.haL.position.distanceTo(f.b.haR.position)<.24,left=!!a?.left&&!p.slid;
  if(p===bowler&&!a&&!p.receiving&&!p.party&&p.now?.[0]?.startsWith('bowler-bowl')){
-  const rel=p.now[1],kind=active===2?'spin':'pace',B=rel<-.012?[[kind,1]]:rel<.30?[[kind+'Go',1]]:calmHand;
+  const rel=p.now[1],kind=active===0?'spin':'pace',B=rel<-.012?[[kind,1]]:rel<.30?[[kind+'Go',1]]:calmHand;
   if(armOf()<0){L=B;R=rel<0?runHand:calmHand}else{R=B;L=rel<0?runHand:calmHand}if(rel>-.05&&rel<.1)rate=.8;
  }else if(a?.end&&r>-.5){
   const two=cupOf(a),have=holds||r>=-.02&&r<.06&&!a.lost&&!a.tip,c=have?r<.06?1+clamp((r+.02)/.035):2:clamp((r+.10)/.08)*.35,single=a.one||a.kind==='leap'&&!a.fall||!near;

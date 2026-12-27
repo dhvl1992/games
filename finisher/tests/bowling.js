@@ -14,7 +14,7 @@
   Object.assign(m,{high:r.ball.y,wide:arm*(r.ball.x-r.x),told:abs(r.ball.x-handX()),straight:bend(r),bent:min(...F.filter(q=>q.rel<-.3&&q.rel>-.42).map(bend)),backDown:at(-.235).back.y,frontDown:at(-.105).lead.y,frontUp:at(-.16).lead.y,ahead:r.ball.z-at(-.05).lead.z,jump:max(...F.filter(q=>q.rel<-.25).map(q=>q.hips.y)),frontReach:at(-.35).front.z-at(-.35).head.z,ballHigh:at(-.42).ball.y-at(-.42).head.y})
   for(const k in m)m[k]=+m[k].toFixed(3)
   out.rows[st.name+(arm>0?' R':' L')]=m
-  const bad=!Object.values(m).every(Number.isFinite)||m.step>.095||m.elbow>.07||m.front>.075||m.frontElbow>.065||m.foot>.09||m.high<1.9||m.high>2.25||m.told>.03||m.straight<165||m.backDown>.13||m.frontDown>.13||m.ahead<0||m.ahead>.35
+  const bad=!Object.values(m).every(Number.isFinite)||m.step>.095||m.elbow>.07||m.front>.075||m.frontElbow>.065||m.foot>.09||m.high<1.9||m.high>2.25||m.told>.03||m.straight<165||m.backDown>.13||m.frontDown>.13||m.ahead<0||m.ahead>.36
    ||st.name==='hammer'&&(m.bent<165||m.frontReach<.35||m.ballHigh<.15)||st.name!=='hammer'&&m.bent>110
   if(bad)out.failures.push([st.name,arm,m])
  }

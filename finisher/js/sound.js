@@ -94,14 +94,14 @@ function thud(freq,vol,length){
  source.start(t);source.stop(t+length)
 }
 // power 0-1: how hard the ball was hit
-function sound(event,power=.6,who=2){
+function sound(event,power=.6,who=0){
  if(!wake())return
  const vary=between(.97,1.04)
  switch(event){
   case 'hit':clip('bat',.55+1.1*power,vary*(1.05-.07*power));clip('crack',.30+.70*power,vary*(1.10-.12*power))||(thud(1150,.68,.16),tone('sine',190,70,.4,.12));break
   case 'edge':clip('crack',.42,1.5*vary,0,1100)||thud(2040,.36,.095);break
-  case 'bounce':// pace cracks, a cutter grips, a spinner scuffs
-   clip('pitch',.30+.75*power,vary*[1.32,.94,1.12-.20*power][who],0,[900,-1500,0][who])||thud(295,.38,.13);if(power>.75)tone('sine',120,46,.30*power,.10);break
+  case 'bounce':// who: 0 a spinner (or a body) scuffs, 1 a cutter grips, 2 pace cracks
+   clip('pitch',.30+.75*power,vary*[1.12-.20*power,.94,1.32][who],0,[0,-1500,900][who])||thud(295,.38,.13);if(power>.75)tone('sine',120,46,.30*power,.10);break
   case 'glove':clip('glove',.35+.75*power,vary*(1.10-.18*power));break
   case 'whoosh':sweep(power);break// a quick ball cuts the air
   case 'boom':tone('sine',105,34,.75,.30);tone('triangle',58,30,.5,.42);break// a hit you feel in your stomach
