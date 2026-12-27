@@ -37,6 +37,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('#bones').click()
     page.locator('#hand').click()
     page.locator('#zero').click()
+    # There are three habits of standing (standings in shots/pick.js). The limits below belong to this man's.
+    page.evaluate('()=>{striker={...people[2],...positions[0],r:0,b:0}}')
     result = page.evaluate(script('batting.js'), args.count)
     print(json.dumps(result), flush=True)
     assert not result['failures'] and not result['misses'], result

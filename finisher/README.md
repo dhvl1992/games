@@ -6,7 +6,7 @@
 
 | Folder | What | Change it to… |
 |---|---|---|
-| `assets/players/names.js` | The 16 people, who is left-handed, batting positions, the shuffle | make someone left-handed (`bat:-1` bats left, `arm:-1` bowls left), rebalance positions |
+| `assets/players/names.js` | The 30 people (10 fast, 10 medium, 10 spin), who is left-handed, batting positions, the shuffle | make someone left-handed (`bat:-1` bats left, `arm:-1` bowls left), rebalance positions |
 | `assets/players/kits.js` | 20 shirt designs, two picked per match | add or change shirts (one line each) |
 | `assets/players/shapes.js` | Body, head, helmet, pads, gloves, joints | improve the body |
 | `assets/players/clothes.js` | Skin, face, shirt patterns | improve looks |

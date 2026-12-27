@@ -24,9 +24,12 @@ const tags={
  bait:[0,'Trap','Traps big hitters','Patient men milk him']
 }
 const crew={// person: [his tag, how he bats]. A new player needs only these two words
- kamal:['yorker','solid'],rahul:['wild','hitter'],parth:['swing','spin'],vishal:['slow','pace'],nimit:['death','finisher'],
- jatin:['tight','solid'],divyesh:['cutter','hitter'],kiran:['length','spin'],jigar:['mood','finisher'],arnav:['fresh','pace'],
- pritesh:['turn','hitter'],mitul:['flat','pace'],jay:['mystery','solid'],swapnil:['pitch','spin'],jimmy:['bait','finisher']
+ // fast
+ kamal:['yorker','solid'],ronu:['yorker','pace'],jigar:['wild','finisher'],dhavuevil:['wild','hitter'],pritesh:['swing','hitter'],nilu:['swing','spin'],divyesh:['slow','hitter'],chandrahas:['slow','solid'],jatin:['death','solid'],mitul:['death','pace'],
+ // medium
+ dhaval:['tight','finisher'],mitesh:['tight','solid'],parth:['cutter','spin'],vansh:['cutter','finisher'],swapnil:['length','spin'],yogesh:['length','spin'],nimit:['mood','finisher'],akshay:['mood','hitter'],arnav:['fresh','pace'],vishal:['fresh','pace'],
+ // spin
+ rahul:['turn','hitter'],sn:['turn','hitter'],kiran:['flat','spin'],mahesh:['flat','spin'],jay:['mystery','solid'],vaibhav:['mystery','solid'],dipesh:['pitch','pace'],chintu:['pitch','finisher'],jimmy:['bait','finisher'],sk:['bait','pace']
 }
 const lastWas=n=>history.length%6&&history.at(-1)?.result===n
 const crafts={// what the words on the card do, ball by ball
@@ -80,7 +83,7 @@ function takeDiary(o){
  for(const id of Array.isArray(o.gone)?o.gone:[])if(/^new\w+$/.test(id)&&!diary.gone.includes(id))diary.gone.push(id)
  for(const a of Array.isArray(o.added)?o.added:[]){const name=cleanName(a?.name).slice(0,9)
   if(name&&/^new\w+$/.test(a.id)&&tags[a.tag]&&batsAs[a.bats]&&!diary.added.some(p=>p.id===a.id))diary.added.push({id:a.id,name,tag:a.tag,bats:a.bats,look:clamp(floor(+a.look)||1,1,15)})}
- diary.added=diary.added.filter(p=>!diary.gone.includes(p.id));if(drafting)for(const a of diary.added)if(!people.some(p=>p.id===a.id))welcome(a)
+ diary.added=diary.added.filter(p=>!diary.gone.includes(p.id));if(drafting)for(const a of diary.added)if(!people.some(p=>p.id===a.id||p.name.toLowerCase()===a.name.toLowerCase()))welcome(a)
  diary.save();return before!==JSON.stringify(packDiary())
 }
 
@@ -119,24 +122,26 @@ function runsFor(inHand){
  return max(8,round((par[inHand-2]+diary.offset+.95*level+form+(Math.random()-.5)*6)*pitches[surfaceType].runs))
 }
 function drawDraft(rival){
- const you=people[0],rest=shuffled(people.filter(p=>p!==you&&crew[p.id])).map(abilities),boss=rival||rest[0],left=rest.filter(m=>m.id!==boss.id)
+ const you=people[0],all=shuffled(people.filter(p=>crew[p.id])).map(abilities),boss=rival||all.find(m=>m.id!==you.id)
+ // Three of each kind, and no strength twice.
+ const left=all.filter((m,i)=>m.id!==boss.id&&all.findIndex(q=>q.id!==boss.id&&q.craft===m.craft)===i)
  board={you,rival:abilities(people.find(p=>p.id===boss.id)),pool:kindOrder.flatMap(k=>left.filter(m=>m.kind===k).slice(0,3)),turn:Math.random()<.5?0:1,mine:[],his:[]}
  board.first=board.turn
 }
 // Everyone who was not picked is dealt: his side gets seven more, one keeps wicket for you.
 function dealTeams(){
- const {you,rival,mine,his}=board,used=new Set([you,rival,...mine,...his].map(m=>m.id)),others=shuffled(people.filter(p=>!used.has(p.id))).slice(0,8).map(abilities),way=wayOf(rival)
- squad=mine;keeperMan=others.pop();spareMan=you
+ const {you,rival,mine,his}=board,used=new Set([you,rival,...mine,...his].map(m=>m.id)),others=shuffled(people.filter(p=>!used.has(p.id))).slice(0,9).map(abilities),way=wayOf(rival)
+ squad=mine;keeperMan=others.pop();spareMan=mine.some(m=>m.id===you.id)?others.pop():you
  const man=(m,i)=>{const b=batsAs[m.bats],p=positions[i];return {...m,...p,mind:{...p.mind,fire:clamp(p.mind.fire+way.fire,.1,.9)},skill:b[1],power:b[2],type:b[3]}}
  // The strong ones are in; the captain is next; after him the tail.
- const tail=others.map((m,i)=>({...m,...positions[min(10,5+i)],type:i<2?'Destroyer':'Tailender'})),gone=tail.splice(0,outs),order=[...his.map(man),man(rival,3),...tail]
+ const tail=others.slice(0,7).map((m,i)=>({...m,...positions[min(10,5+i)],type:i<2?'Destroyer':'Tailender'})),gone=tail.splice(0,outs),order=[...his.map(man),man(rival,3),...tail]
  batters=[...gone,...order]
  const been=(b,rate)=>({r:round(b*between(rate-.25,rate+.3)),b})
  ;[striker,partner]=[{...order[0],...been(8+pick(20),1.45)},{...order[1],...been(pick(10),1.2)}];bench=order.slice(2)
  bowlers=[mine[0],mine[0],mine[0]];attack.forEach(a=>a.who=mine[0])
 }
 function hisChoice(){
- const b=board,way=wayOf(b.rival),free=b.pool.filter(m=>!b.mine.includes(m)&&!b.his.includes(m))
+ const b=board,way=wayOf(b.rival),free=b.pool.filter(m=>m.id!==b.you.id&&!b.mine.includes(m)&&!b.his.includes(m))// you never play for him
  return free.map(m=>[batWorth(m,way,b.mine)+way.deny*bowlWorth(m,b.mine)*(3-b.mine.length)/3+(Math.random()-.5)*(.25+(way.luck||0)),m]).sort((x,y)=>y[0]-x[0])[0][1]
 }
 const myBest=()=>board.pool.filter(m=>!board.mine.includes(m)&&!board.his.includes(m)).sort((x,y)=>bowlWorth(y,board.mine)-bowlWorth(x,board.mine))[0]
@@ -149,8 +154,8 @@ const icon={
  pitch:'<svg viewBox="0 0 40 20"><path fill="#c79a5b" stroke="#fffdf8" stroke-width="1.5" d="M8 2h28l-5 16H3zM13 2 8 18M31 2l-5 16"/></svg>'
 }
 const kindIcon=[icon.spin,icon.medium,icon.fast]
-const face=m=>{const i=m.look??people.findIndex(p=>p.id===m.id);return '<span class="face" style="background-position:'+(i%4)*100/3+'% '+floor(i/4)*100/3+'%"></span>'}
-const cardOf=(m,i,state,extra='')=>'<button data-i="'+i+'" class="card '+state+'"'+(state==='his'||state==='rest'?' aria-disabled="true"':'')+' aria-label="'+m.name+', '+kindName[m.kind]+', '+m.word+'">'+face(m)+(state==='mine'?'<em>'+icon.tick+'</em>':state==='his'?'<em>'+icon.lock+'</em>':'')+'<b>'+m.name+'</b><small>'+m.word+'</small>'+extra+'</button>'
+const face=m=>{const i=m.look??people.findIndex(p=>p.id===m.id);return '<span class="face" style="background-position:'+(i%5)*25+'% '+floor(i/5)*20+'%"></span>'}
+const cardOf=(m,i,state,extra='')=>'<button data-i="'+i+'" class="card '+state+'"'+(state==='his'||state==='rest'?' aria-disabled="true"':'')+' aria-label="'+m.name+', '+kindName[m.kind]+', '+m.word+'">'+face(m)+(state==='mine'?'<em>'+icon.tick+'</em>':state==='his'?'<em>'+icon.lock+'</em>':'')+'<b'+(m.name.length>8?' class="long"':'')+'>'+m.name+'</b><small>'+m.word+'</small>'+extra+'</button>'
 function rivalLine(){const r=diary.rivals[board.rival.id];return r?.p?'You '+r.w+' – '+r.l+' '+board.rival.name:''}
 function showDraft(){
  const b=board,done=b.mine.length===3&&b.his.length===3,his=b.turn===1&&!done,n=b.mine.length
@@ -227,7 +232,7 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
  drafting=true;document.body.classList.add('drafting');document.body.append(sheet)
  // A new player starts about where the normal game has him now; from then on it learns by itself.
  if(diary.offset==null)diary.offset=clamp(par[3]*(squeeze()-1)-level*.9+8,-12,24)
- for(const a of diary.added)if(tags[a?.tag]&&batsAs[a.bats])welcome(a)
+ for(const a of diary.added)if(tags[a?.tag]&&batsAs[a.bats]&&!people.some(p=>p.name.toLowerCase()===a.name?.toLowerCase()))welcome(a)
  level=sharp();streak=0;adjust=()=>{}
  // The older game keeps its own difficulty. Joining two phones must not deal new teams while you pick.
  pack=(old=>()=>({...old(),level:+store.get('finisher.level',0)||0,streak:+store.get('finisher.streak',0)||0}))(pack)
