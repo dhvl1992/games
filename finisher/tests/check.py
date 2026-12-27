@@ -62,7 +62,21 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         }""", side)
         print('Charged replay', replay, flush=True)
         assert replay[:2] == ['drive', side] and max(replay[2:]) < .001
+    # The match people play: pick, bowl one ball, finish, and join the save of a second phone.
     page.goto(url, wait_until='domcontentloaded', timeout=90000)
+    page.locator('#autoPick').click();page.wait_for_function("phase==='ready'")
+    joined = page.evaluate("""()=>{
+      muted=true;const games=results.length;play();shot.tap=shot.release-tapLead;paused=true;letGo()
+      if(!drafting||!Number.isFinite(shot.exitSpeed))throw Error('Match delivery failed')
+      balls=1;shot={...shot,run:0,wicket:'',wide:false,scored:false};settle()
+      const xp=diary.xp,mine=pack(),other=JSON.parse(JSON.stringify(mine))
+      other.draft.parts={pother1:{xp:100,games:3,rivals:{rahul:{p:3,w:2,l:1}}}};takeIn(other);takeIn(other);takeIn(mine)
+      return {games:results.length-games,xp,sum:diary.xp,parts:Object.keys(diary.parts).length,draft:!!mine.draft}
+    }""")
+    print('Match', joined, flush=True)
+    assert joined['games'] == 1 and joined['xp'] > 0 and joined['sum'] == joined['xp'] + 100 and joined['parts'] == 2, joined
+    # The older game carries the fixed balance numbers.
+    page.goto(url + '?classic', wait_until='domcontentloaded', timeout=90000)
     page.evaluate("""()=>{
       muted=true;pickBowler(2);phase='ready';elapsed=1;play()
       shot.tap=shot.release-tapLead;paused=true;letGo()

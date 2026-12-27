@@ -30,7 +30,7 @@
 | `assets/ground/village.js` | Palms and houses around the ground | add a temple, a tea stall |
 | `assets/gear/` | `bat.js`, `ball.js`, stumps, bails, dust, the aim spot. `loft.js` has the shape helpers | improve equipment. The name on bat and ball is `brand` in `bat.js` |
 | `assets/ground/conditions.js` | Every pitch, weather and time of day: look and behaviour in one table | add or rebalance conditions |
-| `js/draft.js` | A trial, only with `?draft` in the address. The batter gives small body signs (`tell`), three picks each from nine faces, one tag per player, XP and ranks. It keeps its own results and never touches yours | a player is a name in `crew` with two words: his tag and how he bats. `tags`, `crafts`: what a tag means. `pay`, `ranks`, `opens`: XP |
+| `js/draft.js` | The match: three picks each from nine faces, one tag per player, small body signs from the batter (`tell`), XP and ranks. `?classic` opens the older game without these | a player is a name in `crew` with two words: his tag and how he bats. `tags`, `crafts`: what a tag means. `pay`, `ranks`, `opens`: XP. XP is counted per phone and summed (`takeDiary`) |
 | `assets/players/portraits.webp` | The faces on the pick screen, made by `tests/portraits.py` from the game's own heads | run it again after a new face |
 | `assets/ground/venues.js` | The five grounds, one function each: stands, buildings, what stands behind them | add a ground (also one line in `grounds`, `conditions.js`) |
 | `assets/ground/landscape.js` | Parts for the grounds: mountains, city, trees, roofs, windows that light up | better parts |

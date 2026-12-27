@@ -34,12 +34,13 @@ function lifeStats(){
  return Object.values(all);
 }
 
-const pack=()=>({v:1,at:savedAt,level,streak,balls:seenBalls,games:results,names:given});
+let pack=()=>({v:1,at:savedAt,level,streak,balls:seenBalls,games:results,names:given,draft:packDiary()});
 const goodBall=e=>e&&Number.isFinite(e.t)&&[[e.s,3],[e.l,4],[e.n,4],[e.p,3],[e.b,3],[e.o,6],[e.r,4]].every(([x,m])=>Number.isInteger(x)&&x>=0&&x<m);
 const join=(a,b,limit)=>{const m=new Map();for(const e of [...a,...b])m.set(e.t,e);return [...m.values()].sort((p,q)=>p.t-q.t).slice(-limit)};
 // Returns true when the other save held something new.
 function takeIn(o){
  if(!o||o.v!==1||!Array.isArray(o.balls)||!Array.isArray(o.games))return false;
+ const xp=takeDiary(o.draft);// first, so that a player added on the other phone is known here
  const balls=join(seenBalls,o.balls.filter(goodBall),500),games=join(results,o.games.filter(g=>g&&Number.isFinite(g.t)&&[0,.5,1].includes(g.r)).map(g=>g.c?{t:g.t,r:g.r,c:cleanCard(g.c)}:{t:g.t,r:g.r}),3000),before=JSON.stringify(given);
  const same=(a,b)=>a.length===b.length&&a.every((e,i)=>e.t===b[i].t),news=!same(balls,seenBalls)||!same(games,results);
  if(!same(balls,seenBalls)){relearn(balls);store.set(mindKey,seenBalls)}
@@ -49,7 +50,7 @@ function takeIn(o){
  if(+o.at>savedAt&&Number.isFinite(+o.level)){moved=level!==+o.level;level=clamp(+o.level,-20,24);streak=clamp(+o.streak||0,-50,50);savedAt=+o.at;store.set('finisher.level',level);store.set('finisher.streak',streak);store.set('finisher.at',savedAt)}
  // A fresh match that has not started should fit the newer difficulty.
  if(moved&&phase==='choose'&&!history.length)reset();
- return news||moved||renamed;
+ return news||moved||renamed||xp;
 }
 // Saved on this phone at once. The account copy is made when the next match is about to start, or when you leave the game.
 function keepResult(r,c){savedAt=Date.now();results.push({t:savedAt,r,c:cleanCard(c)});results=results.slice(-3000);store.set('finisher.games',results);store.set('finisher.at',savedAt)}
