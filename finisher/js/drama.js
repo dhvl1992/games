@@ -36,17 +36,6 @@ function mood(){
  const big=h=>h&&(h.result==='W'||h.result>=4),[a,b]=[history.at(-1),history.at(-2)]
  return clamp((history.length?.10:.35)+(big(a)?.35:0)+(big(b)?.12:0)+.9*max(0,heat()-.25)+(balls<=6?.12:0))
 }
-// One clap by many hands: short pieces of the real applause, not quite together.
-function clapTogether(vol){
- if(muted||!audioCtx||!buffers.claps)return
- const now=audioCtx.currentTime
- for(let i=0;i<9;i++){
-  const s=audioCtx.createBufferSource(),g=audioCtx.createGain(),t=now+Math.random()*.022
-  s.buffer=buffers.claps;s.playbackRate.value=between(.86,1.12)
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*20,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+between(.09,.15))// the recording is quiet
-  s.connect(g).connect(master);s.start(t,between(.3,1.6),.15)
- }
-}
 // So near! Everybody groans, and it falls away.
 function gasp(vol){if(wake()){crowdRise(0,.3);clip('oooh',vol*1.6*crowdSize(),between(.96,1.04))}}
 const heart=v=>{tone('sine',68,42,v,.15);tone('sine',60,38,v*.72,.16,.19)}
@@ -62,16 +51,10 @@ function stamp(word,small='',kind='good'){
 const clearStamp=()=>{clearTimeout(stampTimer);$('stamp').className=''}
 
 // ---------- one ball ----------
-function dramaStart(s){s.heat=heat();s.mood=mood();s.clapAt=.12;s.fuss=s.heat>.32||thisOver(wasOut)>0||thisOver(h=>!h.result)>2}
-// The crowd swells with his run and is loudest as he lets go. On a big ball they clap too, faster and faster, and you hear a heart.
+function dramaStart(s){s.heat=heat();s.mood=mood();}
+// The crowd swells with his run and is loudest as he lets go. Nothing else: the only steps are the bowler's own.
 function dramaRunUp(s,t){
  const run=t/s.release;crowdRise(run<1?(.05+.95*run*run)*(.16+.98*s.mood):t<s.contact?.08+.18*s.mood:rising)
- if(!s.fuss)return
- const left=s.release-t
- if(left>.42&&t>=s.clapAt){
-  const k=clamp(t/(s.release-.42));clapTogether((.10+.16*s.heat)*(.5+.5*k));s.clapAt=t+lerp(.40,.15,k)
- }
- if(left<=.36&&!s.held){s.held=true;heart(.24+.12*s.heat)}
 }
 function dramaBall(s,t){
  const after=t-s.contact,ended=after-s.duration+1e-4

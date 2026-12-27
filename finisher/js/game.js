@@ -224,7 +224,7 @@ function letGo(){
  poseBowler(shot.release,0)
  shot.handAtRelease=bowler.hand.clone()
  const mood=shot;shot=decide()
- for(const k of ['heat','mood','fuss','clapAt','held'])shot[k]=mood[k]
+ for(const k of ['heat','mood'])shot[k]=mood[k]
  shot.didTap=tapped
  $('paceBug').textContent=round(shot.speed*3.6)+' km/h'
  $('paceBug').hidden=false

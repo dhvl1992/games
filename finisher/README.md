@@ -50,7 +50,7 @@
 | `js/lab.js` | Test mode, only with `?test` in the address: real numbers, side view, no luck | check a ball |
 | `js/broadcast.js` | Camera framing after the hit, throws back to the stumps, run-outs | change run-out chances (`setOff`) or the throw |
 | `js/cinema.js` | Slow-motion scenes: bowled, diving and leaping catches, the biggest sixes | change which balls get one (`feature`) or a camera (`directCut`) |
-| `js/drama.js` | Win chance, crowd swell in the run-up, claps, groan, the big word, the pause before a big ball | change when a ball counts as big (`bigBall`) or how loud it is |
+| `js/drama.js` | Win chance, crowd swell in the run-up, groan, the big word, the pause before a big ball | change when a ball counts as big (`bigBall`) or how loud it is |
 | `js/sound.js`, `assets/sounds/` | Bat, stumps, the bowler's feet, crowd, birds and crickets, first-screen music, and how loud each is | change a sound: replace the file, keep its name |
 | `docs/sound/` | Where every recording comes from (`CREDITS.md`) and how it was cut (`build.py`) | |
 | `js/field.js` | Ready-made fields, setting your own field from above, the fielding rules | add a field |
