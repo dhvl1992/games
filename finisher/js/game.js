@@ -646,7 +646,7 @@ function frame(now){
   flight(elapsed);dramaRunUp(shot,elapsed);if(shot.decided)dramaBall(shot,elapsed)
   if(shot.decided&&elapsed>=shot.contact+shot.duration+tail){
    if(!compact&&!calm&&feature(shot)){settle();startReplay()}
-   else if(shot.padHit&&!compact)startReplay();else if(shot.wicket)startJoy();else settle()
+   else if(shot.wicket==='LBW'&&!compact)startReplay();else if(shot.wicket)startJoy();else settle()
   }
  }else if(phase==='moment'){
   elapsed+=raw;if(elapsed>=momentLength)endMoment();else moment(elapsed)

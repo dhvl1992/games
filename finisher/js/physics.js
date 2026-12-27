@@ -66,6 +66,28 @@ function meetInFront(s,impact,vin,reach,late=false){
 }
 // How likely he is to come down the pitch at a spinner, before he sees the ball.
 const rushOdds=(belief,type)=>.16+.30*(belief.aggro-.5)+(type==='Destroyer'?.10:type==='Anchor'?-.12:0)
+// Does the ball touch the leg you see? He is put in the pose he will have as the ball goes past, and the ball is walked
+// back to the stumps beside him. Pad, shoe or thigh: the first one it meets counts. Nothing else decides an LBW.
+const legParts=[]
+function touchLeg(s,ballAt,from,until){
+ const f=hitter.fig,was={shot,moving:hitter.moving,face:hitter.face,at:hitter.position.clone(),arm:f.lastArm,hold:f.hold,fix:f.batFix?.clone(),up:elapsed},local=new V(),v=new V()
+ if(!legParts.length)for(const side of ['L','R'])for(const n of ['sh','ft','th'])legParts.push([n,n+side,side==='L'?1:-1])
+ let hit=null,posed=-9
+ shot=s;hitter.moving=false
+ for(let q=from;q<=until&&!hit;q+=.0015){
+  if(q-posed>=.012){posed=q;const t=s.contact+q*(q<0?s.scale:1);stepOut(s,t);solveBatter(t,0);f.root.updateMatrixWorld(true)}
+  v.copy(ballAt(q));v.x*=s.side
+  for(const [n,name,out] of legParts){
+   local.copy(v);f.b[name].worldToLocal(local);const [jx,jy,jz]=J[name];local.x+=jx;local.y+=jy;local.z+=jz
+   const u=abs(local.x-.104*out),y=local.y,z=local.z
+   // [half width, bottom, top, back, front] of what he wears there. The pad bends back at its sides.
+   const [w,low,top,back,front]=n==='sh'?[z>0?.090:.064,.08,.695,-.062,.100-4.6*min(u,.09)**2]:n==='ft'?[.050,0,.105,-.085,.190]:[.080,.50,.88,-.085,.085]
+   if(hypot(max(0,u-w),max(0,low-y,y-top),max(0,back-z,z-front))<=radius){hit={q,part:n,x:s.side*(f.root.position.x+f.b[name].position.x)};break}
+  }
+ }
+ shot=was.shot;hitter.moving=was.moving;hitter.face=was.face;hitter.position.copy(was.at);f.lastArm=was.arm;f.hold=was.hold;if(was.fix)f.batFix.copy(was.fix)
+ return hit
+}
 function decide(fixture=null){
  const plan={kind:'',...selection,line:lineOf(selection.x),len:lenOf(selection.L),bowler:active,around,name:striker.name}
  const trick=trickOf(plan),asked=plan.speed;plan.speed=round(plan.speed+trick.pace)
@@ -196,7 +218,7 @@ function decide(fixture=null){
   meetInFront(incomingData,impact,vin,sweep?clamp(advance,.36,.87):clamp(advance,.32,.82))
   incoming=incomingData.incoming
  }
- const contact=release+incoming*scale
+ let contact=release+incoming*scale
  // Low balls often meet the toe, even with perfect timing. Use the same
  // longitudinal impact position for energy transfer and visible contact.
  const along=strikeLength(impact.y,offset)-.64
@@ -251,11 +273,17 @@ function decide(fixture=null){
   }
  }
  // Check pad impact before the stumps. He always plays a shot.
- const padTime=(meet+.44-impact.z)/vin.z,stumpTime=(10.06-impact.z)/vin.z
+ const stumpTime=(10.06-impact.z)/vin.z
  const predict=t=>impact.clone().addScaledVector(vin,t).add(new V(0,-gravity*t*t/2,0))
- const pad=predict(padTime),stump=predict(stumpTime)
- const footX=-.118+belief.lean*.188+clamp(base*.28,-.04,.08)
- const padHit=miss&&pad.y>=0&&pad.y<.69&&(abs(pad.x-footX)<.087||abs(pad.x-(footX-.23))<.085)
+ const stump=predict(stumpTime)
+ // Far from the stumps and he lets it go: no shot at all.
+ const leave=miss&&!duck&&!toss&&!charge&&(impact.x>.50||impact.x<-.62)
+ const leg=miss&&!duck&&abs(impact.x)<.8?touchLeg({intent,charge,leave,shot:stroke,strike,scale,...incomingData,side:m,batter:striker,type,decided:true,miss,edge:false,offset,across,batSpeed,contact,release,duration:1,run:0,wicket:'',impact:new V(m*impact.x,impact.y,impact.z),vin},predict,-min(.045,toss?1:.7*(incoming-first)),stumpTime):null
+ const padHit=!!leg,pad=predict(leg?leg.q:stumpTime),footX=leg?leg.x:0
+ let padTime=.004
+ // The front pad can be ahead of the bat: then the ball stops there, a moment earlier.
+ if(leg?.q<=0){meetInFront(incomingData,impact,vin,(.004-leg.q)*vin.z);incoming=incomingData.incoming;contact=release+incoming*scale}
+ else if(leg)padTime=max(.004,leg.q)
  const pitched=toss||pitch.x>=-.114,inLine=abs(pad.x)<=.114,hitting=abs(stump.x)<=.15&&stump.y<=.747&&stump.y>=0
  // Only a true centre strike gets the extra carry.
  if(!miss&&!edge&&solid>.80)velocity.multiplyScalar(1+.06*clamp((solid-.80)/.15))
@@ -271,7 +299,7 @@ function decide(fixture=null){
  let closest=Infinity,saved=false,lastGap=null,pursuit=null,catchY=0,drop=null
  if(padHit){
   time=padTime;path.push(pad)
-  if(pitched&&inLine&&hitting&&!charge){wicket='LBW';why='Trapped in front'}
+  if(pitched&&inLine&&hitting){wicket='LBW';why='Trapped in front'}
   else why=!pitched?'Pitched outside leg':!inLine?'Impact outside the line':'Missing the stumps'
  }
 
@@ -358,9 +386,7 @@ function decide(fixture=null){
  const wide=miss&&!padHit&&!wicket&&(impact.x>.80||impact.x<-.80||impact.y>2.12)
  if(wide){run=1;why=impact.y>2.12?'Over his head':impact.x>0?'Too far outside off':'Down the leg side'}
  if(charge&&miss&&!wicket&&!padHit&&!duck&&fielder?.p===keeper){wicket='Stumped';why='A long way down the pitch'}
- // Far from the stumps and he lets it go: no shot at all.
- const leave=miss&&!duck&&!padHit&&!wicket&&!toss&&!charge&&(impact.x>.50||impact.x<-.62)
- if(leave&&!wide)why='Left alone'
+ if(leave&&!wide&&!padHit)why='Left alone'
  // Real time, always: past the bat, off the stumps, along the ground. Only a ball that rolls for very long is hurried a little.
  const duration=max(.02,time<4.6?time:4.6+(time-4.6)*.6)
  // What the ball does after the result: past the rope, or off the stumps.
