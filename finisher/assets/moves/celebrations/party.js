@@ -14,6 +14,7 @@ function endParty(){if(party)for(const p of party.men){p.party=false;p.fig.palms
 // Everybody's place at time t.
 const seat=new V();
 function moveParty(t){
+ if(party.walk)return moveWalk(t);
  const q=party,near=q.group==='five'?.60:.50,close=ease(clamp((t-q.close-1.15)/.35)),r=q.group==='five'?lerp(.60,.50,close):near;
  q.men.forEach((p,i)=>{
   ringSpot(i,r,q.c,seat);p.hidden=false;
@@ -27,6 +28,7 @@ function moveParty(t){
  });
 }
 function poseParty(p,t,dt){
+ if(party.walk)return poseWalk(p,t,dt);
  const q=party,i=q.men.indexOf(p),mouth=p.fig.face.userData.u.uMouth;let P,face=Math.atan2(q.c.x-p.position.x,q.c.z-p.position.z);
  const shout=ease(clamp((t-.12-.1*i)/.3));mouth.value=shout*(.75+.25*sin(t*13+i*2));if(p.fig.face.userData.u.uMood)p.fig.face.userData.u.uMood.value=1;
  if(p.moving){
@@ -45,6 +47,7 @@ function poseParty(p,t,dt){
 }
 // The camera: low and close for the man, then back and round for the team.
 function filmParty(t){
+ if(party.walk)return filmWalk(t);
  const q=party,k=ease(clamp((t-q.close+.55)/.8)),sw=lerp(-.34,.40,ease(clamp(t/q.length))),R=lerp(lerp(4.6,3.5,ease(clamp(t/1.1))),4.1,k),x=q.c.x+sin(sw)*R,z=q.c.z+cos(sw)*R,aim=q.c.z-.1;
  setCamera(x,lerp(1.05,1.42,k),z,Math.atan2(q.c.x-x,-(aim-z)),portrait?lerp(.40,.36,k):lerp(q.solo==='leap'?.45:.40,.30,k),portrait?lerp(1.05,.96,k):lerp(1.5,1.42,k));
 }

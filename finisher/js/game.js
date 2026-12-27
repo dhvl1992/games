@@ -485,7 +485,8 @@ function gather(hero,big){
 function celebrate(t){
  for(const p of players)p.hidden=true
  moveParty(t);if(grieving(t)){showBall(null);show(t+.001,0,filmGrief(t),6);return}
- filmParty(t);showBall(null);drawDust(.016);show(t+.001,0,new V(0,0,-7),6)
+ filmParty(t);showBall(null);drawDust(.016);show(t+.001,0,party.walk?walkFocus(t):new V(0,0,-7),party.walk?7:6)
+ if(party.walk)excite=max(excite,.85)
  if(party.group==='five'&&!party.clap&&t>party.close+.28){party.clap=true;sound('glove')}
 }
 // The last picture of the match belongs to the winners.
@@ -495,7 +496,10 @@ function startFinale(){
  document.body.classList.remove('replaying','live');document.body.classList.add('joy');view.style.transform=''
  $('result').innerHTML='<b>'+(win?tight?'You held your nerve!':outs===10?'All out!':'You won it!':balls<=1?'So close':battingSide()+' win')+'</b><span>'+(win?'Won by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):(10-outs)+' wicket'+(outs===9?'':'s')+' left')+'</span><em></em>';$('result').className='show'
  if(win){sound('roar');dhol(4,.36,.4)}else sound('cheer',.7)
- if(win){gather(null,true);party.length=compact?1.5:6.5;if(!compact)planGrief('lost',3.55,5.0)}else{if(!compact)planGrief('beaten',2.9,4.5);c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false}
+ if(win){// the whole team walks to the crowd
+  c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false
+  const men=[bowler,...[...field].sort(()=>Math.random()-.5),keeper];for(const p of men){p.slot=null;p.act=null}
+  planWalk(men);if(compact)party.length=2.2;else planGrief('lost',walkCut,walkBack)}else{if(!compact)planGrief('beaten',2.9,4.5);c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false}
 }
 function finale(t){
  if(party){celebrate(t);return}
