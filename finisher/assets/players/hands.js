@@ -38,7 +38,7 @@ const calmHand=[['rest',1]],runHand=[['loose',1]],fistHand=[['fist',1]],flatHand
 function dressHands(p){
  const f=p.fig,H=f.hand;if(!H)return;
  const a=p.act,r=p.clock,s=shot,quick=p.snap||!f.dressed;f.dressed=true;let L=calmHand,R=calmHand,rate=.28;
- const holds=(phase==='live'||phase==='replay'||phase==='result'||phase==='joy')&&s?.grip===p,near=f.b.haL.position.distanceTo(f.b.haR.position)<.24,left=!!a?.left&&!p.slid;
+ const holds=(phase==='live'||phase==='replay'||phase==='result'||phase==='joy')&&s?.grip===p,near=f.b.haL.position.distanceTo(f.b.haR.position)<.24,left=!!a&&inLeft(p,a);
  if(p===bowler&&!a&&!p.receiving&&!p.party&&p.now?.[0]?.startsWith('bowler-bowl')){
   const rel=p.now[1],kind=active===0?'spin':'pace',B=rel<-.012?[[kind,1]]:rel<.30?[[kind+'Go',1]]:calmHand;
   if(armOf()<0){L=B;R=rel<0?runHand:calmHand}else{R=B;L=rel<0?runHand:calmHand}if(rel>-.05&&rel<.1)rate=.8;
@@ -74,7 +74,7 @@ function handAt(side,kind,C,B,outQ,outW,lift=0){
 const palmQ={L:new Q4(),R:new Q4()},palmW={L:new V(),R:new V()},catchFrame=new THREE.Matrix4();
 function palmsToBall(p,P){
  const f=p.fig,a=p.act,b=f.b;if(!f.hand)return;
- let w=0,kind='',B=hb,back=0;const r=p.clock,one=a&&(a.one||a.kind==='leap'&&!a.fall),main=a?.left&&!p.slid?'L':'R';
+ let w=0,kind='',B=hb,back=0;const r=p.clock,one=a&&(a.one||a.kind==='leap'&&!a.fall),main=a&&inLeft(p,a)?'L':'R';
  if(a&&a.end&&['take','dive','leap','pick','barrier'].includes(a.kind)&&!a.lost&&!(a.hold&&r>.1)){
   w=ease(clamp((r+.26)/.18))*(1-ease(clamp((r-(a.tip?.02:.10))/.26)));kind=one?'one':cupOf(a);
  }else if(p.receiving&&p.gatherTime>-.4&&!shot?.relay?.close){w=ease(clamp((p.gatherTime+.4)/.25));kind=(b.haL.position.y+b.haR.position.y)/2<1.15?'under':'pair';p.cup3=kind}

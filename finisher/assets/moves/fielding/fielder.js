@@ -54,7 +54,8 @@ function poseAct(p,a,r,dt,look,t0=0){
  }
  else{
   if(k==='pick'||k==='barrier'){const to=throwEnd(a);if(!a.hold&&r>.10)face=Math.atan2(to.x-p.position.x,to.z-p.position.z)}
-  P=k==='dive'?diveP(a,r):k==='leap'?a.fall?fallP(a,r):leftHand(a,(a.tip?tipP:leapP)(a,r,a.run2?hypot(a.run2.evx,a.run2.evz):0)):stopP(a,a.hold?min(.22,r):throwTime(a,r));
+  P=k==='dive'?diveP(a,r):k==='leap'?a.fall?fallP(a,r):leftHand(a,(a.tip?tipP:leapP)(a,r,a.run2?hypot(a.run2.evx,a.run2.evz):0)):stopP(a,a.hold?min(.22,r):max(min(.22,r),throwTime(a,r)));
+  if((k==='pick'||k==='barrier')&&a.lefty)P=mirrorP(P);
   if(k==='dive'&&a.launch&&r>a.launch-throwAt+.15){
    if(!p.slid&&p.P&&!p.snap){// he throws from where the dive took him, not from where it began
     const [x,,z]=p.P.hip,s=sin(p.face),c=cos(p.face);p.slid=[x*c+z*s,z*c-x*s];for(const n of ['hip','LF','RF'])p.P[n]=[p.P[n][0]-x,p.P[n][1],p.P[n][2]-z]
@@ -66,7 +67,7 @@ function poseAct(p,a,r,dt,look,t0=0){
   p.fig.root.position.set(p.position.x,0,p.position.z);P=fromShoulders(p,P);P.fly=true;
   // The ball is in his hand: from here on the body moves as the recorded thrower did.
   const q=k==='dive'?(a.launch?r-a.launch+throwAt:-1):k==='leap'||a.hold?-1:throwTime(a,r),w=k==='dive'?+!!p.slid:ease(clamp((q-.07)/.25));q0=q;
-  if(w>0){P=mixP(P,throwP(q,a.quick),w);P.rel=P.fly=true;if(shot?.fielder?.p===p)P=shortStride(shot,p,P,p.face);thrown=q>.12;pushing=q>.24&&q<.86}
+  if(w>0){const T=throwP(q,a.quick);P=mixP(P,a.lefty?mirrorP(T):T,w);P.rel=P.fly=true;if(shot?.fielder?.p===p)P=shortStride(shot,p,P,p.face);thrown=q>.12;pushing=q>.24&&q<.86}
  }
  p.now=thrown?[a.quick?'fielder-throw-quick':'fielder-throw',q0-.60,a]:k==='take'?[p===keeper?'keeper-keep-take':a.end.y<.95?'fielder-catch-low':a.end.y<1.65?'fielder-catch-chest':'fielder-catch-high',r,a]:[a.fly?'fielder-fly':a.tip?'fielder-tip':a.fall?'fielder-fall':k==='dive'?(a.sprint?'fielder-dive-run':a.side?'fielder-dive-side':a.save?'fielder-dive-rope':'fielder-dive-slide'):'fielder-'+k,r,a]
  // Turn quickly into the dive while he is still on his feet.
@@ -74,11 +75,12 @@ function poseAct(p,a,r,dt,look,t0=0){
  if(!p.P||p.snap){p.P=P;p.face=face;p.snap=false}
  else{p.P=mixP(p.P,P,go);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*(k==='dive'?22:12)))}
  const at=k==='dive'&&p.slid;if(at){p.position.x+=at[0];p.position.z+=at[1]}
+ if(a.turn!=null&&!a.hold&&r>0&&(k==='pick'||k==='barrier'))p.face=turnedBy(p,a,r,along);
  const off=k==='dive'||k==='leap'&&(a.fall||r<a.up+.02);place(p,off?p.P:plant(p,{...p.P},dt,pushing));if(off)p.fresh=true;palmOf(p,a);if(at){p.position.x-=at[0];p.position.z-=at[1]}
 }
 // Where the ball sits once he has it.
 function palmOf(p,a){
- const other=a.left&&!p.slid,L=other?p.fig.b.haR:p.fig.b.haL,R=other?p.fig.b.haL:p.fig.b.haR,k=other?-1:1,q=(p.palm||=new V()),w=p.palmL||=new V();
+ const other=inLeft(p,a),L=other?p.fig.b.haR:p.fig.b.haL,R=other?p.fig.b.haL:p.fig.b.haR,k=other?-1:1,q=(p.palm||=new V()),w=p.palmL||=new V();
  const both=L.position.distanceTo(R.position)<.24&&a.kind!=='leap'&&!a.save&&!(a.side&&a.one)||a.fall&&L.position.distanceTo(R.position)<.24;
  // Between the fingers where the hand really holds it. In gloves it lies a little deeper.
  const [gx,gy,gz]=!p.fig.hand?[-.085,-.012,.03]:!both?gripAt.one2:gripAt[(a.end?cupOf(a):p.cup3||'under')+'2'];
