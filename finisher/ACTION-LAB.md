@@ -9,7 +9,7 @@ Change how the players move, on your phone, while the game waits. Settings → *
 | Batter | 18 shots: forward defence, straight, cover, on, flick, lofted, inside-out, pick-up, sweep, slog sweep, paddle, punch, back-foot defence, cut, late cut, ramp, pull, hook | stance, leave, duck, running, dive for the line, winning joy, walking off |
 | Bowler | 9 actions (3 fast, 3 medium, 3 spin), 7 celebrations | hands on hips, bent over after losing |
 | Keeper | crouch, taking the ball | dives, stumping, throw |
-| Fielder | ready, slip crouch, run, sad walk, low/chest/high catch, leap, slide dive, rolling dive, pick-up, long barrier, throw | high five, huddle |
+| Fielder | ready, slip crouch, run, sad walk, low/chest/high catch, leap, slide dive, side dive after a run, pick-up, long barrier, throw | high five, huddle |
 | Umpire | | out, four, six, wide |
 
 For every action: **Simple** (one smooth line, the body follows), **Advanced** (one part, three axes), undo, versions, use in game, account copy.

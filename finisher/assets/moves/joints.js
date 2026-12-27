@@ -74,7 +74,7 @@ function naturalJoints(p){
   const sg=s==='L'?1:-1,key=s==='L'?'l':'r',th0=b['th'+s],sh=b['sh'+s],ft=b['ft'+s],S=th0.position.clone(),A=ft.position.clone(),other=b['sh'+(s==='L'?'R':'L')].position
   const bad=th=>{
    const K=swingJoint(S,A,.421,.431,th),q=jointTurn(b.hips.quaternion,jup.copy(K).sub(S),jlow.copy(A).sub(K),sg,true),fold=clamp((q.fold-.26)/.25)
-   return fold*(over1(q.turn,-.68,.86)*1.6+over1(q.x,-.36,.78)*3+max(0,.11-K.distanceTo(other))*6)+max(0,.05-K.y)*6
+   return fold*(over1(q.turn,-.68,.86)*1.6+over1(q.x,-.36,.78)*3+max(0,.11-K.distanceTo(other))*6)+max(0,.078-K.y)*6
   }
   swingAxes(S,A,sh.position)
   const th=goOn(key,b.hips.quaternion,bad)

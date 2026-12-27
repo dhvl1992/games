@@ -83,7 +83,7 @@ Read frame by frame from ordinary broadcast film, all four from behind the bowle
 | Throw after a dive | from where he lies | he jumped back about 1.6 m | from where the dive took him |
 | Bails when he is home | they still come off | stayed on | they come off, "Safe!" |
 
-- The two-handed slide and the rolling catch stay as they were.
+- The two-handed slide is for a ball straight ahead. The rolling catch is gone: after a run across the ball he dives on his side (`run-side.js`), leading hand first, left hand when he runs to his left.
 - The dives are filmed in slow motion, so the time in the air comes from gravity, not from the film.
 - `tests/fielding.js` checks the joints and counts 3000 balls, `tests/fieldfilm.py` makes the films in `docs/`.
 
