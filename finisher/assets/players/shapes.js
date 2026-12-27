@@ -24,7 +24,7 @@ function bodyField(x,y,z){
  d=smin(d,cone(a,y,z,0,1.44,-.016,0,1.57,.002,.058,.054),.03);
  // The muscle that slopes from the neck down to the shoulder.
  d=smin(d,cone(a,y,z,.012,1.532,-.028,.128,1.452,-.022,.040,.047),.045);
- const arm=smin(cone(a,y,z,.19,1.428,-.011,.468,1.43,-.01,.055,.042),cone(a,y,z,.468,1.43,-.01,.735,1.43,-.01,.043,.027),.02);
+ const arm=smin(cone(a,y,z,.19,1.428,-.011,.468,1.43,-.01,.055,.042),cone(a,y,z,.468,1.43,-.01,.708,1.43,-.01,.043,.0275),.02);
  d=smin(d,smin(arm,ell(a-.535,y-1.428,z+.008,.10,.046,.046),.03),.035);
  const sleeve=max(cone(a,y,z,.19,1.426,-.011,.40,1.423,-.011,.066,.0665),a-.386);
  d=smin(d,sleeve,.008);

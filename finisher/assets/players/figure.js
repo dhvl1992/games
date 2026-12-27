@@ -33,7 +33,7 @@ class Figure{
   const shoe=new THREE.MeshLambertMaterial({color:kit.shoe,vertexColors:true}),skinMat=this.skinMat=skinLike(skins[tone]);this.cuffMat=new THREE.MeshLambertMaterial({color:kit.trim,vertexColors:true});
   for(const s of ['L','R']){
    pin('ft'+s,G['shoe'+s],shoe);small(pin('ua'+s,G['cuff'+s],this.cuffMat));
-   if(job==='bat'||job==='partner')pin('ha'+s,G['glove'+s],gloveMat,true),small(pin('fa'+s,G['band'+s],gloveMat));else if(job==='keeper')pin('ha'+s,G['mitt'+s],mittMat,true);else pin('ha'+s,G['fist'+s],skinMat,true);
+   if(job==='bat'||job==='partner')pin('ha'+s,G['glove'+s],gloveMat,true),small(pin('fa'+s,G['band'+s],gloveMat));else if(job==='keeper')pin('ha'+s,G['mitt'+s],mittMat,true);else (this.hand||(this.hand={}))[s]=pin('ha'+s,handShape.near[s],skinMat,true);
    if(job==='bat'||job==='partner'||job==='keeper')pin('sh'+s,G['pad'+s],padMat.bat);
   }
   if(job==='bat'||job==='partner'){this.bat=new THREE.Mesh(G.bat,batMat);this.bat.castShadow=true;this.bat.receiveShadow=true;g.add(this.bat)}
@@ -47,9 +47,9 @@ class Figure{
   if(tone!=null){u.uSkin.value.set(skins[tone]);this.face.userData.u.uSkin.value.set(skins[tone]);this.skinMat?.color.set(skins[tone])}
  }
  // Flat hands for a high five, or fists again.
- palms(open){if(open===this.flatHands)return;this.flatHands=open;for(const s of ['L','R'])for(const m of this.b['ha'+s].children)if(m.geometry===G['fist'+s]||m.geometry===G['open'+s])m.geometry=G[(open?'open':'fist')+s]}
+ palms(open){this.flatHands=open}
  // Far players use a lighter body and drop the tiny parts.
- detail(far,shade){if(far!==this.far){this.far=far;for(const m of this.tiny)m.visible=!far;this.body.geometry=far?bodyFar:bodyGeo}if(shade!==this.shade){
+ detail(far,shade){if(far!==this.far){this.far=far;for(const m of this.tiny)m.visible=!far;this.body.geometry=far?bodyFar:bodyGeo;if(this.hand)for(const s of ['L','R'])this.hand[s].geometry=handShape[far?'far':'near'][s]}if(shade!==this.shade){
   // The engine skips the bones for one frame when a shadow goes away, and the body is left behind its head. Bring them along.
   if(!shade){this.root.updateMatrixWorld(true);this.body.skeleton.update()}
   this.shade=shade;this.body.castShadow=shade;for(const m of this.parts)m.castShadow=shade}}

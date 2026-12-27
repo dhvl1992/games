@@ -7,7 +7,7 @@ function settleP(p,P,face,dt,rate=13){// soften changes between poses
  else{const k=1-Math.exp(-dt*(rate+clamp((p.runFor-.05)/.3)*90));p.P=mixP(p.P,P,k);p.P.fly=P.fly;p.face+=wrapA(face-p.face)*(1-Math.exp(-dt*11))}
  if((P.run||p!==hitter&&p!==runner&&p!==bowler)&&!P.fly){p.P.run=P.run;const o=plant(p,{...p.P},dt);o.fly=false;place(p,o)}else place(p,p.P);
 }
-function place(p,P){p.fig.root.position.set(p.position.x,0,p.position.z);p.fig.root.rotation.y=p.face;p.fig.root.visible=!p.hidden;if(!p.hidden)p.fig.pose(editPose(p,P))}// editPose: js/moves-live.js
+function place(p,P){dressHands(p);p.fig.root.position.set(p.position.x,0,p.position.z);p.fig.root.rotation.y=p.face;p.fig.root.visible=!p.hidden;if(!p.hidden){const E=editPose(p,P);p.fig.pose(E);palmsToBall(p,E)}}// editPose: js/moves-live.js
 function toLocal(p,v,out=new V()){const s=sin(p.face),k=cos(p.face),x=v.x-p.position.x,z=v.z-p.position.z;return out.set(x*k-z*s,v.y,x*s+z*k)}
 
 // Eyes on the ball. The neck turns as far as it can, the rest is up to the body.
@@ -76,7 +76,10 @@ function poseAct(p,a,r,dt,look,t0=0){
 // Where the ball sits once he has it.
 function palmOf(p,a){
  const other=a.side&&a.left,L=other?p.fig.b.haR:p.fig.b.haL,R=other?p.fig.b.haL:p.fig.b.haR,k=other?-1:1,q=(p.palm||=new V()),w=p.palmL||=new V();
- q.set(-.085*k,-.012,.03).applyQuaternion(R.quaternion).add(R.position);w.set(.085*k,-.012,.03).applyQuaternion(L.quaternion).add(L.position);
- if(q.distanceTo(w)<.24&&a.kind!=='leap'&&!a.save&&!(a.side&&a.one))q.lerp(w,.5);
+ const both=L.position.distanceTo(R.position)<.24&&a.kind!=='leap'&&!a.save&&!(a.side&&a.one)||a.fall&&L.position.distanceTo(R.position)<.24;
+ // Between the fingers where the hand really holds it. In gloves it lies a little deeper.
+ const [gx,gy,gz]=!p.fig.hand?[-.085,-.012,.03]:!both?gripAt.one2:gripAt[(a.end?cupOf(a):p.cup3||'under')+'2'];
+ q.set(gx*k,gy,gz).applyQuaternion(R.quaternion).add(R.position);w.set(-gx*k,gy,gz).applyQuaternion(L.quaternion).add(L.position);
+ if(both)q.lerp(w,.5);
  q.applyQuaternion(p.fig.root.quaternion).add(p.fig.root.position);q.y=max(radius,q.y);
 }

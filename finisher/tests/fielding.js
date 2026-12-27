@@ -66,7 +66,7 @@
  }
  // A few thousand balls.
  const random=Math.random;let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
- const c={tips:0,fly:0,fallen:0,balls:0,fours:0,saved:0,side:0,slide:0,roll:0,throws:0,direct:0,runouts:0,byDirect:0,stumped:0,caught:0,errors:0}
+ const c={palms:0,turned:0,gap:0,tips:0,fly:0,fallen:0,balls:0,fours:0,saved:0,side:0,slide:0,roll:0,throws:0,direct:0,runouts:0,byDirect:0,stumped:0,caught:0,errors:0}
  level=0;streak=0;newMind();lastKits=[];drawMatch();history=[]
  for(let k=0;k<3000;k++){
   balls=18;active=k%3;shot=null;fieldPick=k%4;around=false;arrange();stance=readBatter();commit()
@@ -76,8 +76,15 @@
   if(s.tipped){c.tips++;if(!a?.tip||s.run!==2||s.wicket||hypot(a.end.x,a.end.z)>rope||hypot(...a.from)>rope||hypot(a.next.end.x,a.next.end.z)>rope)c.errors++}
   else if(s.saved&&(!a||!a.save||s.run!==2||hypot(a.end.x,a.end.z)>rope))c.errors++
   planReturn(s);const r=s.relay
+  // Real hands: at the catch the palm looks at the ball that comes, and the ball is in the fingers.
+  if(a&&s.wicket==='Caught'&&a.p!==keeper&&a.p!==bowler&&c.palms<120){
+   const p=a.p,f=p.fig,m=a.side&&a.left?1:-1,H=m>0?f.b.haL:f.b.haR,u=s.path.at(-1),v=s.path.at(-5);p.act=null;p.snap=p.fresh=true;p.feet=null
+   for(let i=-24;i<=0;i++){const t=s.time+i/60;moveField(s,t,0);sample(s,t,ball.position);poseFielder(p,s.contact+t,1/60)}
+   if(v){c.palms++;const n=new V(0,0,1).applyQuaternion(H.quaternion).applyQuaternion(f.root.quaternion),d=n.dot(v.clone().sub(u).normalize());if(d<(a.kind==='dive'?-.25:.15))c.turned++;c.gap=max(c.gap,p.palm.distanceTo(a.end))}
+   p.act=null;p.snap=p.fresh=true
+  }
   if(r?.close||r?.direct){c.throws++;if(r.direct)c.direct++;const g=runTravel((s.time+r.launch+r.flight+(r.direct?0:.18)-r.setOff)/r.strideTime,s.attempts),z=r.runner===hitter?8.98-18.28*g:-9.3+18.46*g;if(r.end*z<8.84){c.runouts++;if(r.direct)c.byDirect++}}
  }
- out.balls=c;if(c.errors||!c.saved||!c.tips||!c.side||!c.direct||c.saved>c.fours*.35)out.failures.push('how often')
+ out.balls=c;if(c.errors||c.palms<60||c.turned>c.palms*.06||c.gap>.2||!c.saved||!c.tips||!c.side||!c.direct||c.saved>c.fours*.35)out.failures.push('how often')
  Math.random=random;p.slot=was;[shot,phase,active,around,balls,stance,elapsed,selection]=keep;return out
 }
