@@ -115,7 +115,7 @@ function figures(log){
  const runs=log.reduce((r,b)=>r+(b.runs||0),0),wk=log.filter(b=>b.wicket&&b.wicket!=='Run out').length
  return runs+' run'+(runs===1?'':'s')+', '+wk+' wkt'+(wk===1?'':'s')
 }
-// How much of his plan his body gives away. tell: small signs while he waits (0 here, js/draft.js turns them on).
+// How much of his plan his body gives away. tell: small signs while he waits (0 in the older game, js/draft.js turns them on).
 let tell=()=>0
 const showing=()=>lerp(max(.095,.5*tell()),1,stance.open||0)
 function poseHitter(k){k*=showing();hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,8.98-stance.depth*.30*k)}
@@ -281,10 +281,9 @@ function settle(){
  if(!balls||outs===10||score>=target){
   records=[...records,history].slice(-40);if(score!==target-1)adjust(score<target-1)
   if(drafting)draftOver()
-  else{
+  else try{localStorage.setItem('finisher.streak',streak);localStorage.setItem('finisher.level',level)}catch{}
   keepResult(score<target-1?1:score===target-1?.5:0,card)
-  try{localStorage.setItem('finisher.streak',streak);localStorage.setItem('finisher.level',level)}catch{}
-  try{localStorage.setItem(recordsKey,JSON.stringify(records))}catch{}}
+  try{localStorage.setItem(recordsKey,JSON.stringify(records))}catch{}
  }
 }
 function report(){
@@ -701,4 +700,3 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
 addEventListener('resize',()=>{resize();render();if(mapOpen)drawMap()})
 document.fonts?.load('20px Bar').then(()=>{worn={};dressBatters();dressFielders()})
 resize();reset();document.body.classList.remove('loading');requestAnimationFrame(frame)
-if(!/[?&](batlab|draft)\b/.test(location.search))sync()

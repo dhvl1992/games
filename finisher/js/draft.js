@@ -1,8 +1,8 @@
 "use strict"
-// ---------- the draft: a trial. Open ?draft to play it ----------
+// ---------- the match: pick your bowlers, read the batters, rise in rank. (?classic opens the older game) ----------
 // Three taps and you play: the two captains pick three bowlers each from nine, in turns. Your three bowl. His three bat:
 // two are in, the third comes next. Hold a card to read about the man. You earn XP and rise from Street Captain to Legend,
-// and the game opens up as you rise. Nothing here is saved with your real matches.
+// and the game opens up as you rise. XP is saved on the phone and, when you are logged in, in your account (js/sync.js).
 
 // One tag for a player, and it says it all.   [kind: 0 spin, 1 medium, 2 fast, tag on the card, good, bad]
 // What a tag does to the ball is in crafts{}.
@@ -61,8 +61,28 @@ const wayOf=who=>captainWays[max(0,Object.keys(crew).indexOf(who.id))%captainWay
 const kindName=['Spin','Medium','Fast'],kindOrder=[2,1,0]
 let board=null,squad=[],manNo=-1,redraft=false,waiting=0,gained=null
 const pickBowler0=pickBowler
-const diary=(()=>{let b=null;const key='finisher.draft.v1';try{b=JSON.parse(localStorage.getItem(key))}catch{}
- if(!b||b.v!==1)b={v:1,offset:null,streak:0,games:0,rivals:{}};b.xp??=0;b.added??=[];b.save=()=>{try{localStorage.setItem(key,JSON.stringify(b))}catch{}};return b})()
+// Every phone counts its own XP in parts[phone]. The total is their sum, so two phones never count a match twice or lose one.
+const diary=(()=>{let b=null,me=store.get('finisher.phone','');const key='finisher.draft.v1';b=store.get(key,null)
+ if(!me){me='p'+Date.now().toString(36)+floor(Math.random()*1e6).toString(36);store.set('finisher.phone',me)}
+ if(!b||b.v!==1)b={v:1,offset:null,streak:0};b.at??=0;b.added??=[];b.gone??=[];b.parts??={[me]:{xp:b.xp||0,games:b.games||0,rivals:b.rivals||{}}}
+ b.mine=()=>b.parts[me]??={xp:0,games:0,rivals:{}}
+ b.sum=()=>{b.xp=b.games=0;b.rivals={};for(const q of Object.values(b.parts)){b.xp+=q.xp;b.games+=q.games;for(const [id,r] of Object.entries(q.rivals)){const t=b.rivals[id]||={p:0,w:0,l:0};t.p+=r.p;t.w+=r.w;t.l+=r.l}}}
+ b.save=()=>{b.sum();store.set(key,b)};b.sum();return b})()
+const packDiary=()=>({parts:diary.parts,offset:diary.offset,streak:diary.streak,at:diary.at,added:diary.added,gone:diary.gone})
+// Join what another phone saved. Counts only grow, so the bigger one is the newer one.
+function takeDiary(o){
+ if(!o||typeof o!=='object')return false
+ const before=JSON.stringify(packDiary()),n=v=>Number.isFinite(v)?clamp(floor(v),0,1e7):0
+ for(const [id,q] of Object.entries(o.parts||{}).slice(0,40)){if(!/^p\w{4,24}$/.test(id))continue
+  const t=diary.parts[id]||={xp:0,games:0,rivals:{}};t.xp=max(t.xp,n(q?.xp));t.games=max(t.games,n(q?.games))
+  for(const [r,v] of Object.entries(q?.rivals||{}))if(/^\w{1,20}$/.test(r)){const u=t.rivals[r]||={p:0,w:0,l:0};for(const k of ['p','w','l'])u[k]=max(u[k],n(v?.[k]))}}
+ if(+o.at>diary.at&&Number.isFinite(o.offset)){diary.at=+o.at;diary.offset=clamp(o.offset,-16,30);diary.streak=clamp(Math.trunc(+o.streak)||0,-50,50)}
+ for(const id of Array.isArray(o.gone)?o.gone:[])if(/^new\w+$/.test(id)&&!diary.gone.includes(id))diary.gone.push(id)
+ for(const a of Array.isArray(o.added)?o.added:[]){const name=cleanName(a?.name).slice(0,9)
+  if(name&&/^new\w+$/.test(a.id)&&tags[a.tag]&&batsAs[a.bats]&&!diary.added.some(p=>p.id===a.id))diary.added.push({id:a.id,name,tag:a.tag,bats:a.bats,look:clamp(floor(+a.look)||1,1,15)})}
+ diary.added=diary.added.filter(p=>!diary.gone.includes(p.id));if(drafting)for(const a of diary.added)if(!people.some(p=>p.id===a.id))welcome(a)
+ diary.save();return before!==JSON.stringify(packDiary())
+}
 
 // ---------- XP: for good cricket only. No missions, nothing to buy, nothing lost when you lose ----------
 const pay={wicket:12,trick:6,dot:2,win:25,played:5}
@@ -195,7 +215,7 @@ function newPlayer(){
    +(diary.added.length?'<h3>Added by you</h3><div class="chips">'+diary.added.map(p=>'<button data-gone="'+p.id+'" aria-label="Remove '+p.name+'">'+p.name+' ✕</button>').join('')+'</div>':''));$('newName').value=keep}
  sheet.onclick=e=>{const b=e.target.closest('button');if(!b)return
   if(b.dataset.v){a[b.parentNode.dataset.set]=b.dataset.v;draw()}
-  else if(b.dataset.gone){const id=b.dataset.gone;diary.added=diary.added.filter(p=>p.id!==id);diary.save();const i=people.findIndex(p=>p.id===id);if(i>=0)people.splice(i,1);delete crew[id];draw();if(!board.done){reset();showPeople?.()}}
+  else if(b.dataset.gone){const id=b.dataset.gone;diary.added=diary.added.filter(p=>p.id!==id);diary.gone.push(id);diary.save();const i=people.findIndex(p=>p.id===id);if(i>=0)people.splice(i,1);delete crew[id];draw();if(!board.done){reset();showPeople?.()}}
   else if(b.id==='addMan'){a.name=$('newName').value.replace(/[<>&"]/g,'').trim().slice(0,9);if(!a.name){$('newNote').textContent='Write a name first.';return}
    if(people.some(p=>p.name.toLowerCase()===a.name.toLowerCase())){$('newNote').textContent='That name is taken.';return}
    welcome(a);diary.added.push({...a});diary.save();sheet.onclick=null;sheet.close();$('setup').close();if(!history.length)reset()}}
@@ -203,13 +223,16 @@ function newPlayer(){
  draw()
 }
 // ---------- the game asks these instead of its own ----------
-if(/[?&]draft\b/.test(location.search)){
+if(!/[?&](batlab|test|classic)\b/.test(location.search)){
  drafting=true;document.body.classList.add('drafting');document.body.append(sheet)
- // A new player starts about where the normal game has him now; from then on this trial learns by itself.
+ // A new player starts about where the normal game has him now; from then on it learns by itself.
  if(diary.offset==null)diary.offset=clamp(par[3]*(squeeze()-1)-level*.9+8,-12,24)
  for(const a of diary.added)if(tags[a?.tag]&&batsAs[a.bats])welcome(a)
- level=sharp();streak=0;sync=async()=>{};adjust=()=>{}
- const study0=study;study=e=>study0(e,false)
+ level=sharp();streak=0;adjust=()=>{}
+ // The older game keeps its own difficulty. Joining two phones must not deal new teams while you pick.
+ pack=(old=>()=>({...old(),level:+store.get('finisher.level',0)||0,streak:+store.get('finisher.streak',0)||0}))(pack)
+ takeIn=(old=>o=>{const deal=reset;level=+store.get('finisher.level',0)||0;reset=()=>{};try{return old(o)}finally{reset=deal;level=sharp();streak=0;levelBox.innerHTML=levelBar()}})(takeIn)
+ freshNames=(old=>()=>{const now=Object.fromEntries(people.map(p=>[p.id,p.name]));for(const b of [board,startState?.board])if(b)for(const m of [b.rival,...b.pool,...b.mine,...b.his,...squad,...(startState?.squad||[])])m.name=now[m.id]||m.name;old()})(freshNames)
  $('sides').after(draftBox);document.querySelector('#brief nav').prepend(levelBox)
  craft=plan=>{const m=current().who,o={...plainHand,...(crafts[m?.craft]?.(plan)||{})},b=batsAs[striker.bats];return b&&striker.type!=='Tailender'?{...o,hard:o.hard-b[4][active]}:o}
  drawMatch=drawDraftMatch
@@ -250,7 +273,7 @@ if(/[?&]draft\b/.test(location.search)){
  const plus=document.createElement('button');plus.id='plus';plus.textContent='+ New player';$('scroll').after(plus);plus.onclick=newPlayer
  // After the match: what you earned, and three ways on.
  const redo=document.createElement('button');redo.id='redraft';redo.textContent='Pick again';$('again').before(redo)
- redo.onclick=()=>{if(phase!=='end')return;redraft=true;$('menu').close();paused=false;if(!muted)audioCtx?.resume();$('dock').inert=false;reset()}
+ redo.onclick=()=>{if(phase!=='end')return;redraft=true;$('menu').close();paused=false;if(!muted)audioCtx?.resume();$('dock').inert=false;reset();sync()}
  modal=(old=>function(done){
   old(done);redo.hidden=!done;$('menu').classList.toggle('done',!!done);if(!done)return
   const win=score<target-1,tie=score===target-1,g=gained||{list:[],was:0},a=levelOf(g.was),z=levelOf(diary.xp),news=opens.filter(o=>o[0]>a.n&&o[0]<=z.n),up=rankAt(z.n)>rankAt(a.n)
@@ -276,9 +299,11 @@ function drawDraftMatch(){
 }
 // What a result leaves behind: XP, your level, and what is between you and this captain.
 function draftOver(){
- const won=score<target-1,tie=score===target-1,r=diary.rivals[board.rival.id]||={p:0,w:0,l:0}
- gained={was:diary.xp,list:countXP()};diary.xp+=gained.list.reduce((s,x)=>s+x[1],0)
- r.p++;diary.games++
+ const won=score<target-1,tie=score===target-1,mine=diary.mine(),r=mine.rivals[board.rival.id]||={p:0,w:0,l:0}
+ gained={was:diary.xp,list:countXP()};mine.xp+=gained.list.reduce((s,x)=>s+x[1],0)
+ r.p++;mine.games++;diary.games++;diary.at=Date.now()
  if(!tie){won?r.w++:r.l++;diary.streak=won?max(1,diary.streak+1):min(-1,diary.streak-1);diary.offset=clamp(diary.offset+(won?-1:1)*(diary.games<7?2:1),-16,30)}
  diary.save()
 }
+// Last of all, when every file is here: look what the other phone did.
+if(!/[?&]batlab\b/.test(location.search))sync()
