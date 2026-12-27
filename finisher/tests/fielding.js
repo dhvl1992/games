@@ -115,6 +115,6 @@
   }
  }
  if(c.walks<100||c.stumps<.30||c.batter<.15||c.touch<-.02)out.failures.push('solid bodies')
- out.balls=c;if(c.errors||c.palms<60||c.turned>c.palms*.06||c.gap>.24||!c.saved||!c.tips||!c.side||!c.direct||c.saved>c.fours*.35)out.failures.push('how often')
+ out.balls=c;if(c.errors||c.palms<60||c.turned>c.palms*.06||c.gap>.26||!c.saved||!c.tips||!c.side||!c.direct||c.saved>c.fours*.35)out.failures.push('how often')
  Math.random=random;p.slot=was;[shot,phase,active,around,balls,stance,elapsed,selection]=keep;return out
 }

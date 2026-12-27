@@ -343,7 +343,7 @@ function glideTo(p,a,done,t,r){
  bowAt(a.bow,goal)
  const h=t-(p.mt??-9);p.mt=t
  if(a.kind==='pick'){if(r>0)goal.addScaledVector(goal.clone().set(a.dir[0],0,a.dir[1]),(a.on??1)*(1-Math.exp(-r*3.2)));if(p===bowler&&t<.75)p.position.lerp(goal,.2);else p.position.copy(goal);return}
- if(h<=0||h>.3&&p!==bowler)p.position.copy(goal);else p.position.lerp(goal,1-Math.exp(-(h>.3?.017:h)*(a.time<.35?60:15)))// no time to be late at slip
+ if(h<=0||h>.3&&p!==bowler)p.position.copy(goal);else p.position.lerp(goal,1-Math.exp(-(h>.3?.017:h)*(p.slot&&a.time<.6?60:15)))// no time to be late at slip
 }
 // at: ball time. rest: seconds since the ball was fielded.
 function moveField(s,at,rest=0){
@@ -363,7 +363,7 @@ function moveField(s,at,rest=0){
   p.moving=c.v>1.9;p.watch=rest<=0;p.alert=at>.12
   if(c.v>.05)p.destination=(p.dest||(p.dest=new V())).set(c.x+c.vx,0,c.z+c.vz)
  }else{
-  const go=runReach(at),done=a.way<.05?1:max(clamp(go*a.hurry/a.way),a.time<.35&&p.slot?ease(clamp(at/max(.05,a.time-.02))):0)// slip: he goes with the edge
+  const go=runReach(at),done=a.way<.05?1:max(clamp(go*a.hurry/a.way),a.time<.6&&p.slot?ease(clamp(at/max(.05,a.time-.02))):0)// slip: he goes with the edge
   if(p!==bowler||at>.21||rest){glideTo(p,a,a.way<.01?1:done,at+rest,r);p.destination=a.end;p.moving=done<1&&go>.02&&!(p===keeper&&s.miss)}
  }
  if(r>-(a.run2?a.lead:a.kind==='dive'?a.lead:{take:.24,barrier:.26,pick:.12,leap:.30}[a.kind])){
