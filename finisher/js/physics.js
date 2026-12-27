@@ -68,21 +68,25 @@ function meetInFront(s,impact,vin,reach,late=false){
 const rushOdds=(belief,type)=>.16+.30*(belief.aggro-.5)+(type==='Destroyer'?.10:type==='Anchor'?-.12:0)
 // Does the ball touch the leg you see? He is put in the pose he will have as the ball goes past, and the ball is walked
 // back to the stumps beside him. Pad, shoe or thigh: the first one it meets counts. Nothing else decides an LBW.
+// If it brushed the bat or a glove on the way (bat: true), he cannot be LBW.
 const legParts=[]
 function touchLeg(s,ballAt,from,until){
  const f=hitter.fig,was={shot,moving:hitter.moving,face:hitter.face,at:hitter.position.clone(),arm:f.lastArm,hold:f.hold,fix:f.batFix?.clone(),up:elapsed},local=new V(),v=new V()
  if(!legParts.length)for(const side of ['L','R'])for(const n of ['sh','ft','th'])legParts.push([n,n+side,side==='L'?1:-1])
- let hit=null,posed=-9
+ let hit=null,posed=-9,bat=false
  shot=s;hitter.moving=false
  for(let q=from;q<=until&&!hit;q+=.0015){
   if(q-posed>=.012){posed=q;const t=s.contact+q*(q<0?s.scale:1);stepOut(s,t);solveBatter(t,0);f.root.updateMatrixWorld(true)}
   v.copy(ballAt(q));v.x*=s.side
+  // In the bat's own frame: the blade hangs below the handle, both gloves are round the handle.
+  f.bat.worldToLocal(local.copy(v));const down=-local.y
+  if(hypot(max(0,abs(local.x)-.054),max(0,.28-down,down-.86),max(0,abs(local.z)-.030))<=radius||hypot(local.x,local.z,max(0,-.05-down,down-.19))<=radius+.055)bat=true
   for(const [n,name,out] of legParts){
    local.copy(v);f.b[name].worldToLocal(local);const [jx,jy,jz]=J[name];local.x+=jx;local.y+=jy;local.z+=jz
    const u=abs(local.x-.104*out),y=local.y,z=local.z
    // [half width, bottom, top, back, front] of what he wears there. The pad bends back at its sides.
    const [w,low,top,back,front]=n==='sh'?[z>0?.090:.064,.08,.695,-.062,.100-4.6*min(u,.09)**2]:n==='ft'?[.050,0,.105,-.085,.190]:[.080,.50,.88,-.085,.085]
-   if(hypot(max(0,u-w),max(0,low-y,y-top),max(0,back-z,z-front))<=radius){hit={q,part:n,x:s.side*(f.root.position.x+f.b[name].position.x)};break}
+   if(hypot(max(0,u-w),max(0,low-y,y-top),max(0,back-z,z-front))<=radius){hit={q,part:n,bat,x:s.side*(f.root.position.x+f.b[name].position.x)};break}
   }
  }
  shot=was.shot;hitter.moving=was.moving;hitter.face=was.face;hitter.position.copy(was.at);f.lastArm=was.arm;f.hold=was.hold;if(was.fix)f.batFix.copy(was.fix)
@@ -299,7 +303,8 @@ function decide(fixture=null){
  let closest=Infinity,saved=false,lastGap=null,pursuit=null,catchY=0,drop=null
  if(padHit){
   time=padTime;path.push(pad)
-  if(pitched&&inLine&&hitting){wicket='LBW';why='Trapped in front'}
+  if(leg.bat)why='Bat first, then pad'
+  else if(pitched&&inLine&&hitting){wicket='LBW';why='Trapped in front'}
   else why=!pitched?'Pitched outside leg':!inLine?'Impact outside the line':'Missing the stumps'
  }
 
