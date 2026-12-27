@@ -24,7 +24,7 @@ function tipAfter(a){
  const e=a.end,d=hypot(e.x,e.z)||1,turn=(Math.random()<.5?-1:1)*between(.15,.45),ix=-e.x/d,iz=-e.z/d,dx=ix*cos(turn)-iz*sin(turn),dz=iz*cos(turn)+ix*sin(turn),far=between(3.9,4.8);
  const end=new V(e.x+dx*far,radius,e.z+dz*far),from=chaseAt(a,a.run2.T+a.up+.42,{}),x=end.x-from.x,z=end.z-from.z,way=hypot(x,z),run=max(.3,way-.34);
  a.go=a.up+.42;a.runs=.40+run/4.9;a.regain=a.go+a.runs;a.rise=between(1.4,2);
- a.next={p:a.p,kind:'pick',end,dir:[x/way,z/way],far:way,back:.34,out:false,lost:false,soft:true,wait:0,time:9,one:false,run:false,roll:false};
+ a.next={p:a.p,kind:'pick',end,dir:[x/way,z/way],far:way,back:.34,out:false,lost:false,soft:true,wait:0,time:9,one:false,run:false};
  a.from=[from.x,from.z];a.to=[end.x-x/way*.34,end.z-z/way*.34];
  a.drop=(a.rise+sqrt(a.rise*a.rise+2*gravity*(e.y-radius)))/gravity;// in the air until here
 }

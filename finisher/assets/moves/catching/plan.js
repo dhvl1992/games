@@ -4,13 +4,13 @@
 // plenty of time: under it, two hands.  a hard run: two hands on the run.  not enough time: a dive.  too high for him at the rope: a jump.
 // "path" is the way of the ball so far; it is made longer, or for a jump a little shorter.
 function letItDrop(path,v,velocity,far,time,start){
- const slack=t=>runReach(t)-far(v),spare=slack(time),way=far(v),dice=Math.random(),from=path.length;let kind='take',one=false,roll=false,run=false,h=between(1.42,1.66);
- if(spare<.9&&way>2){kind='dive';roll=dice<.35;one=roll&&spare<.35;h=roll?between(1.2,1.55):between(.34,.66)}
+ const slack=t=>runReach(t)-far(v),spare=slack(time),way=far(v),dice=Math.random(),from=path.length;let kind='take',one=false,run=false,h=between(1.42,1.66);
+ if(spare<.9&&way>2){kind='dive';h=dice<.35?between(.7,1.0):between(.34,.66)}
  else if(spare<2.6&&way>4){run=true;h=between(1.05,1.5)}// he gets there on his feet: no dive
  let fly=false;
  const outer=hypot(start.x,start.z)||1,out=((v.x*start.side-start.x)*start.x+(v.z-start.z)*start.z)/outer/(way||1),room=rope-hypot(v.x,v.z);
  // Flat out and still not quite there, the ball at head height: he takes off (flying.js).
- if(spare<1.2&&way>6&&v.y>1.6&&dice<.62){kind='dive';fly=true;roll=run=one=false;h=between(1.55,1.88)}
+ if(spare<1.2&&way>6&&v.y>1.6&&dice<.62){kind='dive';fly=true;run=one=false;h=between(1.55,1.88)}
  // It is going over his head and he goes back with it: up with both hands, and down on his back.
  else if(out>.2&&way>1.2&&spare<7&&room>2.4&&v.y>1.8&&dice<.85){
   let k=path.length-1;while(k>2&&path.length-k<26&&path[k].y<2.26)k--;
@@ -25,10 +25,9 @@ function letItDrop(path,v,velocity,far,time,start){
   let k=path.length-1;while(k>from-26&&k>2&&path[k].y<2.5)k--;
   if(path[k].y>2.24&&path[k].y<2.75){path.length=k+1;v.copy(path[k]);return {kind:'leap',one:true,time:time+(k+1-from)*dt}}
  }
- if(kind==='dive'&&!roll&&!fly&&w.y>1){roll=true;one=false}
  if(kind==='dive'&&!fly&&w.y>1.7)kind='take';
  path.push(...steps);v.copy(w);velocity.copy(u);
- return {kind,one,roll,run,fly,time:time+steps.length*dt};
+ return {kind,one,run,fly,time:time+steps.length*dt};
 }
 // ---------- the way he runs to it ----------
 // Nobody knows at once where a high ball will come down. He needs a moment to read it, sets off for a first guess, and corrects that guess all the way.
@@ -63,12 +62,12 @@ function chaseAt(a,t,out){
  out.v=hypot(out.vx,out.vz);return out;
 }
 // ---------- what will the fielder do with this ball? Chosen once, when the ball leaves the bat ----------
-// dive: full flight, then a slide or a forward roll.   leap: off the ground, one hand, only for a ball he cannot reach standing.   take: two hands.
+// dive: full flight, then a slide, on his chest or on his side.   leap: off the ground, one hand, only for a ball he cannot reach standing.   take: two hands.
 // pick: scoop on the run.   barrier: down on one knee behind the ball.
 function planCatch(s){
  const f=s.fielder||(s.run===4&&!s.miss?s.pursuit:null);if(!f||s.padHit)return null;
  const p=f.p,end=s.path.at(-1),dx=end.x-f.start.x,dz=end.z-f.start.z,far=hypot(dx,dz),h=end.y,air=!s.bounces&&!s.miss,close=p.slot||p===keeper,pace=p===bowler?.75:1;
- const act={p,kind:'take',end:end.clone(),dir:far>.05?[dx/far,dz/far]:[0,-1],far,back:0,roll:false,air,lost:false,out:!!s.wicket,wait:0,time:s.time,one:false,run:false};
+ const act={p,kind:'take',end:end.clone(),dir:far>.05?[dx/far,dz/far]:[0,-1],far,back:0,air,lost:false,out:!!s.wicket,wait:0,time:s.time,one:false,run:false};
  const short=far-runReach(s.time)*pace,last=s.path.at(-2)||end,quick=hypot(end.x-last.x,end.z-last.z)/dt;
  if(!s.fielder){// chasing a four: a full dive at the rope, and the ball just beats him
   if(p===bowler||short<.5||short>(crunch()?3.3:2.6))return null;
@@ -80,15 +79,19 @@ function planCatch(s){
  else if(air)act.kind=far>1.4&&short>.30&&h<1.30?'dive':'take';
  // Along the ground he runs and picks it up. He dives only for a hard one that running will not reach and that would be past him.
  else act.kind=far>1.4&&short>.55&&quick>13&&h<.7?'dive':far<1.5&&h<.5?'barrier':'pick';
- act.roll=act.kind==='dive'&&!act.lost&&(s.drop&&!close?s.drop.roll:act.end.y>.95);
  if(close)act.one=far>1.05;
  const look=p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-f.start.x,9-f.start.z);
- if(s.tipped){act.kind='leap';act.one=act.tip=true;act.roll=false}
- else if(s.saved){act.save=act.one=true;act.kind='dive';act.roll=false}
- else if(act.kind==='dive'&&!act.lost&&!act.fly&&(close||far<=2.6)&&act.end.y<1.6&&sideWays(act.dir,look)){
-  act.side=true;act.roll=false;act.one=far>1.05||!air;const l=Math.atan2(act.dir[0],act.dir[1]);act.facing=l+(wrapA(look-l)>0?1:-1)*PI/2;// square to the way he goes, chest to the ball
+ if(s.tipped){act.kind='leap';act.one=act.tip=true}
+ else if(s.saved){act.save=act.one=true;act.kind='dive'}
+ else if(act.kind==='dive'&&!act.lost&&!(act.fly&&flyFit(act)!=null)&&(close?act.end.y<1.6:act.end.y<1.9)&&sideWays(act.dir,look)){
+  act.fly=false;act.side=true;act.one=far>1.05||!air;const l=Math.atan2(act.dir[0],act.dir[1]);act.facing=l+(wrapA(look-l)>0?1:-1)*PI/2;// square to the way he goes, chest to the ball
  }
- const fit=act.fly?flyFit(act):null;if(act.fly&&fit==null){act.fly=false;act.roll=true}// no room for it: a forward roll
+ // After a run he keeps his speed through the dive: run-side.js.
+ let fit=act.fly?flyFit(act):null;if(act.fly&&fit==null)act.fly=false;
+ if(act.side&&!close&&p!==bowler&&far>2.6){fit=sprintFit(act);if(fit!=null){act.sprint=true;act.one=!air||floor(s.time*997)%5<3}}
+ if(act.kind==='dive'&&!act.lost&&!act.save&&!act.fly&&!act.sprint&&act.end.y>1&&(!close||!act.side)){act.kind='take';act.side=false;act.run=!close}// too high for his chest: on his feet
+ // One hand: the one on the side he goes to.
+ if((act.kind==='leap'&&act.one)||act.save){const l=act.dir[0]*cos(look)-act.dir[1]*sin(look);act.left=l>(act.save?0:.35)}
  act.back=fit??(act.kind==='dive'?diveFit(act):act.kind==='leap'?min(p.slot?.20:.06,far):act.kind==='pick'?min(.34,far):act.kind==='barrier'?min(.24,far):close?min(far,.12):min(.30,far));
  act.spot=new V(act.end.x-act.dir[0]*act.back,0,act.end.z-act.dir[1]*act.back);act.start=f.start.clone();
  // A ball in the air to his hands: he stands behind it, so that it comes to him in front of his chest and not at his nose.

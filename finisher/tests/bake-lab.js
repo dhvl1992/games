@@ -32,14 +32,14 @@
   film('bowler-bowl-'+s.name,bowler,-50,60,0,'R',(rel,dt)=>poseBowler(s.release+rel,dt),{marks:[-33,0,36],lock:true})
  }
  const man=field[4],at=(x=0,z=0)=>{man.position.set(x,0,z);man.slot=null;man.watch=false}
- const acting=(name,p,act,n0,n1,marks,more={})=>{p.position.set(0,0,0);p.face=0;const a={p,dir:[0,1],back:0,far:0,roll:false,one:false,out:false,time:2,up:.3,...act};if(a.kind==='dive')a.back=diveFit(a);
+ const acting=(name,p,act,n0,n1,marks,more={})=>{p.position.set(0,0,0);p.face=0;const a={p,dir:[0,1],back:0,far:0,one:false,out:false,time:2,up:.3,...act};if(a.kind==='dive')a.back=a.sprint?sprintFit(a):diveFit(a);
   film(name,p,n0,n1,0,act.tool||'both',(q,dt)=>{poseAct(p,a,q,dt,0)},{marks,lock:true,ball:r(a.end.toArray()),...more})}
  at();const E=(x,y,z)=>new V(x,y,z)
  acting('fielder-catch-low',man,{kind:'take',end:E(.10,.55,.42)},-30,48,[-22,0,30])
  acting('fielder-catch-chest',man,{kind:'take',end:E(.08,1.35,.45)},-30,48,[-22,0,30])
  acting('fielder-catch-high',man,{kind:'take',end:E(.05,1.90,.30)},-30,48,[-22,0,30])
  acting('fielder-dive-slide',man,{kind:'dive',end:E(0,.42,3),far:3},-24,78,[-14,0,26])
- acting('fielder-dive-roll',man,{kind:'dive',roll:true,one:true,tool:'R',end:E(0,1.35,3),far:3},-26,72,[-14,0,20])
+ acting('fielder-dive-run',man,{kind:'dive',side:true,sprint:true,facing:0,one:true,dir:[1,0],tool:'L',end:E(3.4,.55,0),far:14,time:3},-26,84,[-18,0,20])
  acting('fielder-dive-side',man,{kind:'dive',side:true,facing:0,one:true,dir:[1,0],tool:'L',end:E(1.9,.5,0),far:1.9},-26,78,[-18,0,20])
  acting('fielder-dive-rope',man,{kind:'dive',save:true,one:true,tool:'R',end:E(0,.05,3),far:3},-24,78,[-14,0,26])
  acting('fielder-leap',man,{kind:'leap',one:true,tool:'R',end:E(0,2.5,.1),far:.1,back:.06,up:.29},-36,60,[-26,0,24])
