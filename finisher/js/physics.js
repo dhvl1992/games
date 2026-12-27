@@ -64,6 +64,8 @@ function meetInFront(s,impact,vin,reach,late=false){
  const dx=(s.base-s.origin.x+2.65*s.curve*(time/s.flightTime)**1.65)/s.flightTime+s.turn/s.last
  vin.set(dx,(b[0]-a[0])/fine,(b[1]-a[1])/fine)
 }
+// How likely he is to come down the pitch at a spinner, before he sees the ball.
+const rushOdds=(belief,type)=>.16+.30*(belief.aggro-.5)+(type==='Destroyer'?.10:type==='Anchor'?-.12:0)
 function decide(fixture=null){
  const plan={kind:'',...selection,line:lineOf(selection.x),len:lenOf(selection.L),bowler:active,around,name:striker.name}
  const trick=trickOf(plan),asked=plan.speed;plan.speed=round(plan.speed+trick.pace)
@@ -98,7 +100,7 @@ function decide(fixture=null){
  const cut3=seam&&!trick.straight?swing*.10*clamp(grip,.8,1.3):0
  const turn=toss?0:((trick.straight?0:spin?spinTurn*trick.more:seamTurn*(seam?.6:1)+cut3)*own.mov+bell()*.014)*clamp(length/4,0,1.32)
  // Against spin a man who wants to hit comes down the pitch to meet it. If he misses it he is a long way from home.
- const charge=fixture?.charge??(spin&&!toss&&length>1.9&&length<5.4&&belief.aggro>.5&&Math.random()<.16+.30*(belief.aggro-.5)+(trick.id==='flight'?.34:0)+(type==='Destroyer'?.10:type==='Anchor'?-.12:0)),meet=charge?7.3:8.6
+ const charge=fixture?.charge??(spin&&!toss&&length>1.9&&length<5.4&&belief.aggro>.5&&(belief.rush??Math.random())<rushOdds(belief,type)+(trick.id==='flight'?.34:0)),meet=charge?7.3:8.6
  // From his hand to the bat in one flight. Everything else asks this path.
  const lively=bounce+bell()*(.05+ground.uneven),fly=flyIn(origin,speed,8.6-length,{dip:trick.dip,top:trick.top,up:lively,rub:ground.rub*(wet?.78:1),meet})
  let incoming=fly.incoming

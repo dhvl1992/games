@@ -68,6 +68,12 @@ function solveBatter(t,dt){
   P.LF[0]+=.045*max(0,d)*sign;P.RF[0]-=.05*max(0,-d)*sign;P.LA[0]-=.16*max(0,-d)*sign;P.RA[0]+=.22*max(0,d)*sign;
   P.RF[1]+=.022*max(0,d)*sign;P.LF[1]+=.012*max(0,-d)*sign;
   P.head[1]-=(.62*eyes)*look*sign;P.head[0]-=.05*look*abs(eyes)*sign;
+  // Down the pitch at a spinner: his back foot keeps sliding a little to the leg side.
+  const slide=stance.itch&&active===0?ease(clamp((beat-.25)/.30))*ease(clamp((1.45-beat)/.35)):0;
+  P.RF[2]+=.15*slide*sign;P.RF[1]+=.02*sin(PI*slide)*sign;P.RA[1]-=.30*slide*sign;P.hip[2]+=.03*slide*sign;
+  // Hands: high when he is after a big one, low and quiet when he only wants to keep it out.
+  const keen=clamp((stance.aggro-.38)/.3,-1,1);
+  hand[1]+=(keen>0?.045:.03)*keen*sign;dir=new V(...dir).add(new V(0,.20*keen*sign,0)).normalize().toArray();
   knees=[knees[0]+5*d*sign,knees[1]-5*d*sign].map(q=>clamp(q,12,28));
  }
  let bat=null;
