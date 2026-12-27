@@ -224,7 +224,7 @@ function letGo(){
  poseBowler(shot.release,0)
  shot.handAtRelease=bowler.hand.clone()
  const mood=shot;shot=decide()
- for(const k of ['heat','fuss','clapAt','held'])shot[k]=mood[k]
+ for(const k of ['heat','mood','fuss','clapAt','held'])shot[k]=mood[k]
  shot.didTap=tapped
  $('paceBug').textContent=round(shot.speed*3.6)+' km/h'
  $('paceBug').hidden=false
@@ -510,7 +510,7 @@ function startFinale(){
  clearStamp();phase='finale';elapsed=0;resetPlayers();aimSpot.visible=landMark.visible=false;shot=null;excite=1
  document.body.classList.remove('replaying','live');document.body.classList.add('joy');view.style.transform=''
  $('result').innerHTML='<b>'+(win?tight?'You held your nerve!':outs===10?'All out!':'You won it!':balls<=1?'So close':battingSide()+' win')+'</b><span>'+(win?'Won by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):(10-outs)+' wicket'+(outs===9?'':'s')+' left')+'</span><em></em>';$('result').className='show'
- if(win){sound('roar');dhol(4,.36,.4)}else sound('cheer',.7)
+ if(win)sound('roar');else sound('cheer',.7)
  if(win){// the whole team walks to the crowd
   c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false
   const men=[bowler,...[...field].sort(()=>Math.random()-.5),keeper];for(const p of men){p.slot=null;p.act=null}
