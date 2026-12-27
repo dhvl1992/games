@@ -1,14 +1,17 @@
 "use strict";
 // ---------- who plays ----------
-// Sixteen people. Every match they are shuffled into two sides, so nobody bats and bowls in the same match.
+// Thirty people: ten fast, ten medium, ten spin (what each one is good at is in crew, js/draft.js). Nobody bats and bowls in the same match.
 // Names can be changed inside the game (settings on the first screen). The id never changes: stats belong to the id,
 // so a renamed player keeps everything he has done.   tone = skin shade 0-4 (see clothes.js), face = 0-5 (see faces.js)
 // Everyone is right-handed unless it says so:  {bat:-1} bats left, {arm:-1} bowls left.
 const person=(name,num,tone,face,hands={})=>({id:name.toLowerCase(),name,num,tone,face,bat:1,arm:1,...hands});
 const people=[
- person('Dhaval','18',0,0),person('Kamal','14',1,4,{bat:-1,arm:-1}),person('Jatin','21',2,1),person('Pritesh','9',0,3,{arm:-1}),person('Mitul','4',3,0),person('Rahul','11',0,4),
- person('Jay','8',2,3),person('Nimit','41',4,5),person('Kiran','23',1,1),person('Divyesh','10',0,1),person('Jigar','7',2,0,{bat:-1,arm:-1}),person('Parth','15',3,4),
- person('Swapnil','19',1,3),person('Arnav','32',4,0),person('Jimmy','17',0,5),person('Vishal','5',2,4)
+ person('Dhaval','18',0,0),person('Kamal','14',1,4,{bat:-1,arm:-1}),person('Jatin','21',2,1),person('Pritesh','9',0,3,{arm:-1}),person('Mitul','4',3,0),
+ person('Rahul','11',0,4),person('Jay','8',2,3),person('Nimit','41',4,5),person('Kiran','23',1,1),person('Divyesh','10',0,1),
+ person('Jigar','7',2,0,{bat:-1,arm:-1}),person('Parth','15',3,4),person('Swapnil','19',1,3),person('Arnav','32',4,0),person('Jimmy','17',0,5),
+ person('Vishal','5',2,4),person('Dipesh','27',3,1,{arm:-1}),person('Chandrahas','36',1,0),person('Mitesh','12',4,3),person('Akshay','20',1,3,{bat:-1}),
+ person('Dhavu-Evil','66',3,5,{id:'dhavuevil'}),person('Vansh','3',0,0),person('SN','99',4,1),person('Nilu','24',2,0),person('Naishadh','28',3,3,{bat:-1}),
+ person('Jigney','13',1,5,{bat:-1,arm:-1}),person('Chavda','45',4,4),person('SK','1',2,5),person('Mahesh','30',0,1,{arm:-1}),person('Yogesh','26',3,0)
 ];
 // How good each batting position is.  skill and power 0-1.
 // lean, depth, fire are natural habits: side he expects, front or back foot, how early he attacks.
@@ -21,8 +24,8 @@ const positions=[
 let batters=[],bowlers=[],keeperMan=null,spareMan=null;
 function drawSides(){
  const p=people.slice();for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
- // Every other match the fast bowler is a left-armer, and every other match the spinner: so the left-arm actions are seen as often as the others.
- for(const k of [2,0]){const arm=Math.random()<.5?-1:1,at=p.findIndex((m,i)=>m.arm===arm&&(k||i!==2));[p[k],p[at]]=[p[at],p[k]]}
+ // Each bowls what he is: spin, medium, fast. Every other match the fast bowler is a left-armer, and every other match the spinner.
+ for(const k of [2,0,1]){const arm=Math.random()<.5?-1:1,his=m=>typeof crew==='undefined'||tags[crew[m.id]?.[0]]?.[0]===k,ok=(m,i)=>his(m)&&![2,0,1].slice(0,[2,0,1].indexOf(k)).includes(i);let at=k===1?-1:p.findIndex((m,i)=>ok(m,i)&&m.arm===arm);if(at<0)at=p.findIndex(ok);[p[k],p[at]]=[p[at],p[k]]}
  bowlers=p.slice(0,3);keeperMan=p[3];spareMan=p[4];
  batters=p.slice(5,16).map((m,i)=>({...m,...positions[i],type:['Anchor','Destroyer','Technician','Innovator','Finisher','Technician','Destroyer','Destroyer'][i]||'Tailender'}));
 }
