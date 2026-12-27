@@ -75,7 +75,7 @@ function planCatch(s){
   act.kind='dive';act.lost=true;act.far=far-short+.5;act.end.set(f.start.x+act.dir[0]*act.far,.10,f.start.z+act.dir[1]*act.far);
  }else if(p===bowler)act.kind=air||far<.6?'take':'pick';
  else if(p===keeper&&s.miss)act.kind=abs(end.x-s.keep.met)>.95?'dive':'take';// side-steps, never crossing his feet
- else if(close)act.kind=air||s.miss?far>.80?'dive':'take':far<=.95?'take':short>.45&&quick>10?'dive':'pick';// a step and his arms reach that far. A slow ball he walks to
+ else if(close)act.kind=air&&p.slot&&h>2.2?'leap':air||s.miss?far>.80?'dive':'take':far<=.95?'take':short>.45&&quick>10?'dive':'pick';// a step and his arms reach that far. A slow ball he walks to
  else if(air&&s.drop){act.kind=s.drop.kind;act.one=!!s.drop.one;act.run=!!s.drop.run;act.fly=!!s.drop.fly;act.fall=!!s.drop.fall}
  else if(air)act.kind=far>1.4&&short>.30&&h<1.30?'dive':'take';
  // Along the ground he runs and picks it up. He dives only for a hard one that running will not reach and that would be past him.
@@ -91,7 +91,10 @@ function planCatch(s){
  const fit=act.fly?flyFit(act):null;if(act.fly&&fit==null){act.fly=false;act.roll=true}// no room for it: a forward roll
  act.back=fit??(act.kind==='dive'?diveFit(act):act.kind==='leap'?min(.06,far):act.kind==='pick'?min(.34,far):act.kind==='barrier'?min(.24,far):close?min(far,.12):min(.30,far));
  act.spot=new V(act.end.x-act.dir[0]*act.back,0,act.end.z-act.dir[1]*act.back);act.start=f.start.clone();
- const way=act.way=max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,act.tip?.80:.55)/gravity);
+ // A ball in the air to his hands: he stands behind it, so that it comes to him in front of his chest and not at his nose.
+ const behind=act.kind==='take'&&(air||close)&&!act.run&&p!==keeper&&p!==bowler;
+ if(behind){const u=hypot(s.impact.x-end.x,s.impact.z-end.z)||1,b=end.y>1.05?.40:close?.16:.30;act.back=b;act.spot.set(end.x-(s.impact.x-end.x)/u*b,0,end.z-(s.impact.z-end.z)/u*b)}
+ const way=act.way=behind?hypot(act.spot.x-act.start.x,act.spot.z-act.start.z):max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,act.tip?.80:.55)/gravity);
  if(act.fall)act.after=fallAfter(up);
  act.lead={dive:act.lead,leap:up+.24,take:.60,barrier:.26,pick:.12}[act.kind];
  // Near the bat there is no time to think: straight to it.
