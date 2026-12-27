@@ -34,12 +34,22 @@ const onGrass=(y,big)=>y+radius*(big-1)*(1-ease(clamp((y-.25)/1.4)));
 // Its shadow on the ground tells the eye how high it is.
 const under=new THREE.Mesh(new THREE.CircleGeometry(1,20).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:'#0c1408',transparent:true,opacity:.3,depthWrite:false}));under.renderOrder=2;scene.add(under);
 const rollAxis=new V();
+let held3=null;const tq3=new THREE.Quaternion(),tq4=new THREE.Quaternion();
 function showBall(v,back,spin){// back(i) gives earlier places for a short blur
  ball.visible=!!v;trail.visible=!!(v&&back);under.visible=false;if(!v)return;
  ball.position.copy(v);const far=camera.position.distanceTo(v)*H/F,big=shot?.cut&&phase==='replay'&&far<9?1:clamp(far*.0036/.036*(portrait?1.25:1.1),1,8);ball.scale.setScalar(big);ball.position.y=onGrass(v.y,big);
  if(big>1.02){const h=max(0,v.y-radius);under.visible=true;under.position.set(v.x,.022,v.z);under.scale.setScalar(radius*big*(1.05+min(1.2,h*.10)));under.material.opacity=.55/(1+h*.18)}
+ const last=tq3.copy(ball.quaternion)
  ball.rotation.set(-spin*(shot?.rpm||600)*tau/60,(shot?.seamTilt||0)*rad,.2);
  if(ballTurn)ball.quaternion.premultiply(tq2.setFromAxisAngle(rollAxis.set(cos(ballTurn.way),0,-sin(ballTurn.way)),ballTurn.angle));
+ // In a hand it does not spin: it turns only as the hand turns.
+ const p=shot?.grip&&phase!=='ready'?shot.grip:null
+ if(!p)held3=null
+ else{
+  tq4.copy(p.fig.root.quaternion).multiply((p.act?.side&&p.act.left?p.fig.b.haL:p.fig.b.haR).quaternion)
+  if(held3?.p!==p||held3.s!==shot)held3={p,s:shot,q:tq4.clone().invert().multiply(last)}
+  ball.quaternion.copy(tq4).multiply(held3.q)
+ }
  leather.castShadow=big<3;ballDetail(big);
  if(back)for(let i=0;i<14;i++){const q=back(i+1);put.position.copy(q);put.position.y=onGrass(q.y,big);put.rotation.set(0,0,0);put.scale.setScalar(.034*big*(1-i/15));put.updateMatrix();trail.setMatrixAt(i,put.matrix)}
  trail.instanceMatrix.needsUpdate=true;

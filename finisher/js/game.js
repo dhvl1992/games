@@ -368,7 +368,7 @@ function moveField(s,at,rest=0){
   p.act=a;p.clock=r;if(a.kind!=='take')p.moving=false
   if(a.kind==='dive'&&r>a.land&&!a.thump){a.thump=true;const w=a.back+(a.roll?.5:1.0)*min(1,a.push);puff(new V(p.position.x+a.dir[0]*w,.05,p.position.z+a.dir[1]*w),12,slippery()?'#c9d6e0':'#a8b77c',.9,.8);sound('bounce')}
  }
- s.holder=rest>0&&!a.lost?p:null
+ s.holder=rest>0&&!a.lost?p:null;if(!s.holder)s.grip=null
 }
 // After the hit. near: 0 wide on the ball, 1 close in on the fielder as the ball gets to him.
 // A ball hit back past the bowler is filmed from the other end.

@@ -16,11 +16,12 @@ let mapOpen=false,draft=null,draftPick=1,held=-1,heldAt=null,mapS=1,mapX=0,mapY=
 const mapCam=new THREE.PerspectiveCamera(20,1,1,900)
 const copy=o=>JSON.parse(JSON.stringify(o)),mineKey='finisher.field'
 try{const f=JSON.parse(localStorage.getItem(mineKey));if(f&&[0,1,2].includes(f.slips)&&Array.isArray(f.at)&&f.at.length===9-f.slips&&f.at.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))fields.push({name:'My field',slips:f.slips,at:f.at})}catch{}
-// Where the keeper stands: fifteen metres back to the fast man, ten to the medium pacer, right up behind the stumps to a spinner. The slips stand in line with him.
-const keeperAt=[[.17,10.74],[.34,20.4],[.42,25]],slipsAt=[[[1.30,12.3],[2.75,12.0]],[[1.95,20.0],[3.65,19.4]],[[2.05,24.5],[3.8,23.8]]]
+// Where the keeper stands: fifteen metres back to the fast man, ten to the medium pacer, right up behind the stumps to a spinner.
+// First slip stands two metres wide of him and a metre deeper, so that the keeper can dive across in front of him. Second slip is level with the keeper.
+const keeperAt=[[.17,10.74],[.34,20.4],[.42,25]],slipsAt=[[[1.75,12.3],[3.35,11.7]],[[2.30,21.4],[3.95,20.5]],[[2.40,26.0],[4.05,25.1]]]
 // He moves over for the angle: a ball slanted in from wide of the stumps goes on slanting past the bat.
 const keeperSpot=()=>{const [x,z]=keeperAt[active]||keeperAt[2],angle=laneSide()*batSide();return [x-angle*([.10,.55,.85][active]||0),z]}
-const slipSpots=()=>{const k=keeperSpot()[0];return (slipsAt[active]||slipsAt[2]).map(([x,z],i)=>[max(x,k+1.6+1.7*i),z])}
+const slipSpots=()=>{const k=keeperSpot()[0];return (slipsAt[active]||slipsAt[2]).map(([x,z],i)=>[max(x,k+[1.55,1.95,1.95][active]+1.65*i),z])}
 const placeKeeper=()=>{const [x,z]=keeperSpot();keeper.position.set(x*batSide(),0,z)}
 const menOf=plan=>[...slipSpots().slice(0,plan.slips),...plan.at.map(([a,d])=>{const p=pos(a,d);return [p.x,p.z]})]
 const toScreen=(x,z)=>[mapX-batSide()*x*mapS,mapY-z*mapS]
