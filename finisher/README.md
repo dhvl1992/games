@@ -30,6 +30,7 @@
 | `assets/ground/village.js` | Palms and houses around the ground | add a temple, a tea stall |
 | `assets/gear/` | `bat.js`, `ball.js`, stumps, bails, dust, the aim spot. `loft.js` has the shape helpers | improve equipment. The name on bat and ball is `brand` in `bat.js` |
 | `assets/ground/conditions.js` | Every pitch, weather and time of day: look and behaviour in one table | add or rebalance conditions |
+| `js/draft.js` | A trial, only with `?draft` in the address: nine bowlers with strengths and weaknesses, a rival captain, three picks each. It keeps its own results and never touches yours | the words and numbers of a player (`draftPeople`, `crafts`) |
 | `assets/ground/venues.js` | The five grounds, one function each: stands, buildings, what stands behind them | add a ground (also one line in `grounds`, `conditions.js`) |
 | `assets/ground/landscape.js` | Parts for the grounds: mountains, city, trees, roofs, windows that light up | better parts |
 | `assets/ground/` (rest) | Grass and water, pitch drawing, village, trees, sky, floodlights, wind, crowd | improve the place |

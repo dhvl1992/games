@@ -7,6 +7,10 @@ const extraBalls=[
  [{id:'cross',name:'Cross seam',full:'Cross-seam ball'},{id:'slower',name:'Slower',full:'Slower ball'}],
  [{id:'slower',name:'Slower',full:'Slower ball'},{id:'bouncer',name:'Bouncer',full:'Bouncer'}]
 ]
+// What this bowler does better or worse than others with this ball. Everyone is equal here; js/draft.js gives each man his own.
+// acc: spread of his aim   mov: swing, seam and spin   pace: km/h   hard: how hard he is to hit   tame: how much of a big hit gets through
+const plainHand={acc:1,mov:1,pace:0,hard:0,tame:1}
+let craft=plan=>plainHand
 const extraOf=id=>extraBalls.flat().find(b=>b.id===id)||null
 const spellTo=(n=3)=>history.filter(b=>b.bowler===active&&b.name===striker.name).slice(-n)
 // pace: km/h more or less than chosen.   dip: air force from spin, down is plus (times speed squared).   top: how fast the skin turns forward, m/s.

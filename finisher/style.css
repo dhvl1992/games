@@ -201,3 +201,19 @@ body.inspecting>*:not(#view,#batlab){display:none!important}
 /* Action Lab: a page of its own (lab.html) over the paused game */
 #lab{position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;padding:0;background:#141517;overflow:hidden}#lab iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0}
 #menu .openLab{width:100%;min-height:46px;margin-top:6px;color:var(--white);font:19px Bar}
+/* The draft trial (js/draft.js): nine players in three columns, two captains */
+#draft{display:none}.picking #draft{display:block}.picking #options,.picking #matchcard>.choicehead,.picking #summary{display:none}
+.drafting.picking #sky{margin-top:8px}.drafting.picking #target{white-space:normal;font-size:16px;line-height:1.25}.drafting.picking #sides{margin:6px 0 2px}
+#otherCaptain,#autoPick{font-size:14px;color:var(--lime);min-height:34px;padding:0 6px}#otherCaptain{margin-left:auto}
+#draft .choicehead{margin:8px 0 0;align-items:center;min-height:36px}#draft .heads{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px;color:var(--soft);margin-bottom:3px}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+#cards button{position:relative;text-align:left;padding:6px 7px;min-height:92px;display:flex;flex-direction:column;border-radius:9px;background:#10131acc;border:2px solid transparent;overflow:hidden}
+#cards b{font:20px/1.05 Bar;font-weight:400}#cards small{font-size:11.5px;line-height:1.2;margin-top:2px}#cards .up{color:#a5e3a0}#cards .down{color:#ffb09a}#cards .bat{color:var(--soft);margin-top:auto}
+#cards .sel{border-color:var(--lime)}#cards button:disabled{opacity:1;cursor:default}#cards .mine{border-color:#6fd08a}#cards .his{opacity:.42!important}
+#cards i{position:absolute;right:5px;bottom:5px;font:13px/1 Bar;background:#6fd08a;color:var(--ink);border-radius:4px;padding:3px 5px}#cards .his i{background:var(--white)}
+#draft .primary{width:100%;min-height:50px}#draft .primary:disabled{background:#ffffff2b;color:var(--soft)}
+.drafting #options small{line-height:1.3}.drafting #options u{text-decoration:none;color:#a5e3a0}
+#redraft{width:100%;min-height:46px;margin-top:6px;color:var(--white);font:19px Bar}.rival{color:var(--lime)}
+@media(orientation:landscape){.drafting.picking #matchcard{max-width:min(620px,58vw)}#cards button{min-height:74px}}
+@media(orientation:landscape) and (max-height:560px){.drafting.picking #sky,.drafting.picking #target{display:none}#cards button{min-height:58px;padding:3px 6px}#cards .bat{display:none}}
+.picking #brief{background:linear-gradient(#0e111766,#0e1117a6 16%,#0e1117d9 34%,#0e1117ee)}

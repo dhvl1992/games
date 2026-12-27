@@ -69,7 +69,7 @@ function decide(fixture=null){
  const trick=trickOf(plan),asked=plan.speed;plan.speed=round(plan.speed+trick.pace)
  if(trick.straight)plan.swing=0
  const trap=trapFor(plan,stance),type=striker.type||'Technician'
- const calm3=steady()// his nerve, -1 to 1
+ const own=craft(plan),calm3=steady()// his nerve, -1 to 1
  const {line,len}=plan,swing=plan.swing,fine=lenScale(plan.L)
  const belief=stance,man=striker,late=tapError()
  const slip0=clamp((abs(late)-38)/115,0,1.25)*Math.sign(late),perfect=!slip0
@@ -80,9 +80,9 @@ function decide(fixture=null){
  const release=releaseOf(),origin=shot.handAtRelease?.clone()||new V(handX(),spin?2.07:2.18,-9.34)
  origin.x*=m
  const bounce=ground.bounce-(wet?.035:0)+trick.bounce
- const speed=(plan.speed+(fixture?0:bell()*3.4))/3.6
- const accuracy=(.037+max(0,asked-current().stock)*.003+(wet?.017:0))*(perfect?.7:1)+.17*abs(slip0)
- let length=plan.L+bell()*(perfect?.34:.60)+slip0*(len===3?1.5:2.3)-wind.z*.035
+ const speed=(plan.speed+own.pace+(fixture?0:bell()*3.4))/3.6
+ const accuracy=own.acc*(.037+max(0,asked-current().stock)*.003+(wet?.017:0))*(perfect?.7:1)+.17*abs(slip0)
+ let length=plan.L+own.acc*bell()*(perfect?.34:.60)+slip0*(len===3?1.5:2.3)-wind.z*.035
  if(fixture)length=plan.L
  const toss=length<.12
  if(toss)length=min(length,-.35)
@@ -90,13 +90,13 @@ function decide(fixture=null){
  const rpm=spin?(swing?1550:925)+bell()*120:630+bell()*60
  const seamTilt=(spin?42:16)*swing+bell()*(wet?9:5)
  const air=(seam?.164:.12)*air1.swing*(1+(current().stock-plan.speed)*.011)
- const curve=(spin?-.036*swing*rpm/1550:trick.straight?0:seam?.045*swing:air*clamp(seamTilt/16,-1.25,1.25))*(spin?trick.more:1)+blow*.009
+ const curve=(spin?-.036*swing*rpm/1550:trick.straight?0:seam?.045*swing:air*clamp(seamTilt/16,-1.25,1.25))*(spin?trick.more:1)*own.mov+blow*.009
  const grip=ground.grip*air1.grip*(dewy()?.74:1)
  const spinTurn=swing*(.234+(84-plan.speed)*.003)*grip*rpm/1550
  const seamTurn=ground.seam*(seam?1:.7)*(.5*sin(seamTilt*rad*3)+bell()*.75)
  // Medium: cutters. They do little in the air and a lot off the pitch.
  const cut3=seam&&!trick.straight?swing*.10*clamp(grip,.8,1.3):0
- const turn=toss?0:((trick.straight?0:spin?spinTurn*trick.more:seamTurn*(seam?.6:1)+cut3)+bell()*.014)*clamp(length/4,0,1.32)
+ const turn=toss?0:((trick.straight?0:spin?spinTurn*trick.more:seamTurn*(seam?.6:1)+cut3)*own.mov+bell()*.014)*clamp(length/4,0,1.32)
  // Against spin a man who wants to hit comes down the pitch to meet it. If he misses it he is a long way from home.
  const charge=fixture?.charge??(spin&&!toss&&length>1.9&&length<5.4&&belief.aggro>.5&&Math.random()<.16+.30*(belief.aggro-.5)+(trick.id==='flight'?.34:0)+(type==='Destroyer'?.10:type==='Anchor'?-.12:0)),meet=charge?7.3:8.6
  // From his hand to the bat in one flight. Everything else asks this path.
@@ -143,7 +143,7 @@ function decide(fixture=null){
  // A good ball, let go at the right moment. Fast: no time. Spin: which way? Medium: nothing to hit.
  const good=perfect&&!bad&&!toss&&length>(spin?1.9:4)&&length<(spin?5.6:8)?1:0
  const sting=good*(spin?.12:seam?.10:.13)+(active===2?.22*clamp((plan.speed-132)/22):0)*(1-bad)
- const difficulty=clamp(trick.strange+sting-.34*bad*(type==='Destroyer'?1.3:1)+.24*throat-.13*calm3+.42*trap.shock*(type==='Technician'?1.2:type==='Destroyer'?1.15:1)+(type==='Anchor'&&(target-score)/balls>2?.10:0)-(type==='Finisher'&&balls<=6?.12:0)+(wrongFoot?.21:0)+tune.base-level*.025-tune.guess*guess+pressure+.46*surprise+.21*footError+.25*abs(speedError)-.29*familiar-(trick.id?0:.38)*sitting-(toss?.42:0)+(perfect?.05:0)+.26*(1-man.skill))
+ const difficulty=clamp(own.hard+trick.strange+sting-.34*bad*(type==='Destroyer'?1.3:1)+.24*throat-.13*calm3+.42*trap.shock*(type==='Technician'?1.2:type==='Destroyer'?1.15:1)+(type==='Anchor'&&(target-score)/balls>2?.10:0)-(type==='Finisher'&&balls<=6?.12:0)+(wrongFoot?.21:0)+tune.base-level*.025-tune.guess*guess+pressure+.46*surprise+.21*footError+.25*abs(speedError)-.29*familiar-(trick.id?0:.38)*sitting-(toss?.42:0)+(perfect?.05:0)+.26*(1-man.skill))
  const timing=bell()*tune.noise*(1-.09*calm3)*(type==='Technician'?.88:type==='Innovator'?1.08:1)*(.44+.62*difficulty-.12*familiar)+speedError*.42
  let across=(movement-expectation)*(1-.6*correct)*hands()*(.20+.21*confidence+(wrongFoot?.055:0))*(toss?.4:1)+bell()*tune.noise*(.040+.030*difficulty-.01*familiar+.022*(1-man.skill))
  across+=timing*.025
@@ -203,7 +203,7 @@ function decide(fixture=null){
  let batMass=.40+.54*solid
  let restitution=(.16+.34*solid)*(1-.14*clamp(abs(along)/.22)**2)
  let transfer=(1+restitution)/(1+.156/batMass)
- const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(seam&&good?.76:1)*(type==='Anchor'?.93:1)*(charge?1.06:1)
+ const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(seam&&good?.76:1)*(type==='Anchor'?.93:1)*(charge?1.06:1)*own.tame
  let elevation=[-6,1,31][mode]+between(-2.4,2.4)+offset*52
  if(mode===2&&jam)elevation-=14
  // A cut is hit down, over the top of the ball. Only a chest-high one is sent up and over.

@@ -278,9 +278,11 @@ function settle(){
  if(run>=4||wicket)excite=1
  if(!balls||outs===10||score>=target){
   records=[...records,history].slice(-40);if(score!==target-1)adjust(score<target-1)
+  if(drafting)draftOver()
+  else{
   keepResult(score<target-1?1:score===target-1?.5:0,card)
   try{localStorage.setItem('finisher.streak',streak);localStorage.setItem('finisher.level',level)}catch{}
-  try{localStorage.setItem(recordsKey,JSON.stringify(records))}catch{}
+  try{localStorage.setItem(recordsKey,JSON.stringify(records))}catch{}}
  }
 }
 function report(){
@@ -697,4 +699,4 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
 addEventListener('resize',()=>{resize();render();if(mapOpen)drawMap()})
 document.fonts?.load('20px Bar').then(()=>{worn={};dressBatters();dressFielders()})
 resize();reset();document.body.classList.remove('loading');requestAnimationFrame(frame)
-if(!new URLSearchParams(location.search).has("batlab"))sync()
+if(!/[?&](batlab|draft)\b/.test(location.search))sync()
