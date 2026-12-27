@@ -25,11 +25,11 @@ const tags={
 }
 const crew={// person: [his tag, how he bats]. A new player needs only these two words
  // fast
- kamal:['yorker','solid'],naishadh:['yorker','pace'],jigar:['wild','finisher'],dhavuevil:['wild','hitter'],pritesh:['swing','hitter'],nilu:['swing','spin'],divyesh:['slow','hitter'],chandrahas:['slow','solid'],jatin:['death','solid'],mitul:['death','pace'],
+ kamal:['yorker','solid'],ronu:['yorker','pace'],jigar:['wild','finisher'],dhavuevil:['wild','hitter'],pritesh:['swing','hitter'],nilu:['swing','spin'],divyesh:['slow','hitter'],chandrahas:['slow','solid'],jatin:['death','solid'],mitul:['death','pace'],
  // medium
  dhaval:['tight','finisher'],mitesh:['tight','solid'],parth:['cutter','spin'],vansh:['cutter','finisher'],swapnil:['length','spin'],yogesh:['length','spin'],nimit:['mood','finisher'],akshay:['mood','hitter'],arnav:['fresh','pace'],vishal:['fresh','pace'],
  // spin
- rahul:['turn','hitter'],sn:['turn','hitter'],kiran:['flat','spin'],mahesh:['flat','spin'],jay:['mystery','solid'],jigney:['mystery','solid'],dipesh:['pitch','pace'],chavda:['pitch','finisher'],jimmy:['bait','finisher'],sk:['bait','pace']
+ rahul:['turn','hitter'],sn:['turn','hitter'],kiran:['flat','spin'],mahesh:['flat','spin'],jay:['mystery','solid'],vaibhav:['mystery','solid'],dipesh:['pitch','pace'],chintu:['pitch','finisher'],jimmy:['bait','finisher'],sk:['bait','pace']
 }
 const lastWas=n=>history.length%6&&history.at(-1)?.result===n
 const crafts={// what the words on the card do, ball by ball
