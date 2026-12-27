@@ -472,9 +472,9 @@ function startJoy(){
  document.body.classList.remove('replaying');document.body.classList.add('joy')
  if(!shot.told){stamp(shot.wicket==='LBW'?'LBW!':shot.wicket+'!',shot.batter.name);wicketNoise(0)}// after an LBW the finger goes up here
  gather(shot.relay?.receiver||shot.fielder?.p,false)
- party.length=compact?1.15:outs===10?1.65:3.6
+ party.length=compact?party.way.run+1.1:outs===10?party.close-.35:party.close+1.15
  // Two times in three we also see what it means to the batter.
- if(party.length>3&&Math.random()<.67){planGrief('out',3.3,5.0);party.length=5.0}
+ if(!compact&&outs<10&&Math.random()<.5){planGrief('out',party.length-.15,party.length+1.45);party.length+=1.45}
 }
 // The man who took the catch is always one of the first to be there.
 function gather(hero,big){

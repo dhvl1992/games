@@ -50,6 +50,7 @@ function dressHands(p){
   }else{L=R=r<.35?readyHand:calmHand}// it is gone: the fingers stay open a moment
  }else if(p.receiving){L=R=closing(p.cup3||'under',holds?2:.1);rate=.6}
  else if(holds){R=closing('one',2);L=runHand}
+ else if(p.joyHands){L=p.joyHands.L;R=p.joyHands.R}
  else if(f.flatHands)L=R=flatHand;
  else if(p.party)L=R=fistHand;
  else if(p.moving)L=R=runHand;
@@ -110,4 +111,13 @@ function palmDownPitch(f,side,rel,spin){
  const h=f.b['ha'+side],m=side==='R'?-1:1,w=ease(clamp((rel+.20)/.13))*(1-ease(clamp((rel-.03)/.16)));if(!f.hand||w<.01)return;
  const F1=hx.set(m,0,0).applyQuaternion(h.quaternion),N=hz.set(spin?-m*lerp(-.55,.75,clamp((rel+.10)/.14)):0,0,1);N.addScaledVector(F1,-N.dot(F1)).normalize();
  h.quaternion.slerp(hq.setFromRotationMatrix(hm.makeBasis(F1.clone().multiplyScalar(m),hy.crossVectors(N,F1).multiplyScalar(m),N)),w);
+}
+// In a celebration: turn a hand so that its palm and its fingers point where they should.
+function posedPalms(p){
+ const q=p.joyHands,f=p.fig;if(!q||!f.hand)return;
+ for(const s of ['L','R']){
+  const g=q['p'+s];if(!g||g[2]<.01)continue;const m=s==='R'?-1:1,h=f.b['ha'+s],F1=hx.set(...g[1]).normalize(),fo=hy.copy(h.position).sub(f.b['fa'+s].position).normalize(),an=F1.angleTo(fo);
+  if(an>1.25)F1.applyQuaternion(hq2.setFromAxisAngle(hz.crossVectors(F1,fo).normalize(),an-1.25));
+  const N=hz.set(...g[0]);N.addScaledVector(F1,-N.dot(F1)).normalize();h.quaternion.slerp(hq.setFromRotationMatrix(hm.makeBasis(F1.clone().multiplyScalar(m),hy.crossVectors(N,F1).multiplyScalar(m),N)),g[2]);
+ }
 }

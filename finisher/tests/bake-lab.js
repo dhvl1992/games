@@ -53,7 +53,7 @@
  film('fielder-run',man,0,40,20,null,q=>{man.position.set(0,0,q*5.5);man.face=0;const P=runP(q*60/40,5.5);P.fly=true;place(man,P)},{still:true,cycle:true})
  film('fielder-sad',man,0,80,40,null,q=>{man.position.set(0,0,q*60/80*sadStride);man.face=0;const P=sadWalkP(q*60/80*sadStride);P.fly=true;place(man,P)},{still:true,cycle:true})
  const joy=Object.fromEntries(Object.entries(joyKey).map(([k,v])=>[k,round(v*60)]))
- for(const k in joy)film('bowler-joy-'+k,bowler,0,k==='leap'?78:90,joy[k],k==='wings'||k==='wide'||k==='jump'||k==='leap'?'both':k==='roar'?'L':'R',q=>{bowler.position.set(0,0,k==='leap'?joyGone(q):0);bowler.face=0;place(bowler,k==='leap'?joyLeapP(q):soloP(k,q))},{marks:[0,joy[k],k==='leap'?60:72].map(x=>x-joy[k])})
+ for(const k in joy)film('bowler-joy-'+k,bowler,0,round(soloWay[k].last*60)-15,joy[k],k==='finger'||k==='calm'?'both':k==='archer'?'L':'R',q=>{bowler.position.set(0,0,0);bowler.face=0;place(bowler,soloP(k,q))},{marks:[0,joy[k],round(soloWay[k].last*60)-20].map(x=>x-joy[k])})
  place=real
  for(const [n,o] of Object.entries(out)){const k=o.key;o.top=o.marks?k+o.marks[0]:null;o.end=o.marks?k+o.marks[2]:null;delete o.marks}
  return out

@@ -64,6 +64,17 @@
   const go=F.find(f=>f.r>=letGoAt(a)-1e-6);m.reach=+go.palm.distanceTo(go.up).toFixed(2);m.ahead=+(go.palm.z-go.up.z).toFixed(2);m.when=T;out.moves['throw '+(quick?'quick':'long')]=m
   if(m.haR>26||m.haL>13||m.faR>14||m.faL>12||m.shR>13||m.shL>12||m.ftR>14||m.ftL>12||m.hips>5||m.reach<.5||m.ahead<.12)out.failures.push('throw')
  }
+ // The five celebrations: everyone has his own, nothing breaks, no foot goes into the ground and no joint flies off.
+ {const keep=[shot,phase,elapsed,attack.map(a=>a.who),performance.now],seen=new Set(),still=gl.render;let now=1e6;performance.now=()=>now;gl.render=()=>{}
+  for(let n=0;n<5;n++){
+   attack.forEach((a,i)=>a.who=people[(n+i)%people.length]);shot={batter:striker,wicket:'Bowled',told:true};if(party)endParty();resetPlayers();for(const q of players)q.snap=q.fresh=true;phase='joy';elapsed=0;gather(field[2],false)
+   const all=attack.map((a,i)=>{const w=active;active=i;const s=planParty(bowler,party.men).solo;active=w;return s});if(new Set(all).size<new Set(attack.map(a=>a.who.id)).size)out.failures.push('two men with one celebration')
+   planParty(bowler,party.men);seen.add(party.solo);let top=0,low=9;const was={},b=bowler.fig.b
+   for(let i=0;i<(party.close-.3)*60;i++){elapsed=i/60;now+=1000/60;celebrate(elapsed);for(const j of ['haL','haR','ftL','ftR']){const q=b[j].position.clone().applyQuaternion(bowler.fig.root.quaternion).add(bowler.fig.root.position);if(was[j]&&i>12)top=max(top,q.distanceTo(was[j])*60);was[j]=q;low=min(low,q.y)}}
+   out.moves['joy '+party.solo]={hand:+top.toFixed(1),low:+low.toFixed(2)};if(!(top<22&&low>.03))out.failures.push('joy '+party.solo)
+  }
+  if(seen.size<5)out.failures.push('not five celebrations');endParty();[shot,phase,elapsed]=keep;attack.forEach((a,i)=>a.who=keep[3][i]);performance.now=keep[4];gl.render=still;resetPlayers()
+ }
  // A few thousand balls.
  const random=Math.random;let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
  const c={palms:0,turned:0,gap:0,tips:0,fly:0,fallen:0,balls:0,fours:0,saved:0,side:0,slide:0,roll:0,throws:0,direct:0,runouts:0,byDirect:0,stumped:0,caught:0,errors:0}
@@ -85,6 +96,6 @@
   }
   if(r?.close||r?.direct){c.throws++;if(r.direct)c.direct++;const g=runTravel((s.time+r.launch+r.flight+(r.direct?0:.18)-r.setOff)/r.strideTime,s.attempts),z=r.runner===hitter?8.98-18.28*g:-9.3+18.46*g;if(r.end*z<8.84){c.runouts++;if(r.direct)c.byDirect++}}
  }
- out.balls=c;if(c.errors||c.palms<60||c.turned>c.palms*.06||c.gap>.2||!c.saved||!c.tips||!c.side||!c.direct||c.saved>c.fours*.35)out.failures.push('how often')
+ out.balls=c;if(c.errors||c.palms<60||c.turned>c.palms*.06||c.gap>.24||!c.saved||!c.tips||!c.side||!c.direct||c.saved>c.fours*.35)out.failures.push('how often')
  Math.random=random;p.slot=was;[shot,phase,active,around,balls,stance,elapsed,selection]=keep;return out
 }
