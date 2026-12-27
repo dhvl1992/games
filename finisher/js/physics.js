@@ -302,7 +302,7 @@ function decide(fixture=null){
  const [kx,kz]=keeperSpot(),away=(kz-impact.z)/vin.z,line3=clamp(impact.x+vin.x*away,kx-2.6,kx+(slipX<9?1:2.6)),from3=min(first,incoming*.7),gone3=clamp((incoming-from3)/(incoming-from3+away)),met=lerp(kx,line3,gone3)
  const keep={from:m*kx,met:m*met,line:m*line3,start:from3,height:max(.12,predict(away).y),away}
  let runners=[...field,bowler,keeper].map(p=>({p,start:p===bowler?new V(lane(),0,-7.4):p===keeper?new V(m*met,0,kz):p.position.clone()}))
- let closest=Infinity,saved=false,lastGap=null,pursuit=null,catchY=0,drop=null
+ let closest=Infinity,saved=false,tipped=false,lastGap=null,pursuit=null,catchY=0,drop=null
  if(padHit){
   time=padTime;path.push(pad)
   if(leg.bat)why='Bat first, then pad'
@@ -353,9 +353,15 @@ function decide(fixture=null){
   }
   if(hypot(v.x,v.z)>=rope){
    // A ball along the ground that he only just misses: now and then a full dive at the rope keeps it in, and they run two.
-   if(!miss&&lastGap&&Math.random()<.75){
+   if(!miss&&lastGap&&Math.random()<(crunch()?.9:.75)){
     path.length=turns.length=headings.length=lastGap.i+1;v.copy(path[lastGap.i]);time=lastGap.i*dt;events=events.filter(e=>e<=time);
     fielder=pursuit=lastGap.f;saved=true;run=2;why='Two runs saved at the rope';break
+   }
+   // On its way for six, but low, and a man is there: he jumps and knocks it back.
+   const tip=!miss&&!bounces&&tipChance(path,runners,m,i)
+   if(tip&&Math.random()<(crunch()?.95:.8)){
+    path.length=turns.length=headings.length=tip.i+1;v.copy(path[tip.i]);time=tip.i*dt
+    fielder=pursuit=tip.f;saved=tipped=true;run=2;why='A six knocked back at the rope';break
    }
    if(!miss){
     run=bounces?4:6;why=(run===6?'Over ':'Through ')+fieldName(a).toLowerCase()
@@ -372,7 +378,7 @@ function decide(fixture=null){
    if(gap-reach<best){best=gap-reach;candidate=f}
   }
   if(best<closest){closest=best;pursuit=candidate}
-  if(bounces&&v.y<.5&&best<(lastGap?.gap??1.7)&&hypot(v.x,v.z)>rope-15&&hypot(v.x,v.z)<rope-.35&&field.includes(candidate.p)&&!candidate.p.slot)lastGap={gap:best,i,f:candidate}
+  if(bounces&&v.y<.5&&best<(lastGap?.gap??(crunch()?2:1.7))&&hypot(v.x,v.z)>rope-15&&hypot(v.x,v.z)<rope-.35&&field.includes(candidate.p)&&!candidate.p.slot)lastGap={gap:best,i,f:candidate}
   if(best<=0&&v.y<(candidate.p.slot||candidate.p===keeper?2.5:2.04)){
    fielder=candidate;catchY=v.y
    let where=fielder.p===keeper?'the keeper':fielder.p===bowler?'the bowler':fielder.p.slot||fieldName(fielder.p.a).toLowerCase()
@@ -385,7 +391,7 @@ function decide(fixture=null){
     why=run===0?'Stopped by '+where:run===1?'Strike rotated':'Back for the second'
    }
    if(fielder.p.slot||fielder.p===keeper)letItCome()
-   else if(!bounces&&!miss&&fielder.p!==bowler){drop=letItDrop(path,v,velocity,q=>hypot(m*q.x-candidate.start.x,q.z-candidate.start.z),time);time=drop.time}
+   else if(!bounces&&!miss&&fielder.p!==bowler){drop=letItDrop(path,v,velocity,q=>hypot(m*q.x-candidate.start.x,q.z-candidate.start.z),time,{x:candidate.start.x,z:candidate.start.z,side:m});time=drop.time}
    break
   }
  }
@@ -403,7 +409,7 @@ function decide(fixture=null){
  if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path,...(beyond||[])]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
  const done={intent,strike,scale,trick,trap,fly,type,bad,throat,duck,leave,charge,keep,nerveThen:calm3,breakPost:clamp(round(stump.x/.114),-1,1),...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
   across,offset,meant:angle,normal,batSpeed,edge,miss,exitSpeed,path,beyond,turns,headings,time,duration,events,
-  fielder,pursuit,saved,catchY,drop,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
+  fielder,pursuit,saved,tipped,catchY,drop,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
  done.act=planCatch(done);nameShot(done)
  return done
 }

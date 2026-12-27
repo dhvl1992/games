@@ -3,10 +3,19 @@
 // The catch is already certain. This only decides where on its way down a real man would meet the ball, from how hard he has to run:
 // plenty of time: under it, two hands.  a hard run: two hands on the run.  not enough time: a dive.  too high for him at the rope: a jump.
 // "path" is the way of the ball so far; it is made longer, or for a jump a little shorter.
-function letItDrop(path,v,velocity,far,time){
+function letItDrop(path,v,velocity,far,time,start){
  const slack=t=>runReach(t)-far(v),spare=slack(time),way=far(v),dice=Math.random(),from=path.length;let kind='take',one=false,roll=false,run=false,h=between(1.42,1.66);
  if(spare<.9&&way>2){kind='dive';roll=dice<.35;one=roll&&spare<.35;h=roll?between(1.2,1.55):between(.34,.66)}
  else if(spare<2.6&&way>4){run=true;h=between(1.05,1.5)}// he gets there on his feet: no dive
+ let fly=false;
+ const outer=hypot(start.x,start.z)||1,out=((v.x*start.side-start.x)*start.x+(v.z-start.z)*start.z)/outer/(way||1),room=rope-hypot(v.x,v.z);
+ // Flat out and still not quite there, the ball at head height: he takes off (flying.js).
+ if(spare<1.2&&way>6&&v.y>1.6&&dice<.62){kind='dive';fly=true;roll=run=one=false;h=between(1.55,1.88)}
+ // It is going over his head and he goes back with it: up with both hands, and down on his back.
+ else if(out>.2&&way>1.2&&spare<7&&room>2.4&&v.y>1.8&&dice<.85){
+  let k=path.length-1;while(k>2&&path.length-k<26&&path[k].y<2.26)k--;
+  if(path[k].y>=2.2&&path[k].y<2.5&&path[k].y>path[min(path.length-1,k+1)].y-.001){path.length=k+1;v.copy(path[k]);return {kind:'leap',fall:true,time:time+(k+1-from)*dt}}
+ }
  const edge=kind==='dive'?2.3:run?1.7:.8,w=v.clone(),u=velocity.clone(),steps=[];let stuck=false;
  while(w.y>h&&steps.length<60){
   const n=w.clone().addScaledVector(u,dt);if(hypot(n.x,n.z)>rope-edge){stuck=true;break}
@@ -16,10 +25,10 @@ function letItDrop(path,v,velocity,far,time){
   let k=path.length-1;while(k>from-26&&k>2&&path[k].y<2.5)k--;
   if(path[k].y>2.24&&path[k].y<2.75){path.length=k+1;v.copy(path[k]);return {kind:'leap',one:true,time:time+(k+1-from)*dt}}
  }
- if(kind==='dive'&&!roll&&w.y>1){roll=true;one=false}
- if(kind==='dive'&&w.y>1.7)kind='take';
+ if(kind==='dive'&&!roll&&!fly&&w.y>1){roll=true;one=false}
+ if(kind==='dive'&&!fly&&w.y>1.7)kind='take';
  path.push(...steps);v.copy(w);velocity.copy(u);
- return {kind,one,roll,run,time:time+steps.length*dt};
+ return {kind,one,roll,run,fly,time:time+steps.length*dt};
 }
 // ---------- the way he runs to it ----------
 // Nobody knows at once where a high ball will come down. He needs a moment to read it, sets off for a first guess, and corrects that guess all the way.
@@ -62,29 +71,33 @@ function planCatch(s){
  const act={p,kind:'take',end:end.clone(),dir:far>.05?[dx/far,dz/far]:[0,-1],far,back:0,roll:false,air,lost:false,out:!!s.wicket,wait:0,time:s.time,one:false,run:false};
  const short=far-runReach(s.time)*pace,last=s.path.at(-2)||end,quick=hypot(end.x-last.x,end.z-last.z)/dt;
  if(!s.fielder){// chasing a four: a full dive at the rope, and the ball just beats him
-  if(p===bowler||short<.5||short>2.6)return null;
+  if(p===bowler||short<.5||short>(crunch()?3.3:2.6))return null;
   act.kind='dive';act.lost=true;act.far=far-short+.5;act.end.set(f.start.x+act.dir[0]*act.far,.10,f.start.z+act.dir[1]*act.far);
  }else if(p===bowler)act.kind=air||far<.6?'take':'pick';
  else if(p===keeper&&s.miss)act.kind=abs(end.x-s.keep.met)>.95?'dive':'take';// side-steps, never crossing his feet
  else if(close)act.kind=air||s.miss?far>.80?'dive':'take':far<=.95?'take':short>.45&&quick>10?'dive':'pick';// a step and his arms reach that far. A slow ball he walks to
- else if(air&&s.drop){act.kind=s.drop.kind;act.one=!!s.drop.one;act.run=!!s.drop.run}
+ else if(air&&s.drop){act.kind=s.drop.kind;act.one=!!s.drop.one;act.run=!!s.drop.run;act.fly=!!s.drop.fly;act.fall=!!s.drop.fall}
  else if(air)act.kind=far>1.4&&short>.30&&h<1.30?'dive':'take';
  // Along the ground he runs and picks it up. He dives only for a hard one that running will not reach and that would be past him.
  else act.kind=far>1.4&&short>.55&&quick>13&&h<.7?'dive':far<1.5&&h<.5?'barrier':'pick';
  act.roll=act.kind==='dive'&&!act.lost&&(s.drop&&!close?s.drop.roll:act.end.y>.95);
  if(close)act.one=far>1.05;
  const look=p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-f.start.x,9-f.start.z);
- if(s.saved){act.save=act.one=true;act.kind='dive';act.roll=false}
- else if(act.kind==='dive'&&!act.lost&&(close||far<=2.6)&&act.end.y<1.6&&sideWays(act.dir,look)){
+ if(s.tipped){act.kind='leap';act.one=act.tip=true;act.roll=false}
+ else if(s.saved){act.save=act.one=true;act.kind='dive';act.roll=false}
+ else if(act.kind==='dive'&&!act.lost&&!act.fly&&(close||far<=2.6)&&act.end.y<1.6&&sideWays(act.dir,look)){
   act.side=true;act.roll=false;act.one=far>1.05||!air;const l=Math.atan2(act.dir[0],act.dir[1]);act.facing=l+(wrapA(look-l)>0?1:-1)*PI/2;// square to the way he goes, chest to the ball
  }
- act.back=act.kind==='dive'?diveFit(act):act.kind==='leap'?min(.06,far):act.kind==='pick'?min(.34,far):act.kind==='barrier'?min(.24,far):close?min(far,.12):min(.30,far);
+ const fit=act.fly?flyFit(act):null;if(act.fly&&fit==null){act.fly=false;act.roll=true}// no room for it: a forward roll
+ act.back=fit??(act.kind==='dive'?diveFit(act):act.kind==='leap'?min(.06,far):act.kind==='pick'?min(.34,far):act.kind==='barrier'?min(.24,far):close?min(far,.12):min(.30,far));
  act.spot=new V(act.end.x-act.dir[0]*act.back,0,act.end.z-act.dir[1]*act.back);act.start=f.start.clone();
- const way=act.way=max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,.55)/gravity);
+ const way=act.way=max(0,act.far-act.back),up=act.up=sqrt(2*clamp(act.end.y-2.10,.14,act.tip?.80:.55)/gravity);
+ if(act.fall)act.after=fallAfter(up);
  act.lead={dive:act.lead,leap:up+.24,take:.60,barrier:.26,pick:.12}[act.kind];
  // Near the bat there is no time to think: straight to it.
  act.hurry=max(1,way/max(.01,runReach(max(.02,s.time-(act.kind==='dive'?act.lead:.10)))*pace))*pace;
  if(!close&&p!==bowler)chase(act,s,{dive:act.lead,leap:0,take:0,barrier:.12,pick:.02}[act.kind],pace);
+ if(act.tip)tipAfter(act);
  return act;
 }
 // The place of a body part in front of a body that is pitched forward by q.

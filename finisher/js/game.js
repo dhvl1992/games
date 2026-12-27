@@ -349,6 +349,7 @@ function moveField(s,at,rest=0){
  const a=s.act,f=s.fielder||s.pursuit
  if(!f)return
  const p=f.p,dest=s.path.at(-1)
+ if(a?.tip&&rest>a.go){tipRun(s,a,rest);return}
  if(!a){// chasing a ball he will not reach
   const far=hypot(dest.x-f.start.x,dest.z-f.start.z),go=runReach(at+rest*.5)*(p===bowler?.75:1)
   if(p!==bowler||at>.21){p.position.lerpVectors(f.start,dest,clamp(go/max(.001,far)));p.position.y=0;p.moving=far>go+.15&&go>.02;p.destination=dest}
@@ -368,7 +369,7 @@ function moveField(s,at,rest=0){
   p.act=a;p.clock=r;if(a.kind!=='take')p.moving=false
   if(a.kind==='dive'&&r>a.land&&!a.thump){a.thump=true;const w=a.back+(a.roll?.5:1.0)*min(1,a.push);puff(new V(p.position.x+a.dir[0]*w,.05,p.position.z+a.dir[1]*w),12,slippery()?'#c9d6e0':'#a8b77c',.9,.8);sound('bounce')}
  }
- s.holder=rest>0&&!a.lost?p:null;if(!s.holder)s.grip=null
+ s.holder=rest>0&&!a.lost&&!a.tip?p:null;if(!s.holder)s.grip=null
 }
 // After the hit. near: 0 wide on the ball, 1 close in on the fielder as the ball gets to him.
 // A ball hit back past the bowler is filmed from the other end.
@@ -638,7 +639,7 @@ function frame(now){
  lastFrame=clock;tuneQuality(raw)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
-  const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
+  const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:shot.act?.after||.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
   const end=shot.contact+shot.duration
   const rel=elapsed-shot.release,nearBat=elapsed>shot.contact-.39&&elapsed<shot.contact+.1
   const tight=shot.relay?.close&&abs(elapsed-end-shot.relay.launch-shot.relay.flight)<.35

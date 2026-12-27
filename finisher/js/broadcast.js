@@ -78,7 +78,7 @@ function runTravel(progress,limit){
 }
 // Cover the two wickets and back up the selected throw.
 function planReturn(s){
- const a=s.act
+ const first=s.act,a=first?.next||first,late=first?.regain||0// late: he had to run after the ball he knocked back
  if(!a||a.lost||s.wicket||s.miss||s.run>=4)return
  if(!s.run){
   if(a.kind==='pick'||a.kind==='barrier')a.hold=true
@@ -87,7 +87,7 @@ function planReturn(s){
  if(a.kind!=='pick'&&a.kind!=='barrier'&&a.kind!=='dive')return
  const used=new Set([a.p])
  a.quick=a.kind!=='dive'&&min(hypot(a.end.x,a.end.z-10.06),hypot(a.end.x,a.end.z+10.06))<36// close in: no wind-up
- const launch=a.kind==='dive'?max(1.05,a.after||1.1)+throwAt:letGoAt(a)
+ const launch=a.kind==='dive'?max(1.05,a.after||1.1)+throwAt:late+letGoAt(a)
  const strideTime=2.80+(slippery()?.08:0)
  s.attempts=s.run
  // Now and then they hesitate over the call. Then a good throw has a real chance.
@@ -197,10 +197,11 @@ function checkRun(s,rest,extra){
 }
 // Evaluate after poses. The throwing palm and the receiving palm are in world space.
 function returnBall(s,rest){
- const r=s.relay,a=s.act,p=s.holder
+ const r=s.relay,tip=s.act?.tip?s.act:null,a=tip?.next||s.act,p=s.holder
+ if(tip&&rest<tip.regain){showBall(tipBall(tip,rest,ball.position).clone(),null,rest);return}
  if(!p?.palm)return
  if(!r||rest<r.launch){
-  ball.position.lerpVectors(a.end,p.palm,clamp(rest/.07))
+  ball.position.lerpVectors(a.end,p.palm,clamp((rest-(tip?.regain||0))/.07))
   if(r)r.from=p.palm.clone()
   s.grip=p
   showBall(ball.position.clone(),null,0);return

@@ -87,6 +87,26 @@ Read frame by frame from ordinary broadcast film, all four from behind the bowle
 - The dives are filmed in slow motion, so the time in the air comes from gravity, not from the film.
 - `tests/fielding.js` checks the joints and counts 3000 balls, `tests/fieldfilm.py` makes the films in `docs/`.
 
+## Two great catches, from physics (`catching/flying.js`)
+
+Not drawn after a film. The run, gravity and the grass give the move; only the joints are ours.
+
+| What | Rule |
+|---|---|
+| Flying catch: in the air | he leaves the ground at the speed he runs (3.4 to 6 m/s) and falls at 9.81 m/s2 |
+| Turning over | one steady rate, nothing to push against in the air |
+| Landing | chest and forearms, then the grass stops him: friction 0.65 |
+| Falling back catch | up with both hands, heels, seat, back, and the legs swing over |
+| When | flying: running hard with no time left. Falling back: the ball is over his head. About 1 catch in 9 together |
+
+| Six knocked back (`saves.js`) | the ball is below 2.92 m at the rope and a man can be there: one hand, jump up to 0.8 m. Nobody is out. He lands, runs after it and throws: two runs, not six |
+| Diving save | as before, but he is up 0.4 s sooner and throws |
+| Crunch: last over, or 12 or less to win | they go for balls 0.3 m to 0.7 m further away, and hold on to more of them |
+
+- He never flies if the slide would take him over the rope.
+- The two catches change how a catch looks, not which balls are caught. The saves do change runs: a real ball, a real man near it.
+- `tests/fielding.js` checks gravity, joint speeds and that the ball stays off the grass.
+
 ## The throw (`fielding/throwing.js`)
 
 Body and legs up to the release are still a recording of a real thrower. The arms and everything after the release are read from film of cricket fielders.
