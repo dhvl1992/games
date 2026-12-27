@@ -115,7 +115,9 @@ function figures(log){
  const runs=log.reduce((r,b)=>r+(b.runs||0),0),wk=log.filter(b=>b.wicket&&b.wicket!=='Run out').length
  return runs+' run'+(runs===1?'':'s')+', '+wk+' wkt'+(wk===1?'':'s')
 }
-const showing=()=>lerp(.095,1,stance.open||0)// how much of his plan his body gives away
+// How much of his plan his body gives away. tell: small signs while he waits (0 here, js/draft.js turns them on).
+let tell=()=>0
+const showing=()=>lerp(max(.095,.5*tell()),1,stance.open||0)
 function poseHitter(k){k*=showing();hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,8.98-stance.depth*.30*k)}
 function resetPlayers(){
  for(const p of players){p.runningHome=0;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.diving=p.goT=0;p.batLeft=false;p.snap=true}
