@@ -54,6 +54,7 @@ function diveFit(a){
  return min(a.hold,a.far);
 }
 function diveP(a,r){
+ if(a.fly)return flyP(a,r);
  if(a.side)return sideP(a,r);
  const K=a.roll?rollK:slideK,t=r+a.at,m=a.push,k=rowAt(K,t),dive=t=>rowAt(K,t),q=k[2];
  const [hy0,,,sp,tw,hd,py,pz,pa,oy,oz,oa,cy,cz,uy,uz]=k,end=K.at(-1)[0];

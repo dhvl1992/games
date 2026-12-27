@@ -385,7 +385,7 @@ function decide(fixture=null){
     why=run===0?'Stopped by '+where:run===1?'Strike rotated':'Back for the second'
    }
    if(fielder.p.slot||fielder.p===keeper)letItCome()
-   else if(!bounces&&!miss&&fielder.p!==bowler){drop=letItDrop(path,v,velocity,q=>hypot(m*q.x-candidate.start.x,q.z-candidate.start.z),time);time=drop.time}
+   else if(!bounces&&!miss&&fielder.p!==bowler){drop=letItDrop(path,v,velocity,q=>hypot(m*q.x-candidate.start.x,q.z-candidate.start.z),time,{x:candidate.start.x,z:candidate.start.z,side:m});time=drop.time}
    break
   }
  }
