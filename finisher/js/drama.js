@@ -31,6 +31,11 @@ function bigBall(){
 }
 
 // ---------- sounds of a crowd that cares ----------
+// 0 they are half asleep, 1 they are on their feet. Dots and singles bore them. A wicket, a boundary or a close finish wakes them up.
+function mood(){
+ const big=h=>h&&(h.result==='W'||h.result>=4),[a,b]=[history.at(-1),history.at(-2)]
+ return clamp((history.length?.10:.35)+(big(a)?.35:0)+(big(b)?.12:0)+.9*max(0,heat()-.25)+(balls<=6?.12:0))
+}
 // One clap by many hands: short pieces of the real applause, not quite together.
 function clapTogether(vol){
  if(muted||!audioCtx||!buffers.claps)return
@@ -42,32 +47,8 @@ function clapTogether(vol){
   s.connect(g).connect(master);s.start(t,between(.3,1.6),.15)
  }
 }
-// A gasp: the crowd recording, dark and short, falling away.
-function gasp(vol){
- if(muted||!audioCtx||!buffers.cheer)return
- const t=audioCtx.currentTime,s=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain()
- s.buffer=buffers.cheer;s.playbackRate.setValueAtTime(.92,t);s.playbackRate.linearRampToValueAtTime(.66,t+.9)
- f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(760,t);f.frequency.exponentialRampToValueAtTime(330,t+.9)
- g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.10);g.gain.exponentialRampToValueAtTime(.0001,t+1.05)
- s.connect(f).connect(g).connect(master);s.start(t,.7,1.2)
-}
-// The dhol: a deep left hand and a sharp right one.
-function dhol(bars,vol=.5,wait=0){
- if(muted||!audioCtx)return
- const step=.115
- for(let b=0;b<bars;b++)for(const [i,ch] of [...'D.ttD.t.DDt.D.tt'].entries()){
-  if(ch==='.')continue
-  const at=wait+(b*16+i)*step+Math.random()*.008,v=vol*(b===bars-1?1-i/22:1)
-  if(ch==='D'){tone('sine',148,62,v,.24,at);tone('triangle',96,58,v*.45,.18,at)}
-  stick(ch==='D'?900:2300,v*(ch==='D'?.28:.5),ch==='D'?.05:.06,at)
- }
-}
-function stick(freq,vol,len,wait){
- const t=audioCtx.currentTime+wait,s=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain()
- s.buffer=noiseBuffer;f.type='bandpass';f.frequency.value=freq;f.Q.value=2.2
- g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+len)
- s.connect(f).connect(g).connect(master);s.start(t,Math.random()*.5);s.stop(t+len+.02)
-}
+// So near! Everybody groans, and it falls away.
+function gasp(vol){if(wake()){crowdRise(0,.3);clip('oooh',vol*1.6*crowdSize(),between(.96,1.04))}}
 const heart=v=>{tone('sine',68,42,v,.15);tone('sine',60,38,v*.72,.16,.19)}
 
 // ---------- the big word, at the very moment it happens ----------
@@ -81,18 +62,22 @@ function stamp(word,small='',kind='good'){
 const clearStamp=()=>{clearTimeout(stampTimer);$('stamp').className=''}
 
 // ---------- one ball ----------
-function dramaStart(s){s.heat=heat();s.clapAt=.12;s.fuss=s.heat>.32||thisOver(wasOut)>0||thisOver(h=>!h.result)>2}
-// Clapping as he runs in, faster and faster. Then silence, and only a heart.
+function dramaStart(s){s.heat=heat();s.mood=mood();s.clapAt=.12;s.fuss=s.heat>.32||thisOver(wasOut)>0||thisOver(h=>!h.result)>2}
+// The crowd swells with his run and is loudest as he lets go. On a big ball they clap too, faster and faster, and you hear a heart.
 function dramaRunUp(s,t){
+ const run=t/s.release;crowdRise(run<1?(.05+.95*run*run)*(.16+.98*s.mood):t<s.contact?.08+.18*s.mood:rising)
  if(!s.fuss)return
  const left=s.release-t
  if(left>.42&&t>=s.clapAt){
   const k=clamp(t/(s.release-.42));clapTogether((.10+.16*s.heat)*(.5+.5*k));s.clapAt=t+lerp(.40,.15,k)
  }
- if(left<=.36&&!s.held){s.held=true;ambience('hush');heart(.24+.12*s.heat)}
+ if(left<=.36&&!s.held){s.held=true;heart(.24+.12*s.heat)}
 }
 function dramaBall(s,t){
  const after=t-s.contact,ended=after-s.duration+1e-4
+ if(!s.told&&after>0&&ended<0){// a high ball, or a ball running away to the rope, lifts them
+  const v=ball.position;crowdRise(max(.06+.12*s.mood,(.35+.6*s.mood)*max(clamp((v.y-4)/14),clamp((hypot(v.x,v.z-8.84)-30)/36))),.2)
+ }
  if(s.told)return
  const tell=(...a)=>{s.told=true;stamp(...a)}
  if(s.wicket==='Bowled'){if(ended>=0){tell('Bowled!',s.batter.name);wicketNoise(.26)}}
@@ -108,7 +93,7 @@ function dramaBall(s,t){
 }
 // The crack of the stumps is heard alone first. Then everybody.
 function wicketNoise(wait){
- clip('cheer',1,1,wait);clip('claps',.45,1,wait+.75);dhol(2,.34,wait+.45);buzz([30,40,90]);excite=1
+ eruption(1,wait);clip('claps',.45,1,wait+.75);buzz([30,40,90]);excite=1
 }
 const nearStumps=s=>{const v=incomingPosition(s,s.incoming,new V());return abs(v.x)<.42&&v.y<1.05}
 // How far it would have flown: carry on from the rope down to the ground.
