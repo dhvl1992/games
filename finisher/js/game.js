@@ -402,6 +402,7 @@ function stepOut(s,t){
 // You hear a foot exactly when it comes down. The microphone is at the stumps: his run is faint and comes nearer,
 // only the landing after the jump and the last big step are clear.
 function footfalls(k,left){
+ if(active===0)return// a spinner walks in: nothing to hear
  const loud=left<.18?1:left<.34?.62:.07+.20*k*k
  for(const n of ['ftL','ftR']){
   const y=k>.02?bowler.fig.b[n].matrixWorld.elements[13]:0;if(!y){bowler[n]=false;continue}
