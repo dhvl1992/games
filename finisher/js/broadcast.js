@@ -122,7 +122,28 @@ function planReturn(s){
  const finish=max(launch+flight+(direct?.75:.52),setOff+s.run*strideTime-s.time+.12)
  s.relay={direct,strideTime,setOff,close:abs(chosen.margin)<.52,end,receiver:cover.p,runner:chosen.runner,roles:[...options.map(o=>o.cover),backup],flight,launch,finish}
 }
-function coverWickets(s,at,rest){
+function coverWickets(s,at,rest){coverRoles(s,at,rest);keepApart(s)}
+// Two men never stand in one place. The man with the ball goes first, then the one at the stumps; the others step out of his way.
+const clearOf=.92
+function keepApart(s){
+ const a=s.act,first=a?.p||(s.fielder||s.pursuit)?.p,second=s.relay?.receiver,men=[first,second,keeper,bowler,...field].filter((p,i,all)=>p&&!p.hidden&&all.indexOf(p)===i)
+ for(let i=1;i<men.length;i++){
+  const p=men[i].position
+  for(const other of [hitter,runner,...men.slice(0,i)]){
+   const o=other.position;let x=o.x,z=o.z,room=clearOf
+   if(other===first&&a?.kind==='dive'&&other.act===a){// all of him: from his feet to his hands
+    const long=(a.back+.7)*ease(clamp((other.clock+a.lead)/a.lead)),k=clamp((p.x-x)*a.dir[0]+(p.z-z)*a.dir[1],0,long);x+=a.dir[0]*k;z+=a.dir[1]*k;room=.72
+   }
+   let dx=p.x-x,dz=p.z-z;const d=hypot(dx,dz);if(d>=room)continue
+   // Straight in his way he goes to the side, not along with him.
+   const g=other.destination,gx=g&&other.moving?g.x-o.x:0,gz=g&&other.moving?g.z-o.z:0,l=hypot(gx,gz)
+   if(l>.3){const side=(gx*dz-gz*dx)>=0?1:-1;dx+=-gz/l*side*.5;dz+=gx/l*side*.5}
+   if(hypot(dx,dz)<.02)dx=1
+   const n=hypot(dx,dz),k=room-d;p.x+=dx/n*k;p.z+=dz/n*k
+  }
+ }
+}
+function coverRoles(s,at,rest){
  const r=s.relay
  if(!r)return
  const t=at+rest
@@ -181,9 +202,11 @@ function returnBall(s,rest){
  if(!r||rest<r.launch){
   ball.position.lerpVectors(a.end,p.palm,clamp(rest/.07))
   if(r)r.from=p.palm.clone()
+  s.grip=p
   showBall(ball.position.clone(),null,0);return
  }
  const k=clamp((rest-r.launch)/r.flight),from=r.from||p.palm
+ s.grip=k>=1&&!r.direct&&r.receiver.receiving?r.receiver:null
  const dest=r.direct?stumpGoal.set(0,.52,r.end*10.06):r.receiver.receiving&&r.receiver.palm?r.receiver.palm:a.target
  const pos=from.clone().lerp(dest,k)
  pos.y+=4.905*r.flight*r.flight*k*(1-k)

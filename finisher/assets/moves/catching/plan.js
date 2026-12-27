@@ -6,7 +6,7 @@
 function letItDrop(path,v,velocity,far,time){
  const slack=t=>runReach(t)-far(v),spare=slack(time),way=far(v),dice=Math.random(),from=path.length;let kind='take',one=false,roll=false,run=false,h=between(1.42,1.66);
  if(spare<.9&&way>2){kind='dive';roll=dice<.35;one=roll&&spare<.35;h=roll?between(1.2,1.55):between(.34,.66)}
- else if(spare<2.6&&way>4){if(dice<.3){kind='dive';h=between(.36,.6)}else{run=true;h=between(1.05,1.5)}}
+ else if(spare<2.6&&way>4){run=true;h=between(1.05,1.5)}// he gets there on his feet: no dive
  const edge=kind==='dive'?2.3:run?1.7:.8,w=v.clone(),u=velocity.clone(),steps=[];let stuck=false;
  while(w.y>h&&steps.length<60){
   const n=w.clone().addScaledVector(u,dt);if(hypot(n.x,n.z)>rope-edge){stuck=true;break}
@@ -65,11 +65,12 @@ function planCatch(s){
   if(p===bowler||short<.5||short>2.6)return null;
   act.kind='dive';act.lost=true;act.far=far-short+.5;act.end.set(f.start.x+act.dir[0]*act.far,.10,f.start.z+act.dir[1]*act.far);
  }else if(p===bowler)act.kind=air||far<.6?'take':'pick';
- else if(p===keeper&&s.miss)act.kind=abs(end.x-s.keep.met)>1.3?'dive':'take';// side-steps, never crossing his feet
- else if(close)act.kind=far>.60?'dive':'take';
+ else if(p===keeper&&s.miss)act.kind=abs(end.x-s.keep.met)>.95?'dive':'take';// side-steps, never crossing his feet
+ else if(close)act.kind=air||s.miss?far>.80?'dive':'take':far<=.95?'take':short>.45&&quick>10?'dive':'pick';// a step and his arms reach that far. A slow ball he walks to
  else if(air&&s.drop){act.kind=s.drop.kind;act.one=!!s.drop.one;act.run=!!s.drop.run}
  else if(air)act.kind=far>1.4&&short>.30&&h<1.30?'dive':'take';
- else act.kind=far>1.4&&short>.30&&quick>7&&h<.7&&Math.random()<.5?'dive':far<1.5&&h<.5?'barrier':'pick';
+ // Along the ground he runs and picks it up. He dives only for a hard one that running will not reach and that would be past him.
+ else act.kind=far>1.4&&short>.55&&quick>13&&h<.7?'dive':far<1.5&&h<.5?'barrier':'pick';
  act.roll=act.kind==='dive'&&!act.lost&&(s.drop&&!close?s.drop.roll:act.end.y>.95);
  if(close)act.one=far>1.05;
  const look=p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-f.start.x,9-f.start.z);

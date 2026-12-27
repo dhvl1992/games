@@ -297,7 +297,9 @@ function decide(fixture=null){
  let turn3={x:0,z:0},rolled=0,turns=[0],headings=[0]
  let events=[],run=0,wicket='',why='',time=0,fielder=null
  // The keeper gets up as the ball pitches and shuffles across to its line. A deflection off the bat finds him already on his way.
- const [kx,kz]=keeperSpot(),away=(kz-impact.z)/vin.z,line3=clamp(impact.x+vin.x*away,kx-2.6,kx+2.6),from3=min(first,incoming*.7),gone3=clamp((incoming-from3)/(incoming-from3+away)),met=lerp(kx,line3,gone3)
+ // With a slip beside him he side-steps one metre that way. For more he dives, and what is nearer to slip is slip's ball.
+ const slipX=field[0].slot?slipSpots()[0][0]:9
+ const [kx,kz]=keeperSpot(),away=(kz-impact.z)/vin.z,line3=clamp(impact.x+vin.x*away,kx-2.6,kx+(slipX<9?1:2.6)),from3=min(first,incoming*.7),gone3=clamp((incoming-from3)/(incoming-from3+away)),met=lerp(kx,line3,gone3)
  const keep={from:m*kx,met:m*met,line:m*line3,start:from3,height:max(.12,predict(away).y),away}
  let runners=[...field,bowler,keeper].map(p=>({p,start:p===bowler?new V(lane(),0,-7.4):p===keeper?new V(m*met,0,kz):p.position.clone()}))
  let closest=Infinity,saved=false,lastGap=null,pursuit=null,catchY=0,drop=null
@@ -362,6 +364,7 @@ function decide(fixture=null){
   }
   let best=Infinity,candidate=null
   for(let f of runners){
+   if(f.p===keeper&&miss&&m*v.x>slipX-.7)continue
    let gap=hypot(m*v.x-f.start.x,v.z-f.start.z)
    let reach=runReach(time)*(f.p===bowler?.75:1)+(f.p===keeper?.92:f.p.slot?.98:.83)
    if(f.p.slot)reach+=kz>12?.95:-.12
