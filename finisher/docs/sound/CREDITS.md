@@ -12,4 +12,4 @@ crowd_warmup by djnicke (410866), RoaringCrowd by benfree (130568), Sighs2 by fr
 
 The wood and the feet were taken from github.com/Robj1925/free-sfx-library. `build.py` cuts everything.
 
-**Made by code:** `crack` (`hits.py`).
+**Made by code:** `crack` (`hits.py`), `howzat` and `howzat1` (`appeal.py`).

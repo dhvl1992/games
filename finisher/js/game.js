@@ -120,6 +120,7 @@ let tell=()=>0
 const showing=()=>lerp(max(.095,.5*tell()),1,stance.open||0)
 function poseHitter(k){k*=showing();hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,8.98-stance.depth*.30*k)}
 function resetPlayers(){
+ endAppeal()
  for(const p of players){p.runningHome=p.turning=0;p.inLeft=null;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.diving=p.goT=0;p.batLeft=false;p.snap=true}
  const s=laneSide();// the runner and the umpire keep out of his way
  bowler.position.set(s,0,bowlerZ(0));poseHitter(1)
@@ -216,6 +217,7 @@ function tapNow(stamp=performance.now()){
   if(shot.tap===null&&at>=shot.release-.62){shot.tap=at;sound('tap')}
   return true
  }
+ if(phase==='live'&&hurryAppeal(shot))return true
  if(phase==='moment'){if(elapsed>.3)endMoment();return true}
  if((phase==='joy'||phase==='replay'||phase==='finale')&&elapsed>.45){phase==='joy'?afterJoy():phase==='finale'?endFinale():finishReplay();return true}
 }
@@ -226,6 +228,7 @@ function letGo(){
  shot.handAtRelease=bowler.hand.clone()
  const mood=shot;shot=decide()
  for(const k of ['heat','mood'])shot[k]=mood[k]
+ planAppeal(shot)
  shot.didTap=tapped
  $('paceBug').textContent=round(shot.speed*3.6)+' km/h'
  $('paceBug').hidden=false
@@ -276,7 +279,7 @@ function settle(){
  let banner=$('result')
  banner.firstChild.textContent=wicket?wicket.toUpperCase()+'!':shot.wide?'WIDE':['DOT BALL','SINGLE','TWO','','FOUR','','SIX'][run]
  banner.firstChild.style.color=wicket||!run?'var(--lime)':'#fff'
- banner.children[1].textContent=why;banner.lastChild.textContent=said?.[0]||'';banner.lastChild.className=said?.[1]>0?'good':'';banner.className='show'+(shot.told?' told':'')
+ banner.children[1].textContent=shot.appeal&&!wicket?'':why;banner.lastChild.textContent=said?.[0]||'';banner.lastChild.className=said?.[1]>0?'good':'';banner.className=shot.appeal&&!wicket&&!said?'':'show'+(shot.told?' told':'')
  if(!wicket&&run<4)sound('clap')
  if(run>=4||wicket)excite=1
  if(!balls||outs===10||score>=target){
@@ -481,6 +484,7 @@ function flight(t){
   const seen=!s.beyond||rest<=0||beyondAt(s,rest*(smash>0?1:s.time/s.duration),v)
   showBall(seen?v.clone():null,rest>0||t-s.release<.12?null:i=>after<0?placeAt(-1,u-i*.0042):at-i*.004>0?placeAt(at-i*.004):placeAt(-1,s.incoming-(i*.004-at)),t)
  }
+ if(s.appeal){appealScene(s,rest);if(ump.appeal)focus=ump.position}
  show(t,max(0,smash),focus,size,max(0,after-s.duration))
  ring(s,t)
 }
@@ -664,7 +668,7 @@ function frame(now){
  tuneQuality((clock-lastFrame)*.001);lastFrame=clock;raw=smoothStep(told)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
-  const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:shot.act?.after||.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
+  const tail=shot.appeal?shot.appeal.end:shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:shot.act?.after||.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
   const end=shot.contact+shot.duration
   const rel=elapsed-shot.release,nearBat=elapsed>shot.contact-.39&&elapsed<shot.contact+.1
   const tight=shot.relay?.close&&abs(elapsed-end-shot.relay.launch-shot.relay.flight)<.35
@@ -688,7 +692,7 @@ function frame(now){
   elapsed+=raw;replay(elapsed);if(elapsed>=shot.replayLength)finishReplay()
  }else if(phase==='result'){
   // Life goes on while the result is shown: he gets up, throws the ball in, the batters finish their run.
-  elapsed+=raw;if(!shot.relay&&!shot.padHit&&shot.wicket!=='Bowled')flight(shot.contact+shot.duration+elapsed)
+  elapsed+=raw;if(!shot.relay&&(!shot.padHit||shot.appeal)&&shot.wicket!=='Bowled')flight(shot.contact+shot.duration+(shot.appeal?.end||0)+elapsed)
   if(elapsed>=(shot.relay?.92:shot.act&&shot.act.kind!=='take'?1.65:1.3))advance()
  }
 }
