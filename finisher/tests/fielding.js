@@ -118,6 +118,7 @@
   // Everybody is solid: nobody goes through the stumps, and the man after the ball goes round the batter.
   if(a&&!s.miss&&(r||a.p===keeper||a.p===bowler)&&c.walks<260){
    c.walks++;hitter.position.set(s.intent.rootX,0,s.intent.meetZ);hitter.moving=false;const men=[...new Set([a.p,keeper,bowler,...(r?r.roles.map(q=>q.p):[])])],B=!s.run&&shotBook[s.shot]?outlineOf(s):null;for(const p of men){p.act=null;p.mt=-9}
+   if(a.p===bowler)bowler.position.copy(a.start);// here nobody bowls, so he would still stand at the top of his run-up, behind the stumps
    for(let t=0;t<s.time+(r?1.6:1);t+=.03){moveField(s,min(t,s.time),max(0,t-s.time));coverWickets(s,min(t,s.time),max(0,t-s.time))
     for(const p of men){if(p.act?.kind==='dive')continue;const q=p.position,d=hypot(q.x,abs(q.z)-10.06);if(d<c.stumps){c.stumps=d}
      if(B&&p===a.p&&!a.run2)for(const o of B)c.batter=min(c.batter,gapTo(o,q.x,q.z))}}
