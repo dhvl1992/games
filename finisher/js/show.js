@@ -11,6 +11,7 @@ function show(t,broken=0,focus,size=9,rest=0){
  // Held picture: nobody moves. Time running backwards: a new scene, so everybody starts from his place in it.
  if(timed&&same&&t<poseTime-1e-6)for(const p of players)p.snap=p.fresh=true
  const dt=clamp(timed&&same?t-poseTime:now-lastPose,0,.1)
+ const picDt=clamp(now-lastPose,0,.05);
  posePhase=phase;poseTime=t;lastPose=now
  if(timed&&shot?.decided&&!hitter.moving)stepOut(shot,t)
  if(phase!=='choose')poseBowlerWhen(t,dt);
@@ -20,6 +21,7 @@ function show(t,broken=0,focus,size=9,rest=0){
   const d=shot.direct
   setCamera(...directPlay(shot,d.after,d.at,rest,ball.position))
  }
+ flowReplay(picDt);
  if(phase==='replay'&&shot?.cut){
   directCut(shot)
   showBall(shot.filmBall?ball.position.clone():null,null,t)
@@ -29,6 +31,7 @@ function show(t,broken=0,focus,size=9,rest=0){
  for(const p of players){// nobody stands right in front of the lens
   const away=hypot(p.position.x-camera.position.x,p.position.z-camera.position.z)*H/F;p.fig.detail(away>34,hypot(p.position.x-q.x,p.position.z-q.z)<size+3);
   const x=p.position.x-camera.position.x,z=p.position.z-camera.position.z;if(hypot(x,z)<1.5&&camera.position.y<2.9)p.fig.root.visible=false}
+ if(phase==='live'||phase==='replay'||phase==='result')smear(picDt);else batGhosts.visible=false
  contactShade();
  gl.render(scene,camera);
 }
