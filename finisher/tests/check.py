@@ -67,6 +67,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         }""", side)
         print('Charged replay', replay, flush=True)
         assert replay[:2] == ['drive', side] and max(replay[2:]) < .001
+    print('Picture', page.evaluate(script('picture.js')), flush=True)
     # The match people play: pick, bowl one ball, finish, and join the save of a second phone.
     page.goto(url, wait_until='domcontentloaded', timeout=90000)
     page.locator('#autoPick').click();page.wait_for_function("phase==='ready'")

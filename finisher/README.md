@@ -25,6 +25,7 @@
 | `assets/ground/look.js` | The colour of the picture for day, evening and night, worked out while drawing. `gl.toneMappingExposure=0` in the console switches it off to compare | change the mood: brighter, warmer, deeper grass |
 | `assets/moves/flow.js` | In a replay one move flows into the next, with no jump between run and dive | make the change softer or quicker |
 | `assets/ground/bits.js` | Dust, crumbs, blades of grass and slide tracks, thrown up where feet and bodies really touch the ground. `bitsOn.on=false` in the console switches it off to compare | more or less dust and grass (`dusty`, the numbers in `throwUp`) |
+| `js/focus.js` | Draw scenery beyond the rope into a small, reusable texture for low close-ups. Keep the pitch, players, ball and UI at normal resolution. Live play uses one pass. | adjust background softness |
 | `js/smear.js` | Motion blur of a fast bat. `smearU.on.value=0` in the console switches it off to compare | make the smear longer or shorter (`openFor`) |
 | `assets/players/contact.js` | Soft shade where things touch: shoes on the ground, gloves on the bat, between the legs, under a diver. Worked out from the bones each frame, no extra screen pass. On a slow phone only the ground patches stay. `shadeU.on.value=0` in the console switches it off to compare | make contact shade lighter or darker |
 | `assets/moves/fielding/` | Waiting crouch, joy, which move is showing, which hand and which way round after a pick-up (`gather.js`), and the throw (`throwing.js`, from a real recording, see `MOTION-CREDITS.md`) . `../grass.js`: no hand, elbow or shoulder goes into the ground | change how fielders wait or throw |
@@ -65,7 +66,7 @@
 | `js/mind.js` | How batters learn your habits, bluff, and match difficulty | change the opponent |
 | `js/sync.js` | Saving, two devices, backup file | |
 | `lab.html`, `lab/`, `js/moves-live.js` | The Action Lab: change any move by hand and use it in the game. See `ACTION-LAB.md` | add an action |
-| `js/game.js` | Match flow, screens, cameras, sound | |
+| `js/game.js` | Match flow, screens, cameras, sound and adaptive resolution | tune frame thresholds in `tuneQuality` |
 
 Files share one space and load in the order listed at the end of `index.html`.
 
@@ -107,3 +108,11 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 - One-time setup: run `supabase-game-saves.sql` (repo root) in Supabase → SQL Editor.
 
 **After every change:** give all files in `index.html` and `lab.html` a new `?v=` number (find and replace the old one). Phones keep old files for a while; a new number makes them fetch the new ones at once.
+
+### Checking clarity on a phone
+
+Pause after a delivery to see the last live frame rate and current 3D resolution. 100% means the normal game resolution, capped at two pixels per CSS pixel. These numbers cannot tell you the device temperature.
+
+Two consecutive one-second samples below 36 fps lower the settings one step between balls. First, the extra background pass turns off and shadow maps shrink. Further steps lower resolution by ten percentage points down to 60%. Five good samples at 48 fps or higher earn back one step. A slow cinematic can disable effects but cannot lower resolution by itself. Menus and aiming do not count.
+
+`tests/picture.js` runs from the browser checks. It simulates drops and recovery and checks which views get the background pass. For a device check, compare the same shot in live play and replay, then pause after several overs to check the settings.

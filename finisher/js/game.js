@@ -129,6 +129,7 @@ function resetPlayers(){
 let faced=''
 const sayOff=()=>{$('timing').className=''}
 function next(){
+ applyQuality()
  clearCut()
  $('paceBug').hidden=true;phase='ready';elapsed=0;shot=null
  // A left-hander after a right-hander: the field changes over. A spinner keeps the same spin, a quick keeps the same swing.
@@ -306,6 +307,7 @@ function modal(done){
  $('details').innerHTML=done?'<p>'+line+'</p>'+overRows()+(best>=0?'<button class="best" data-ball="'+best+'"><span>Your best ball</span><b>'+verdict(deliveries[best])+'</b><small>'+deliveries[best].bowler+' to '+deliveries[best].man+(deliveries[best].note?' · '+deliveries[best].note:'')+'</small></button>':'')+'<div class="eyebrow">How well they read you</div>'+report():
  '<p><b>'+max(0,target-score)+' to defend off '+balls+'.</b> '+conditions()+'.</p>'+overRows()+'<details'+(deliveries.length?'':' open')+'><summary>How to play</summary><p><b>Touch the pitch</b> to choose where the ball should land. Pick the movement and pace, then Bowl. <b>Over / Around</b> changes the side of the stumps you bowl from.</p><p><b>Tap again</b> when the bowling hand is in the ring. Early lands too full, late lands too short.</p><p>Watch the batter’s body before you choose. Tap the small ground to set your own field.</p></details>'
  $('resume').textContent=done?'New match':'Resume';$('again').textContent=done?'Play the same match again':'Start a new match'
+ if(!done&&playFps)$('details').insertAdjacentHTML('beforeend','<small>Last play · '+playFps+' fps · '+round(quality*100)+'% resolution'+(fullEffects?'':' · Reduced effects')+'</small>')
  if(!menu.open)menu.showModal()
 }
 function closeMenu(restart){
@@ -659,7 +661,7 @@ function frame(now){
   if(balls<=6||heat()>.45){pulse-=raw;if(pulse<=0){const near=clamp(1-abs((target-score)/balls-1.6)/2);pulse=1.05-.38*near;heart(.3+.22*heat())}}
   return
  }
- lastFrame=clock;tuneQuality(told);raw=smoothStep(told)
+ tuneQuality((clock-lastFrame)*.001);lastFrame=clock;raw=smoothStep(told)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
   const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:shot.act?.after||.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
@@ -690,7 +692,7 @@ function frame(now){
   if(elapsed>=(shot.relay?.92:shot.act&&shot.act.kind!=='take'?1.65:1.3))advance()
  }
 }
-let pulse=0,slowFrames=0,fastFrames=0,roof=1.1
+let pulse=0
 let compact=store.get('finisher.compact',false),realSpeed=store.get('finisher.pace',true)
 function updateBroadcast(){
  $('coverage').textContent=compact?'Compact':'Broadcast'
@@ -699,20 +701,49 @@ function updateBroadcast(){
 $('coverage').onclick=()=>{compact=!compact;store.set('finisher.compact',compact);updateBroadcast()}
 $('flightSpeed').onclick=()=>{realSpeed=!realSpeed;store.set('finisher.pace',realSpeed);updateBroadcast()}
 updateBroadcast()
-// If the phone struggles, draw fewer pixels rather than fewer frames.
+// Sample active play in one-second windows. A brief stall or a slow replay
+// shouldn't soften the next delivery. The 30 fps menus are never samples.
+const renderScales=[1,1,.90,.80,.70,.60]
+let renderTier=0,fullEffects=true,playFps=0
+const paceWindow={frames:0,time:0,slow:0,fast:0,film:false,queued:0}
 function tuneQuality(dt){
- if(dt>=.095)return
- const film=phase==='replay'||phase==='joy'||phase==='finale'||phase==='moment'
- slowFrames=dt>.027?slowFrames+1:max(0,slowFrames-.6)
- fastFrames=dt<.021?fastFrames+1:0
- const next=slowFrames>40?max(.55,quality*.82):fastFrames>240&&quality+.06<roof?min(1,quality+.06):quality
- if(next===quality||film)return// a change is a small hitch: never in the middle of a film
- if(next<quality)roof=quality// it was too much for this phone, so do not climb back up there and stumble again
- quality=next;slowFrames=fastFrames=0;realU.uReal.value=next>.68?1:0;// a slow phone goes back to the simple surfaces
- D=min(2,devicePixelRatio||1)*quality
- gl.setPixelRatio(D);gl.setSize(W,H,false)
- const size=quality<.7?1024:quality>.93?2048:sun.shadow.mapSize.x
- if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);sun.shadow.map?.dispose();sun.shadow.map=null}
+ const a=paceWindow,film=phase==='replay'||phase==='joy'||phase==='finale'||phase==='moment'
+ if(dt<=0||dt>.25||freeze>0||(!film&&phase!=='live'&&phase!=='result'))return
+ if(film!==a.film){a.film=film;a.frames=a.time=0}
+ a.time+=dt;a.frames++
+ if(a.time<1)return
+ const fps=a.frames/a.time
+ a.frames=a.time=0
+ if(film){
+  // If a close-up struggles, skip the extra effects from the next ball.
+  if(fps<36&&fullEffects)a.queued=1
+  return
+ }
+ playFps=round(fps)
+ a.slow=fps<36?a.slow+1:0
+ a.fast=fps>=48?a.fast+1:0
+ if(a.slow>=2)a.queued=1
+ else if(a.fast>=5&&a.queued===0)a.queued=-1
+}
+// Only resize between balls. Trial a higher setting after sustained recovery,
+// even if that setting was too costly earlier in the same session.
+function applyQuality(){
+ const a=paceWindow,step=a.queued
+ if(!step)return
+ a.queued=a.slow=a.fast=a.frames=a.time=0
+ const tier=clamp(renderTier+step,0,renderScales.length-1)
+ if(tier===renderTier)return
+ renderTier=tier;fullEffects=tier===0
+ const next=renderScales[tier]
+ realU.uReal.value=next>.70?1:0
+ const size=fullEffects?2048:1024
+ if(sun.shadow.mapSize.x!==size){
+  sun.shadow.mapSize.set(size,size);sun.shadow.map?.dispose();sun.shadow.map=null
+ }
+ if(next!==quality){
+  quality=next;D=min(2,devicePixelRatio||1)*quality
+  gl.setPixelRatio(D)
+ }
 }
 function coverShot(){
  const t=(performance.now()-cover)*.001,a=sin(t*.16)*.16
