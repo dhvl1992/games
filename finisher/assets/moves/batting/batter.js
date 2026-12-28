@@ -223,9 +223,10 @@ function solveBatter(t,dt){
   if(s.wicket==='Caught'){const g=ease(clamp((rel-s.duration-.12)/.4));P.head=mixA(P.head,[.62,P.head[1]*.6,0],g);P.spine[0]+=.14*g}
   if(s.padHit)eye([.02,1.42,0],ease(clamp((rel-s.duration-.10)/.25)));
   // Bowled: the bat drops, he looks back, then down.
-  const g=s.wicket==='Bowled'||s.wicket==='Stumped'?ease(clamp((rel-s.duration-.10)/.55)):0;
-  if(g){const g2=ease(clamp((rel-s.duration-.75)/.6));P.hip=mixA(P.hip,[.12,.90,-.02],g);P.hipR=mixA(P.hipR,[.14,.45,0],g);P.spine=mixA(P.spine,[.34,-.2+.25*g2,0],g);P.head=mixA(P.head,[lerp(.35,.62,g2),lerp(-1.05,.30,g2),0],g);P.RA=mixA(P.RA,[0,.1],g);P.RF[1]=lerp(P.RF[1],.085,g);knees=mixA(knees,[15,16],g);
-   bat.down=g}
+  const g=s.wicket==='Bowled'||s.wicket==='Stumped'?ease(clamp((rel-s.duration-.16)/.60)):0;
+  if(s.wicket==='Bowled'||s.wicket==='Stumped'){// he hears it: the swing dies out, the hands come down, and the body turns after them
+   const heard=max(.06,s.duration);if(bat.at>heard)bat.at=heard+.05*(1-Math.exp(-(bat.at-heard)/.05));bat.down=ease(clamp((rel-heard-.03)/.55))}
+  if(g){const g2=ease(clamp((rel-s.duration-.75)/.6));P.hip=mixA(P.hip,[.12,.90,-.02],g);P.hipR=mixA(P.hipR,[.14,.45,0],g);P.spine=mixA(P.spine,[.34,-.2+.25*g2,0],g);P.head=mixA(P.head,[lerp(.35,.62,g2),lerp(-1.05,.30,g2),0],g);P.RA=mixA(P.RA,[0,.1],g);P.RF[1]=lerp(P.RF[1],.085,g);knees=mixA(knees,[15,16],g)}
  }
  standOn(P,knees,low);kneeUp(P,knees);P.fly=true
  const progress=s?.charge?stepProgress(s,t):0
@@ -242,7 +243,7 @@ function solveBatter(t,dt){
 }
 const elbowFront=[[-.62,[.12,-.95,.30]],[-.34,[.20,-.65,.80]],[-.08,[.25,-.38,.86]],[0,[.30,-.12,.86]],[.12,[.28,-.36,.80]],[.24,[.20,-.52,.78]],[4,[.20,-.52,.78]]];
 const elbowBack=[[-.62,[-.05,-.95,-.35]],[-.34,[-.05,-.75,-.65]],[-.06,[.05,-.95,-.25]],[.08,[.30,-.90,-.25]],[.26,[.45,-.70,-.55]],[4,[.45,-.70,-.55]]];
-const mid=new V(),chestF=new V(),chestL=new V();
+const goal2=new V(),mid=new V(),chestF=new V(),chestL=new V();
 // The swing: hands travel with the chest, meet the ball, and finish round the body. Both hands stay on the handle.
 function swingArms(f,P,m,bat,rel,idle,soften=1/60){
  const top=m>0?'L':'R',low=m>0?'R':'L',X=v=>[v[0]*m,v[1],v[2]];// the tables are for a right-hander
@@ -261,6 +262,11 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
     const a=hand.clone().addScaledVector(d,at).sub(f.shoulder[k]);hand.addScaledVector(a,(l/a.length()-1)*q.hold*.5)
    }
    hand.sub(at0).clampLength(0,.07).add(at0)
+  }
+  if(bat.down){// beaten: the hands come down in front of him, always round the side he faces, and the bat hangs
+   const w=bat.down,v=hand.clone().sub(mid),a0=clamp(Math.atan2(v.dot(chestL),v.x*chestF.x+v.z*chestF.z),-1.25,1.25),r0=max(.30,hypot(v.x,v.z)),a=a0*(1-w),r=lerp(r0,.33,w),keep=1-smooth(0,.35,w)
+   goal2.copy(mid).addScaledVector(chestF,cos(a)*r).addScaledVector(chestL,sin(a)*r);goal2.y=mid.y+lerp(v.y,-.47,w)
+   hand.lerp(goal2,1-keep);const hang=new V(...byChest([.42,-.90,-.10])).normalize();d=between3(d,hang,w);fc=fc.clone().lerp(new V(...byChest([.90,.42,0])),w).normalize()
   }
  };
  solve();
@@ -284,6 +290,8 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   wantT.lerp(new V(...byChest([.19,-.47,.85])),sweep).normalize()
   wantL.lerp(new V(...byChest([.08,-.93,-.58])),sweep).normalize()
  }
+ const down=bat?.down||0
+ if(down){wantT.lerp(new V(...byChest([-.10,-.62,.78])),down).normalize();wantL.lerp(new V(...byChest([-.10,-.62,-.78])),down).normalize()}
  const interval=f.lastArm==null?0:rel-f.lastArm
  const jump=f.lastArm==null||interval<0||interval>.12;f.lastArm=rel
  const prior=jump?null:f.hold,step=clamp(soften*21,.01,.48)
@@ -325,8 +333,8 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   if(clearance<.002)hand.y+=.002-clearance
   const arms=()=>[top,low].map(s=>{
    const grip=hand.clone().addScaledVector(d,s===top?0:.125)
-   const follow=drive&&!drive.track&&s===top?max(0,rel+(drive.high||0)):0
-   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,drive?.dead&&rel>.02?0:step,crown,follow,drive?.aside,drive?.track?20:0)
+   const follow=drive&&!drive.track&&s===top?max(0,rel+(drive.high||0))*(1-down):0
+   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,drive?.dead&&rel>.02&&!down?0:step,crown,follow,drive?.aside,drive?.track?20:0)
    hold[s]=r.pole
    P[s+'H']=r.W.toArray()
    P[s+'E']=r.pole.toArray()
