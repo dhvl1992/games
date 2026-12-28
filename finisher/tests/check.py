@@ -46,6 +46,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     bowling = page.evaluate(script('bowling.js'))
     print('Bowling', json.dumps(bowling), flush=True)
     assert not bowling['failures'], bowling['failures']
+    bowled = page.evaluate(script('bowled.js'))
+    print('Bowled', json.dumps(bowled), flush=True)
+    assert not bowled['failures'], bowled
     fielding = page.evaluate(script('fielding.js'))
     print('Fielding', json.dumps(fielding), flush=True)
     assert not fielding['failures'], fielding['failures']
