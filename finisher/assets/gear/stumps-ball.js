@@ -54,17 +54,18 @@ function showBall(v,back,spin){// back(i) gives earlier places for a short blur
  if(back)for(let i=0;i<14;i++){const q=back(i+1);put.position.copy(q);put.position.y=onGrass(q.y,big);put.rotation.set(0,0,0);put.scale.setScalar(.034*big*(1-i/15));put.updateMatrix();trail.setMatrixAt(i,put.matrix)}
  trail.instanceMatrix.needsUpdate=true;
 }
-const DN=90,dustGeo=new THREE.BufferGeometry(),dustP=new Float32Array(DN*3).fill(-9),dustA=new Float32Array(DN*4);
-dustGeo.setAttribute('position',new THREE.BufferAttribute(dustP,3));dustGeo.setAttribute('tint',new THREE.BufferAttribute(dustA,4));
-const dustMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uS:{value:900}},vertexShader:'attribute vec4 tint;varying vec4 k;uniform float uS;void main(){k=tint;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=uS*.16/-m.z;gl_Position=projectionMatrix*m;}',
+const DN=90,dustGeo=new THREE.BufferGeometry(),dustP=new Float32Array(DN*3).fill(-9),dustA=new Float32Array(DN*4),dustZ=new Float32Array(DN);
+dustGeo.setAttribute('position',new THREE.BufferAttribute(dustP,3));dustGeo.setAttribute('tint',new THREE.BufferAttribute(dustA,4));dustGeo.setAttribute('big',new THREE.BufferAttribute(dustZ,1));
+const dustMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uS:{value:900}},vertexShader:'attribute vec4 tint;attribute float big;varying vec4 k;uniform float uS;void main(){k=tint;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=uS*big/-m.z;gl_Position=projectionMatrix*m;}',
  fragmentShader:'varying vec4 k;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k.rgb,k.a*smoothstep(1.,.1,d));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
 const dustCloud=new THREE.Points(dustGeo,dustMat);dustCloud.frustumCulled=false;scene.add(dustCloud);
 const dust=[];
-function puff(v,n,col,up=1,wide=1){const t=C(col);for(let i=0;i<n&&dust.length<DN;i++)dust.push({p:v.clone(),v:new V((Math.random()*2-1)*wide,(.3+Math.random()*1.3)*up,(Math.random()*1.6-.6)*wide),age:0,life:.3+Math.random()*.45,t})}
+function puff(v,n,col,up=1,wide=1){const t=C(col).lerp(C('#fff6e4'),.42);// dust in the air catches the light: paler than the ground it came from
+ for(let i=0;i<n&&dust.length<DN;i++)dust.push({p:v.clone(),v:new V((Math.random()*2-1)*wide,(.3+Math.random()*1.3)*up,(Math.random()*1.6-.6)*wide),age:0,life:.45+Math.random()*.65,t})}
 function drawDust(dt){
- for(let i=dust.length-1;i>=0;i--){const d=dust[i];d.age+=dt;if(d.age>d.life){dust.splice(i,1);continue}d.v.y-=3.4*dt;d.p.addScaledVector(d.v,dt);d.p.y=max(.02,d.p.y)}
- for(let i=0;i<DN;i++){const d=dust[i];dustP[i*3+1]=-9;if(d){d.p.toArray(dustP,i*3);dustA.set([d.t.r,d.t.g,d.t.b,.42*(1-d.age/d.life)],i*4)}}
- dustGeo.attributes.position.needsUpdate=dustGeo.attributes.tint.needsUpdate=true;
+ for(let i=dust.length-1;i>=0;i--){const d=dust[i];d.age+=dt;if(d.age>d.life){dust.splice(i,1);continue}d.v.y-=1.6*dt;d.v.multiplyScalar(Math.exp(-3.2*dt));d.p.addScaledVector(d.v,dt);d.p.y=max(.02,d.p.y)}
+ for(let i=0;i<DN;i++){const d=dust[i];dustP[i*3+1]=-9;if(d){d.p.toArray(dustP,i*3);const q=d.age/d.life;dustA.set([d.t.r,d.t.g,d.t.b,.40*(1-q)*min(1,.4+q*6)],i*4);dustZ[i]=.09+.30*sqrt(q)}}
+ dustGeo.attributes.position.needsUpdate=dustGeo.attributes.tint.needsUpdate=dustGeo.attributes.big.needsUpdate=true;
 }
 // Ball-tracking line for leg before.
 let beam=null;const beamMat=new THREE.MeshBasicMaterial({color:'#e6344a',transparent:true,opacity:.88}),ghostMat=new THREE.MeshBasicMaterial({color:'#f3c24b',transparent:true,opacity:.8});

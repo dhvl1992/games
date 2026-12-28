@@ -368,7 +368,7 @@ function moveField(s,at,rest=0){
  }
  if(r>-(a.run2?a.lead:a.kind==='dive'?a.lead:{take:.24,barrier:.26,pick:.12,leap:.30}[a.kind])){
   p.act=a;p.clock=r;if(a.kind!=='take')p.moving=false
-  if(a.kind==='dive'&&r>a.land&&!a.thump){a.thump=true;const w=a.back+1.0*min(1,a.push);puff(new V(p.position.x+a.dir[0]*w,.05,p.position.z+a.dir[1]*w),12,slippery()?'#c9d6e0':'#a8b77c',.9,.8);sound('bounce')}
+  if(a.kind==='dive'&&r>a.land&&!a.thump){a.thump=true;sound('bounce')}
  }
  s.holder=rest>0&&!a.lost&&!a.tip?p:null;if(!s.holder)s.grip=null
 }
