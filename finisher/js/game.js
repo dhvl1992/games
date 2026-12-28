@@ -700,7 +700,7 @@ function tuneQuality(dt){
  fastFrames=dt<.021?fastFrames+1:0
  const next=slowFrames>40?max(.55,quality*.82):fastFrames>240?min(1,quality+.06):quality
  if(next===quality)return
- quality=next;slowFrames=fastFrames=0
+ quality=next;slowFrames=fastFrames=0;realU.uReal.value=next>.68?1:0;// a slow phone goes back to the simple surfaces
  D=min(2,devicePixelRatio||1)*quality
  gl.setPixelRatio(D);gl.setSize(W,H,false)
  const size=quality<.7?1024:quality>.93?2048:sun.shadow.mapSize.x

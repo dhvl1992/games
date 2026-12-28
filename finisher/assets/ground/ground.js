@@ -5,15 +5,16 @@ float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 `;
-const groundU={uA:{value:C('#a3b98a')},uB:{value:C('#98b07f')},uOut:{value:C('#8ba274')},uShade:{value:C('#6f8d60')},uPitch:{value:C('#d8d0a8')},uWorn:{value:C('#c4b285')},uGlow:{value:C('#bcd')},uKind:{value:0},uMow:{value:0},uShore:{value:0},uT:{value:0},uLot:{value:0},uNight:{value:0}};
+const groundU={uA:{value:C('#a3b98a')},uB:{value:C('#98b07f')},uOut:{value:C('#8ba274')},uShade:{value:C('#6f8d60')},uPitch:{value:C('#d8d0a8')},uWorn:{value:C('#c4b285')},uGlow:{value:C('#bcd')},uKind:{value:0},uMow:{value:0},uShore:{value:0},uT:{value:0},uLot:{value:0},uNight:{value:0},uReal:{value:1}};
 const groundMat=new THREE.MeshLambertMaterial();
 groundMat.onBeforeCompile=s=>{
  Object.assign(s.uniforms,groundU);
  s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz;');
- s.fragmentShader='varying vec3 vW;uniform vec3 uA,uB,uOut,uShade,uPitch,uWorn,uGlow;uniform int uKind,uMow,uShore;uniform float uT,uNight,uLot;\n'+noiseGL+`
+ s.fragmentShader='varying vec3 vW;uniform vec3 uA,uB,uOut,uShade,uPitch,uWorn,uGlow;uniform int uKind,uMow,uShore;uniform float uT,uNight,uLot,uReal;\n'+noiseGL+`
 float edge(float d,float w){float a=max(fwidth(d),.0015);return clamp((w-d)/a+.5,0.,1.)*min(1.,w*2.2/a);}
 float bar(vec2 p,vec2 m,vec2 h){vec2 d=abs(p-m)-h;return max(d.x,d.y);}
 `+s.fragmentShader.replace('#include <color_fragment>',`
+ float rise=0.;// how high the soil stands here, in metres
  vec2 p=vW.xz;float r=length(p),near=1.-smoothstep(6.,30.,length(vW-cameraPosition));
  float soft=vnoise(p*.055)*.6+vnoise(p*.21+7.)*.4,ray=sin(atan(p.x,p.y)*22.),band=uMow==1?smoothstep(-.2,.2,sin(p.x*.40)):uMow==2?.5+.25*(smoothstep(-.2,.2,sin((p.x+p.y)*.36))+smoothstep(-.2,.2,sin((p.x-p.y)*.36)))*2.-.5:uMow==3?mix(smoothstep(-.35,.35,sin(r*.62)),smoothstep(-.12,.12,ray),smoothstep(26.6,27.2,r)):smoothstep(-.35,.35,sin(r*.62));
  vec3 g=mix(uA,uB,band*.75);
@@ -65,13 +66,14 @@ float bar(vec2 p,vec2 m,vec2 h){vec2 d=abs(p-m)-h;return max(d.x,d.y);}
      float mid=(c+.25+.5*z)*lot+(vnoise(vec2(s*(i==0?.55:1.1)+z*9.,c*7.3))-.5)*.62+(vnoise(vec2(s*2.7+z*9.,c*3.1+9.))-.5)*(i==0?.20:.30)+(vnoise(vec2(s*9.5,c*5.7+z*9.))-.5)*.060+(vnoise(vec2(s*31.,c*2.3))-.5)*.016;
      float w=wide*(i==0?1.:.62)*there*(.40+1.2*vnoise(vec2(s*2.6,c)));
      all=max(all,(1.-smoothstep(w*.5,w+px*1.0,abs(q.x-mid)*.86))*min(1.,w*3.2/px)*there);}}
-   clay=mix(clay,uWorn*vec3(.36,.33,.31),all*(uKind==2?.90:uKind==4?.66:.45));}
+   clay=mix(clay,uWorn*vec3(.36,.33,.31),all*(uKind==2?.90:uKind==4?.66:.45));rise-=all*(uKind==2?.007:.004);}
   if(uKind==3){// the top has gone to powder: pale loose dust, crumbs with their own small shadow, bare darker soil between
    float loose=vnoise(p*vec2(2.4,1.3)+12.)*.5+vnoise(p*vec2(8.,5.))*.3+vnoise(p*24.)*.2;
    clay=mix(clay,uWorn,(1.-smoothstep(.28,.60,loose))*.34);clay=mix(clay,uPitch*1.20,smoothstep(.50,.74,loose)*.60);
    float c1=vnoise(p*64.)*.6+vnoise(p*131.+5.)*.4,c2=vnoise(p*64.+vec2(.4,-.4))*.6+vnoise(p*131.+vec2(5.5,4.5))*.4;clay*=1.+(c1-c2)*.55*s2;clay=mix(clay,uWorn*.62,smoothstep(.70,.80,vnoise(p*vec2(17.,14.)+6.))*.40*s1);}
   clay=mix(clay,uWorn*(uKind==3?.74:.52),cut*(uKind==0?.38:.58));
  }
+ if(on>0.&&near>.01)rise+=near*on*(1.-smoothstep(.004,.016,px))*((vnoise(p*vec2(70.,55.))-.5)*.0022+(vnoise(p*vec2(23.,14.)+6.)-.5)*.0040);
  g=mix(g,clay,on);
  // White lines.
  vec2 q=vec2(abs(p.x),abs(p.y));float w=0.;
@@ -99,7 +101,10 @@ float bar(vec2 p,vec2 m,vec2 h){vec2 d=abs(p-m)-h;return max(d.x,d.y);}
    g*=1.-.55*uNight;}
  }
  if(uShore==0||r<112.)g*=mix(1.,1.-.70*smoothstep(62.,100.,r),uNight);
- diffuseColor.rgb=g;`);
+ diffuseColor.rgb=g;`)
+ // Cracks and crumbs have a sunny side and a dark side.
+ .replace('#include <emissivemap_fragment>',`if(uReal>.5&&near>.01){vec3 gx=dFdx(-vViewPosition),gy=dFdy(-vViewPosition),g1=cross(gy,normal),g2=cross(normal,gx);float gd=dot(gx,g1);vec3 tilt=sign(gd)*(dFdx(rise)*g1+dFdy(rise)*g2)/max(abs(gd),1e-9);tilt*=min(1.,.9/max(length(tilt),1e-4));normal=normalize(normal-tilt*near);}
+#include <emissivemap_fragment>`);
 };
 const ground=new THREE.Mesh(new THREE.CircleGeometry(1180,96).rotateX(-PI/2),groundMat);ground.receiveShadow=true;still(ground);
 
