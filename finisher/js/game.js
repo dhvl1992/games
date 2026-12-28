@@ -636,12 +636,18 @@ function finishReplay(){
  else advance()
 }
 $('skip').onclick=finishReplay
-let lastRender=0
+let lastRender=0,evenStep=1/60,owed=0
+// A screen shows its pictures at an even beat, but the clock is told in uneven bits. Small differences are spread out, so slow motion glides. No time is lost.
+function smoothStep(dt){
+ if(dt<=0||dt>.05){owed=0;return dt}
+ evenStep+=(dt-evenStep)*.12;owed=clamp(owed+dt-evenStep,-.012,.012)
+ const pay=owed*.10;owed-=pay;return max(.001,evenStep+pay)
+}
 function frame(now){
  requestAnimationFrame(frame)
  if(document.hidden||paused&&phase!=='choose'||phase==='end')return
  if(phase==='choose'){if(now-lastRender>=30&&!$('menu').open){lastRender=now;coverShot()}return}
- const clock=performance.now(),raw=clamp((clock-lastFrame)*.001,0,.1)
+ const clock=now,told=clamp((clock-lastFrame)*.001,0,.1);let raw=told// the time the screen shows this picture, not the time the work began
  if(jolt>.01){
   jolt*=Math.exp(-raw*7.5)
   view.style.transform=calm?'':'translate('+(sin(clock*.09)*7*jolt)+'px,'+(cos(clock*.113)*6*jolt)+'px) scale('+(1+.022*jolt)+')'
@@ -653,7 +659,7 @@ function frame(now){
   if(balls<=6||heat()>.45){pulse-=raw;if(pulse<=0){const near=clamp(1-abs((target-score)/balls-1.6)/2);pulse=1.05-.38*near;heart(.3+.22*heat())}}
   return
  }
- lastFrame=clock;tuneQuality(raw)
+ lastFrame=clock;tuneQuality(told);raw=smoothStep(told)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
   const tail=shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:shot.act?.after||.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
@@ -684,7 +690,7 @@ function frame(now){
   if(elapsed>=(shot.relay?.92:shot.act&&shot.act.kind!=='take'?1.65:1.3))advance()
  }
 }
-let pulse=0,slowFrames=0,fastFrames=0
+let pulse=0,slowFrames=0,fastFrames=0,roof=1.1
 let compact=store.get('finisher.compact',false),realSpeed=store.get('finisher.pace',true)
 function updateBroadcast(){
  $('coverage').textContent=compact?'Compact':'Broadcast'
@@ -696,10 +702,12 @@ updateBroadcast()
 // If the phone struggles, draw fewer pixels rather than fewer frames.
 function tuneQuality(dt){
  if(dt>=.095)return
+ const film=phase==='replay'||phase==='joy'||phase==='finale'||phase==='moment'
  slowFrames=dt>.027?slowFrames+1:max(0,slowFrames-.6)
  fastFrames=dt<.021?fastFrames+1:0
- const next=slowFrames>40?max(.55,quality*.82):fastFrames>240?min(1,quality+.06):quality
- if(next===quality)return
+ const next=slowFrames>40?max(.55,quality*.82):fastFrames>240&&quality+.06<roof?min(1,quality+.06):quality
+ if(next===quality||film)return// a change is a small hitch: never in the middle of a film
+ if(next<quality)roof=quality// it was too much for this phone, so do not climb back up there and stumble again
  quality=next;slowFrames=fastFrames=0;realU.uReal.value=next>.68?1:0;// a slow phone goes back to the simple surfaces
  D=min(2,devicePixelRatio||1)*quality
  gl.setPixelRatio(D);gl.setSize(W,H,false)

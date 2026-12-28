@@ -23,6 +23,8 @@
 | `assets/players/materials.js` | How each surface takes the light: skin, cloth, pads, gloves, helmet, steel, willow, ball, stumps. Roughness and fine grain only, no colours. `realU.uReal.value=0` in the console switches it off to compare | make a surface shinier or duller |
 | `assets/ground/light.js` | Light that comes back from grass and stands, and from the other three lamp towers at night | make faces and shadow sides lighter or darker |
 | `assets/ground/look.js` | The colour of the picture for day, evening and night, worked out while drawing. `gl.toneMappingExposure=0` in the console switches it off to compare | change the mood: brighter, warmer, deeper grass |
+| `assets/moves/flow.js` | In a replay one move flows into the next, with no jump between run and dive | make the change softer or quicker |
+| `js/smear.js` | Motion blur of a fast bat. `smearU.on.value=0` in the console switches it off to compare | make the smear longer or shorter (`openFor`) |
 | `assets/players/contact.js` | Soft shade where things touch: shoes on the ground, gloves on the bat, between the legs, under a diver. Worked out from the bones each frame, no extra screen pass. On a slow phone only the ground patches stay. `shadeU.on.value=0` in the console switches it off to compare | make contact shade lighter or darker |
 | `assets/moves/fielding/` | Waiting crouch, joy, which move is showing, which hand and which way round after a pick-up (`gather.js`), and the throw (`throwing.js`, from a real recording, see `MOTION-CREDITS.md`) . `../grass.js`: no hand, elbow or shoulder goes into the ground | change how fielders wait or throw |
 | `assets/moves/bowling/action.js` | Turns a style into the bowler you see, and says who bowls which style | rarely |
