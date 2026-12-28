@@ -56,6 +56,7 @@
 | `js/bat-lab.js` | Open `?batlab` to inspect 17 repeatable deliveries in slow motion | compare both hands and camera views |
 | `tests/check.py` | Browser checks for contact, posture, replay and optional match simulation | see the Motion Bible for the command |
 | `js/lab.js` | Test mode, only with `?test` in the address: real numbers, side view, no luck | check a ball |
+| `js/appeal.js` | Every ball on the pad: the shout, the umpire, finger or shake of the head, and why (`docs/lbw-appeal.webp`). It never decides an LBW | how long he thinks (`appealWay`), which balls get the big shout (`closeCall`), the pose (`poseAppeal`) |
 | `js/broadcast.js` | Camera framing after the hit, throws back to the stumps, run-outs | change run-out chances (`setOff`) or the throw |
 | `js/cinema.js` | Slow-motion scenes: bowled, diving and leaping catches, the biggest sixes | change which balls get one (`feature`) or a camera (`directCut`) |
 | `js/drama.js` | Win chance, crowd swell in the run-up, groan, the big word, the pause before a big ball | change when a ball counts as big (`bigBall`) or how loud it is |

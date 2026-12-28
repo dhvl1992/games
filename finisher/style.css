@@ -167,14 +167,14 @@ header{padding-bottom:4px}header:before{content:"";position:absolute;inset:0 0 -
 #stamp{left:0;right:0;top:27%;text-align:center;pointer-events:none;visibility:hidden}
 #stamp b{display:block;font:clamp(62px,19vw,132px)/.95 Sport;font-weight:400;color:var(--lime);text-shadow:0 5px 26px #000a,0 2px 3px #0009}
 #stamp span{font:clamp(21px,5.4vw,32px) Bar;color:#fff;text-shadow:0 1px 8px #000c}
-#stamp.bad b{color:#fff}#stamp.show{visibility:visible;animation:stamp 1.5s both}
+body.appeal #stamp{top:74%}#stamp.bad b{color:#fff}#stamp.show{visibility:visible;animation:stamp 1.5s both}
 @keyframes stamp{0%{transform:scale(2.3) rotate(-3deg);opacity:0}10%{transform:scale(.96) rotate(-3deg);opacity:1}15%,82%{transform:scale(1) rotate(-3deg);opacity:1}100%{transform:scale(1.04) rotate(-3deg);opacity:0}}
 #result.told b{display:none}
 #moment{display:none;left:0;right:0;bottom:max(9%,env(safe-area-inset-bottom));text-align:center;pointer-events:none;text-shadow:0 2px 14px #000c}
 .moment #moment{display:block;animation:rise .5s both}#moment b{display:block;font:clamp(44px,12vw,84px)/1 Sport;font-weight:400;color:var(--lime)}#moment span{font:clamp(21px,5.4vw,30px) Bar;color:#fff}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 .moment #tense{opacity:1}.moment :is(#dock,#wind,#shade,#spot){visibility:hidden}
-@media(orientation:landscape) and (max-height:540px){#stamp{top:20%}#stamp b{font-size:80px}#moment{bottom:6%}}
+@media(orientation:landscape) and (max-height:540px){#stamp{top:20%}body.appeal #stamp{top:62%}#stamp b{font-size:80px}#moment{bottom:6%}}
 @media(prefers-reduced-motion:reduce){#stamp.show,.moment #moment{animation:none}}
 /* cinema: nothing on the screen but the players */
 .cinema :is(header,#sub,#result,#film,#tense,#timing,#dock,#spot,#fx,#stamp,#paceBug,#wind){display:none!important}

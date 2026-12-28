@@ -1,7 +1,7 @@
 "use strict";
 // ---------- sound: bat, ball, stumps, crowd, the ground around you, soft music on the first screen ----------
 // Recordings live in assets/sounds/. If one cannot be loaded the game simply goes on without it.
-const clips={bat:'bat.wav',pitch:'pitch.wav',stumps:'stumps.wav',crack:'crack.wav',step0:'step0.wav',step1:'step1.wav',step2:'step2.wav',step3:'step3.wav',step4:'step4.wav',glove:'glove.wav',roar:'roar.mp3',cheer:'cheer.mp3',oooh:'oooh.mp3',crowd:'crowd.mp3',rise:'rise.mp3',claps:'claps.mp3',music:'music.mp3',day:'day.mp3',night:'night.mp3'},raw={},buffers={}
+const clips={bat:'bat.wav',pitch:'pitch.wav',stumps:'stumps.wav',crack:'crack.wav',step0:'step0.wav',step1:'step1.wav',step2:'step2.wav',step3:'step3.wav',step4:'step4.wav',glove:'glove.wav',roar:'roar.mp3',cheer:'cheer.mp3',oooh:'oooh.mp3',crowd:'crowd.mp3',rise:'rise.mp3',claps:'claps.mp3',howzat:'howzat.mp3',howzat1:'howzat1.mp3',music:'music.mp3',day:'day.mp3',night:'night.mp3'},raw={},buffers={}
 const grab=n=>raw[n]||=fetch('assets/sounds/'+clips[n]).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>null)
 const loops={music:160/3,day:44,night:24,crowd:20,rise:16}// seconds. Each file has a little extra at both ends, so the join is never heard
 const quick=Object.keys(clips).filter(n=>!loops[n]);for(const n of quick)grab(n)
@@ -110,6 +110,7 @@ function sound(event,power=.6,who=0){
   case 'roar':eruption(1,.05);clip('claps',.4,1,.8);break
   case 'cheer':eruption(.6+.4*power,0,'cheer');break
   case 'step':lastStep=(lastStep+1+floor(Math.random()*4))%5;clip('step'+lastStep,.38*power,between(.92,1.08));break
+  case 'appeal':clip(power>.8?'howzat':'howzat1',power>.8?1.15:.7,between(.95,1.05));break// js/appeal.js
   case 'clap':clip('claps',.30,vary);break
   default:{const s={turf:[310,.11,.11],tap:[440,.025,.08],release:[1900,.04,.10]}[event];if(s)thud(...s)}
  }
