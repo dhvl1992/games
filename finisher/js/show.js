@@ -33,7 +33,7 @@ function show(t,broken=0,focus,size=9,rest=0){
   const x=p.position.x-camera.position.x,z=p.position.z-camera.position.z;if(hypot(x,z)<1.5&&camera.position.y<2.9)p.fig.root.visible=false}
  if(phase==='live'||phase==='replay'||phase==='result')smear(picDt);else batGhosts.visible=false
  groundBits(t,timed?dt:picDt);contactShade();
- gl.render(scene,camera);
+ drawPicture();
 }
 function poseBowlerWhen(t,dt){
  if((phase==='joy'||phase==='finale')&&grieving(elapsed)&&!bowler.party)return;
