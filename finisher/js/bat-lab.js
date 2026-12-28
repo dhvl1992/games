@@ -101,7 +101,7 @@ if(new URLSearchParams(location.search).has('batlab')){
   setCamera(...loc.add(center).toArray(),0,.5,min(1.36,W/H*1.42))
   camera.lookAt(center);camera.updateMatrixWorld()
   for(const player of players)player.fig.root.visible=player===hitter
-  aimSpot.visible=landMark.visible=false;showBall(a.v,null,s.incoming+t);shine(p.x,p.z,6);gl.render(scene,camera)
+  aimSpot.visible=landMark.visible=false;showBall(a.v,null,s.incoming+t);shine(p.x,p.z,6);contactShade();gl.render(scene,camera)
   canvas.width=W;canvas.height=H
   function dot(point,color,from){
    const pt=v=>{const u=v.clone().project(camera);return [(u.x+1)*W/2,(1-u.y)*H/2]}
