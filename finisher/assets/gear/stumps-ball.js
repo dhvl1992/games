@@ -57,7 +57,7 @@ function showBall(v,back,spin){// back(i) gives earlier places for a short blur
 const DN=90,dustGeo=new THREE.BufferGeometry(),dustP=new Float32Array(DN*3).fill(-9),dustA=new Float32Array(DN*4);
 dustGeo.setAttribute('position',new THREE.BufferAttribute(dustP,3));dustGeo.setAttribute('tint',new THREE.BufferAttribute(dustA,4));
 const dustMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uS:{value:900}},vertexShader:'attribute vec4 tint;varying vec4 k;uniform float uS;void main(){k=tint;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=uS*.16/-m.z;gl_Position=projectionMatrix*m;}',
- fragmentShader:'varying vec4 k;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k.rgb,k.a*smoothstep(1.,.1,d));\n#include <colorspace_fragment>\n}'});
+ fragmentShader:'varying vec4 k;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(k.rgb,k.a*smoothstep(1.,.1,d));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
 const dustCloud=new THREE.Points(dustGeo,dustMat);dustCloud.frustumCulled=false;scene.add(dustCloud);
 const dust=[];
 function puff(v,n,col,up=1,wide=1){const t=C(col);for(let i=0;i<n&&dust.length<DN;i++)dust.push({p:v.clone(),v:new V((Math.random()*2-1)*wide,(.3+Math.random()*1.3)*up,(Math.random()*1.6-.6)*wide),age:0,life:.3+Math.random()*.45,t})}

@@ -35,6 +35,7 @@ void main(){
  c*=lit;
  float air=1.-exp(-length(vW-cameraPosition)/uFar);c=mix(c,uHaze,air)+glow;
  gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
  return new THREE.Mesh(geo,mat);
