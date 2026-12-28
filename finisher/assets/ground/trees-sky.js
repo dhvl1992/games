@@ -49,6 +49,7 @@ const dome=new THREE.Mesh(new THREE.SphereGeometry(1200,32,20),new THREE.ShaderM
  if(uNight>0.){vec2 s=vec2(atan(n.x,n.z)*46.,n.y*60.),c=floor(s);float h=hash(c);k+=step(.965,h)*smoothstep(.16,.02,length(fract(s)-.5))*uNight*smoothstep(.10,.3,y)*vec3(.75,.80,.95);}
  k=mix(k,uPuff,smoothstep(.50,.80,m)*uCloud*smoothstep(.03,.2,y));
  gl_FragColor=vec4(k,1.);
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`}));
 dome.renderOrder=-1;scene.add(dome);

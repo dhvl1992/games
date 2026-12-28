@@ -125,6 +125,7 @@ const builders=[null,
 }];
 const built=[];
 function dressVenue(){
+ gl.toneMappingExposure=dayTime+1;// which look, see look.js
  const g=grounds[venue],s=venue>0,t=times[dayTime],w=skies[weather];
  if(s&&!built[venue])built[venue]=builders[venue]();
  built.forEach((b,i)=>{if(b)b.group.visible=i===venue});
