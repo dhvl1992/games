@@ -5,7 +5,7 @@
  for(const [name,more] of Object.entries({
   'side low':{side:true,end:[1.9,.30,0],dir:[1,0],one:true},'side low, right':{side:true,end:[-1.9,.30,0],dir:[-1,0],one:true},'side high':{side:true,end:[1.6,1.25,0],dir:[1,0],one:true},
   'side near, two hands':{side:true,end:[1,.7,0],dir:[1,0]},'side late':{side:true,end:[1.9,.5,0],dir:[1,0],one:true,time:.42},rope:{end:[0,.06,3],dir:[0,1],save:true,one:true},slide:{end:[0,.42,3],dir:[0,1]},
-  'run and side, left':{side:true,sprint:true,end:[4,.5,0],dir:[1,0],one:true},'run and side, right':{side:true,sprint:true,end:[-4,.5,0],dir:[-1,0],one:true},'run and side, high':{side:true,sprint:true,end:[4,1.5,0],dir:[1,0],one:true},'run and side, two hands':{side:true,sprint:true,end:[4,.8,0],dir:[1,0]},'run and side, grass':{side:true,sprint:true,end:[4,.08,0],dir:[1,0],one:true}})){
+  'run and side, left':{side:true,sprint:true,end:[4,.5,0],dir:[1,0],one:true},'run and side, right':{side:true,sprint:true,end:[-4,.5,0],dir:[-1,0],one:true},'run and side, high':{side:true,sprint:true,end:[4,1.5,0],dir:[1,0],one:true},'run and side, two hands':{side:true,sprint:true,end:[4,.8,0],dir:[1,0]},'run and side, two hands, right':{side:true,sprint:true,end:[-4,.4,0],dir:[-1,0]},'run and side, two hands, low':{side:true,sprint:true,end:[4,.2,0],dir:[1,0]},'run and side, grass':{side:true,sprint:true,end:[4,.08,0],dir:[1,0],one:true}})){
   const a={p,kind:'dive',facing:0,back:0,one:false,out:false,time:2,...more};a.end=new V(...more.end);a.far=hypot(a.end.x,a.end.z);if(a.sprint){a.far=14;a.time=3}a.back=a.sprint?sprintFit(a):diveFit(a)
   p.position.set(a.end.x-a.dir[0]*a.back,0,a.end.z-a.dir[1]*a.back);p.face=0;p.slot=1;p.act=null;const F=[],b=p.fig.b
   for(let k=round(-a.lead*D);k<=(a.sprint?a.after:1.9)*D;k++){const r=k/D,P=fromShoulders(p,diveP(a,r));P.fly=true;p.snap=false;poseTime+=1/D;place(p,P);palmOf(p,a);F.push({r,palm:p.palm.clone(),...Object.fromEntries(['haL','haR','faL','faR','shL','shR','ftL','ftR','hips','head'].map(n=>[n,b[n].position.clone()]))})}
@@ -14,6 +14,8 @@
    const put=(k,v)=>{if(v>m[k]){m[k]=v;T[k]=+c.r.toFixed(2)}}
    for(const [k,v] of [['hand',['haL','haR']],['elbow',['faL','faR']],['knee',['shL','shR']],['foot',['ftL','ftR']],['hips',['hips']]])for(const n of v)put(k,by(n))
    for(const n of ['haL','haR','ftL','ftR','shL','shR','head'])if(c[n].y<m.low){m.low=c[n].y;T.low=n+' '+c.r.toFixed(2)}}
+  // Two hands means two hands: both on the ball when it comes, and still while he slides.
+  if(a.sprint&&!a.one){const w=F.filter(f=>f.r>=0&&f.r<=a.land+a.ts*.8).map(f=>f.haL.distanceTo(f.haR));m.apart=max(...w);if(m.apart>.24)out.failures.push(name+' hands')}
   const hit=F.find(f=>f.r>=0);m.miss=hit.palm.distanceTo(a.end);for(const k in m)m[k]=+m[k].toFixed(2);m.when=T;T.off=hit.palm.clone().sub(a.end).toArray().map(x=>+x.toFixed(2));T.fit=[a.at,a.push,a.hold,a.back].map(x=>+x.toFixed(2));out.moves[name]=m
   if((!Object.values(m).every(v=>typeof v==='object'||Number.isFinite(v))||m.miss>.12||m.hand>17||m.elbow>(name[0]==="r"?17:13)||m.foot>13||m.knee>(name[0]==="r"?18:15)||m.hips>8||m.low<.03)&&a.side||m.miss>.2&&a.save)out.failures.push(name)
  }
@@ -103,7 +105,8 @@
   balls=18;active=k%3;shot=null;fieldPick=k%4;around=false;arrange();stance=readBatter();commit()
   selection={x:between(-.24,.32),L:between(1,8),speed:current().stock,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*65}
   const s=shot=decide();c.balls++;if(s.run===4&&!s.wicket)c.fours++;if(s.saved)c.saved++;if(s.wicket==='Stumped')c.stumped++;if(s.wicket==='Caught')c.caught++
-  const a=s.act;if(a?.kind==='dive'&&!a.lost)c[a.fly?'fly':a.sprint?'sprint':a.side?'side':'slide']++;if(a?.fall)c.fallen++
+  const a=s.act;if(a?.side&&a.air&&a.p!==bowler&&!a.p.slot&&a.p!==keeper&&a.one&&hypot(a.end.x,max(0,abs(a.end.z)-10.06))>ringAt)c.errors++// in the deep: both hands
+  if(a?.kind==='dive'&&!a.lost)c[a.fly?'fly':a.sprint?'sprint':a.side?'side':'slide']++;if(a?.fall)c.fallen++
   if(s.tipped){c.tips++;if(!a?.tip||s.run!==2||s.wicket||hypot(a.end.x,a.end.z)>rope||hypot(...a.from)>rope||hypot(a.next.end.x,a.next.end.z)>rope)c.errors++}
   else if(s.saved&&(!a||!a.save||s.run!==2||hypot(a.end.x,a.end.z)>rope))c.errors++
   planReturn(s);const r=s.relay
@@ -130,7 +133,7 @@
  if(c.walks<100||c.stumps<.30||c.batter<.15||c.touch<-.02)out.failures.push('solid bodies')
  // Joints: over real balls no arm inside the body, no elbow and no knee turned further than a shoulder or a hip allows. A few moments of change are allowed.
  {const j=out.joints={grass:9,frames:0,arm:0,elbow:0,knee:0,deep:0},put=(a,b)=>a.clone().sub(b);level=0;newMind()
-  for(let k=0;k<70;k++){balls=12;active=k%3;fieldPick=k%4;shot=null;arrange();stance=readBatter();commit();selection={x:between(-.24,.4),L:between(1,8),speed:current().stock,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*60};const s=shot=decide(),a=s.act;if(!a)continue
+  for(let k=0;k<600&&j.frames<9000;k++){balls=12;active=k%3;fieldPick=k%4;shot=null;arrange();stance=readBatter();commit();selection={x:between(-.24,.4),L:between(1,8),speed:current().stock,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*60};const s=shot=decide(),a=s.act;if(!a)continue
    planReturn(s);const p=a.p,f=p.fig,b=f.b;p.snap=p.fresh=true;p.act=null;p.rt=null;p.mt=-9;p.feet=null
    for(let t=max(0,s.time-.8);t<s.time+1.6;t+=1/60){moveField(s,min(t,s.time),max(0,t-s.time));sample(s,min(t,s.time),ball.position);poseTime+=1/60;p.clock=t-s.time;poseFielder(p,s.contact+t,1/60);j.frames++;for(const q of ['L','R'])j.grass=min(j.grass,lowestOf(f.hand?[f.hand[q]]:b['ha'+q].children.filter(m=>m.isMesh),b['ha'+q]),b['fa'+q].position.y-.05,f.shoulder[q].y-.06);bodyNow(f)
     for(const q of ['L','R']){const sg=q==='L'?1:-1,E=b['fa'+q].position,W=b['ha'+q].position,T=b['th'+q].position,K=b['sh'+q].position,g=min(bodyGap(E),bodyGap(E.clone().lerp(W,.5)),bodyGap(W))

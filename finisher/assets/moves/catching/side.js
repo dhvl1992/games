@@ -22,7 +22,7 @@ function sideFit(a){
  const h=clamp(a.end.y,.08,1.6);let at=-.06;
  while(at<.17){const k=track(sideK,at);if(k[0]+k[14]<=h)break;at+=.01}
  at=min(at,a.time-.30);at=max(-.10,at);
- const k=track(sideK,at);a.at=at;a.push=clamp((a.far-k[13])/k[1],.15,1.35);a.hold=k[1]*a.push+k[13];
+ const k=track(sideK,at);a.at=at;a.push=clamp((a.far-k[13])/k[1],.15,1.35);a.hold=k[1]*a.push+k[13]-(a.one?0:.10);
  a.lead=min(a.time-.06,at+.26);a.land=.27-at;a.after=1.12;a.left=sin(a.facing)*a.dir[1]-cos(a.facing)*a.dir[0]<0;
  return min(a.hold,a.far);
 }
@@ -39,7 +39,7 @@ function sideP(a,r){
  o.LA=[.75*off,.3,-ro*.8*off];o.RA=[.75*drag,-.2,-ro*.8*drag];o.LK=[.25,-.2,1];o.RK=[-.1,.3,1];
  const low=[u+lx,hy+ly,lz],oth=[u+ox,hy+oy,oz],goal=[a.back-.08,a.end.y-.02,a.one?.06:-.03],now=[at0[1]*m+a.back-a.hold+at0[13],max(.155,at0[0]+dy*.88)+at0[14],at0[15]];
  for(const i of [0,1,2])low[i]+=(goal[i]-now[i])*near;
- if(!a.one){const q=ease(clamp((r+.30)/.16))*(1-ease(clamp((t-.32)/.40)));for(const i of [0,1,2])oth[i]=lerp(oth[i],low[i]+(i===2?.13:i===1?.02:-.03),q)}// both hands go if he can
+ if(!a.one){const q=ease(clamp((r+.30)/.16))*(1-ease(clamp((t-.32)/.40)));for(const i of [0,1,2])oth[i]=lerp(oth[i],low[i]+[-.03,.07,.10][i],q);o.spine[2]-=.25*q}// both hands go if he can
  o.LH=[low[0],max(.07,low[1]),low[2]];o.RH=[oth[0],max(.07,oth[1]),oth[2]];o.LE=[-.2,-1,-.25];o.RE=[-.6,.2,-.7];
  const cup=-.6*ease(clamp((r+.15)/.12))*(1-ease(clamp((r-.02)/.08)))+.5*ease(clamp((r-.02)/.08));o.LW=[cup,0];o.RW=[a.one?-.2:cup,0];
  if(t>sideEnd-.10){// one knee, then up; the ball goes up if the man is out

@@ -64,6 +64,7 @@ function chaseAt(a,t,out){
 // ---------- what will the fielder do with this ball? Chosen once, when the ball leaves the bat ----------
 // dive: full flight, then a slide, on his chest or on his side.   leap: off the ground, one hand, only for a ball he cannot reach standing.   take: two hands.
 // pick: scoop on the run.   barrier: down on one knee behind the ball.
+const ringAt=27.43;// the 30-yard ring, from the nearer wicket
 function planCatch(s){
  const f=s.fielder||(s.run===4&&!s.miss?s.pursuit:null);if(!f||s.padHit)return null;
  const p=f.p,end=s.path.at(-1),dx=end.x-f.start.x,dz=end.z-f.start.z,far=hypot(dx,dz),h=end.y,air=!s.bounces&&!s.miss,close=p.slot||p===keeper,pace=p===bowler?.75:1;
@@ -81,14 +82,16 @@ function planCatch(s){
  else act.kind=far>1.4&&short>.55&&quick>13&&h<.7?'dive':far<1.5&&h<.5?'barrier':'pick';
  if(close)act.one=far>1.05;
  const look=p===keeper||p.slot?Math.atan2(-p.position.x*.5,-20):Math.atan2(-f.start.x,9-f.start.z);
+ // Out in the deep he has seen the ball all the way: both hands. Inside the ring there is no time to think, one hand shoots out, four times in five.
+ const deep=!close&&p!==bowler&&hypot(end.x,max(0,abs(end.z)-10.06))>ringAt;
  if(s.tipped){act.kind='leap';act.one=act.tip=true}
  else if(s.saved){act.save=act.one=true;act.kind='dive'}
  else if(act.kind==='dive'&&!act.lost&&!(act.fly&&flyFit(act)!=null)&&(close?act.end.y<1.6:act.end.y<1.9)&&sideWays(act.dir,look)){
-  act.fly=false;act.side=true;act.one=far>1.05||!air;const l=Math.atan2(act.dir[0],act.dir[1]);act.facing=l+(wrapA(look-l)>0?1:-1)*PI/2;// square to the way he goes, chest to the ball
+  act.fly=false;act.side=true;act.one=far>1.05&&!(deep&&air)||!air;const l=Math.atan2(act.dir[0],act.dir[1]);act.facing=l+(wrapA(look-l)>0?1:-1)*PI/2;// square to the way he goes, chest to the ball
  }
  // After a run he keeps his speed through the dive: run-side.js.
  let fit=act.fly?flyFit(act):null;if(act.fly&&fit==null)act.fly=false;
- if(act.side&&!close&&p!==bowler&&far>2.6){fit=sprintFit(act);if(fit!=null){act.sprint=true;act.one=!air||floor(s.time*997)%5<3}}
+ if(act.side&&!close&&p!==bowler&&far>2.6){const was=act.one;act.one=!air||!deep&&floor(s.time*997)%5<4;fit=sprintFit(act);if(fit!=null)act.sprint=true;else act.one=was}
  if(act.kind==='dive'&&!act.lost&&!act.save&&!act.fly&&!act.sprint&&act.end.y>1&&(!close||!act.side)){act.kind='take';act.side=false;act.run=!close}// too high for his chest: on his feet
  // One hand: the one on the side he goes to.
  if((act.kind==='leap'&&act.one)||act.save){const l=act.dir[0]*cos(look)-act.dir[1]*sin(look);act.left=l>(act.save?0:.35)}
