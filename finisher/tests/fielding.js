@@ -108,7 +108,7 @@
  const random=Math.random;let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
  const c={palms:0,turned:0,gap:0,tips:0,fly:0,fallen:0,balls:0,fours:0,saved:0,side:0,slide:0,sprint:0,seat:0,juggled:0,throws:0,direct:0,runouts:0,byDirect:0,stumped:0,caught:0,errors:0,walks:0,stumps:9,batter:9,beside:0,touch:9}
  level=0;streak=0;newMind();lastKits=[];drawMatch();history=[]
- for(let k=0;k<3000;k++){
+ for(let k=0;k<3000||!c.tips&&k<15000;k++){// a six knocked back is rare: he plays on until there is one
   balls=18;active=k%3;shot=null;fieldPick=k%4;around=false;arrange();stance=readBatter();commit()
   selection={x:between(-.24,.32),L:between(1,8),speed:current().stock,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*65}
   const s=shot=decide();c.balls++;if(s.run===4&&!s.wicket)c.fours++;if(s.saved)c.saved++;if(s.wicket==='Stumped')c.stumped++;if(s.wicket==='Caught')c.caught++

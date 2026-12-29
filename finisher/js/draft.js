@@ -1,6 +1,6 @@
 "use strict"
 // ---------- the match: pick your bowlers, read the batters, rise in rank. (?classic opens the older game) ----------
-// Three taps and you play: the two captains pick three bowlers each from nine, in turns. Your three bowl. His three bat:
+// Tap a man, say "Pick", and choose who opens: the two captains pick three bowlers each from nine, in turns. Your three bowl. His three bat:
 // two are in, the third comes next. Hold a card to read about the man. You earn XP and rise from Street Captain to Legend,
 // and the game opens up as you rise. XP is saved on the phone and, when you are logged in, in your account (js/sync.js).
 
@@ -155,7 +155,7 @@ const icon={
 }
 const kindIcon=[icon.spin,icon.medium,icon.fast]
 const face=m=>{const i=m.look??people.findIndex(p=>p.id===m.id);return '<span class="face" style="background-position:'+(i%5)*25+'% '+floor(i/5)*20+'%"></span>'}
-const cardOf=(m,i,state,extra='')=>'<button data-i="'+i+'" class="card '+state+'"'+(state==='his'||state==='rest'?' aria-disabled="true"':'')+' aria-label="'+m.name+', '+kindName[m.kind]+', '+m.word+'">'+face(m)+(state==='mine'?'<em>'+icon.tick+'</em>':state==='his'?'<em>'+icon.lock+'</em>':'')+'<b'+(m.name.length>8?' class="long"':'')+'>'+m.name+'</b><small>'+m.word+'</small>'+extra+'</button>'
+const cardOf=(m,i,state,extra='')=>'<button data-i="'+i+'" class="card '+state+'"'+(state==='his'||state==='rest'?' aria-disabled="true"':state==='chosen'?' aria-pressed="true"':'')+' aria-label="'+m.name+', '+kindName[m.kind]+', '+m.word+'">'+face(m)+(state==='mine'?'<em>'+icon.tick+'</em>':state==='his'?'<em>'+icon.lock+'</em>':'')+'<b'+(m.name.length>8?' class="long"':'')+'>'+m.name+'</b><small>'+m.word+'</small>'+extra+'</button>'
 function rivalLine(){const r=diary.rivals[board.rival.id];return r?.p?'You '+r.w+' – '+r.l+' '+board.rival.name:''}
 function showDraft(){
  const b=board,done=b.mine.length===3&&b.his.length===3,his=b.turn===1&&!done,n=b.mine.length
@@ -165,16 +165,17 @@ function showDraft(){
  draftBox.innerHTML='<div class="facts">'+icon.pitch+pitches[surfaceType].name+' pitch<i>•</i>'+(10-outs)+' wickets left</div>'
   +'<div class="pickhead"><b>'+(his?b.rival.name+' picks':done?'Ready':'Pick '+(n?3-n+' more':'3 bowlers'))+'</b><span>'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span></div>'
   +'<div class="heads">'+kindOrder.map(k=>'<span'+kindMark(k)+'>'+kindIcon[k]+kindName[k]+'</span>').join('')+'</div>'
-  +'<div id="cards" class="'+(his?'wait':'')+'">'+[0,1,2].flatMap(r=>[0,1,2].map(c=>c*3+r)).map(i=>{const m=b.pool[i];return cardOf(m,i,b.mine.includes(m)?'mine':b.his.includes(m)?'his':'')}).join('')+'</div>'
-  +'<button id="autoPick" class="primary"'+(done?' disabled':'')+'>Auto-pick &amp; play <svg viewBox="0 0 24 24"><path stroke-width="2.6" d="M3 12h17M14 6l6 6-6 6"/></svg></button>'
+  +'<div id="cards" class="'+(his?'wait':'')+'">'+[0,1,2].flatMap(r=>[0,1,2].map(c=>c*3+r)).map(i=>{const m=b.pool[i];return cardOf(m,i,b.mine.includes(m)?'mine':b.his.includes(m)?'his':m===b.chosen?'chosen':'')}).join('')+'</div>'
+  // A tap only marks a man. He is yours when you say so here: a wrong tap costs nothing.
+  +(b.chosen?'<button id="takeHim" class="primary">Pick '+b.chosen.name+'</button>':'<button id="autoPick" class="primary"'+(done?' disabled':'')+'>Auto-pick &amp; play <svg viewBox="0 0 24 24"><path stroke-width="2.6" d="M3 12h17M14 6l6 6-6 6"/></svg></button>')
 }
 // Between the overs: who bowls next?
 function showSpell(){
- draftBox.innerHTML='<div class="pickhead"><b>Who bowls?</b><span class="left">Over '+(21-oversLeft+history.length/6)+' of 20</span></div><div id="cards" class="three">'
+ draftBox.innerHTML='<div class="pickhead"><b>'+(history.length?'Who bowls?':'Who bowls first?')+'</b><span class="left">Over '+(21-oversLeft+history.length/6)+' of 20</span></div><div id="cards" class="three">'
   +squad.map((m,i)=>{const q=remaining[i],rest=manNo===i&&remaining.some((q,j)=>q&&j!==manNo);return cardOf(m,i,!q||rest?'rest':'','<span class="overs">'+[0,1].map(k=>'<i class="'+(k<q?'on':'')+'"></i>').join('')+'</span>')}).join('')+'</div>'
 }
 function take(m){
- const b=board;(b.turn?b.his:b.mine).push(m);b.turn=1-b.turn;sound('tap')
+ const b=board;b.chosen=null;(b.turn?b.his:b.mine).push(m);b.turn=1-b.turn;sound('tap')
  if(b.mine.length===3&&b.his.length===3){showDraft();clearTimeout(waiting);waiting=setTimeout(()=>{if(board===b&&phase==='choose'&&!b.done)startDraftMatch()},b.quick?250:650);return}
  // The last man to pick may still have a turn left.
  if((b.turn?b.his:b.mine).length===3)b.turn=1-b.turn
@@ -183,11 +184,11 @@ function take(m){
 function hisTurn(){const b=board;clearTimeout(waiting);if(b.turn!==1||b.his.length===3)return;waiting=setTimeout(()=>{if(board===b&&phase==='choose'&&b.turn===1&&!sheet.open)take(hisChoice());else if(board===b&&sheet.open)hisTurn()},b.quick?0:520)}
 function autoPlay(){const b=board;b.quick=true;clearTimeout(waiting);while(b.mine.length+b.his.length<6)take(b.turn?hisChoice():myBest())}
 function startDraftMatch(){
- dealTeams();dressBatters();dressFielders();rememberStart();startState.squad=copy(squad);startState.board=copy(board);board.done=true
+ dealTeams();dressBatters();dressFielders();rememberStart();startState.squad=copy(squad);startState.board={...copy(board),quick:false};board.done=true
  choose()
 }
 // Tap picks. Hold tells you about him.
-let holdTimer=0,longPress=false
+let holdTimer=0,longPress=false,tookAt=-1e4,markedAt=-1e4
 const cardAt=e=>e.target.closest?.('.card')
 draftBox.addEventListener('pointerdown',e=>{const c=cardAt(e);longPress=false;clearTimeout(holdTimer);if(c)holdTimer=setTimeout(()=>{longPress=true;buzz(12);about((board.done?squad:board.pool)[c.dataset.i])},380)})
 for(const n of ['pointerup','pointercancel','pointerleave'])draftBox.addEventListener(n,()=>clearTimeout(holdTimer))
@@ -195,8 +196,12 @@ draftBox.addEventListener('contextmenu',e=>{e.preventDefault();const c=cardAt(e)
 draftBox.addEventListener('click',e=>{
  const b=e.target.closest('button');clearTimeout(holdTimer);if(longPress){longPress=false;return}
  if(!b||b.disabled||b.getAttribute('aria-disabled')||paused||!board||phase!=='choose')return
- if(b.id==='autoPick')autoPlay()
- else if(b.dataset.i!=null){if(board.done)pickBowler(+b.dataset.i);else{const m=board.pool[b.dataset.i];if(board.turn===0&&!board.mine.includes(m))take(m)}}
+ // The two buttons share one place: a double tap on "Pick" must not pick the whole team.
+ if(b.id==='autoPick'){if(performance.now()-tookAt>700)autoPlay()}
+ else if(b.id==='takeHim'){if(board.turn===0&&board.chosen){tookAt=performance.now();take(board.chosen)}}
+ else if(b.dataset.i!=null){if(board.done)pickBowler(+b.dataset.i);else{const m=board.pool[b.dataset.i];if(board.turn===0&&!board.mine.includes(m)){
+  const now=performance.now(),again=board.chosen===m;if(again&&now-markedAt<350)return// a double tap is one tap
+  markedAt=now;board.chosen=again?null:m;sound('tap');showDraft()}}}
 })
 function openSheet(html){sheet.innerHTML=html;if(!sheet.open)sheet.showModal();document.activeElement?.blur()}
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('.shut'))sheet.close()})
@@ -246,7 +251,9 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
   choose0();levelBox.innerHTML=levelBar();document.body.classList.add('picking');document.body.classList.toggle('spell',!!history.length)
   $('situation').innerHTML='Defend <em>'+(target-score)+'</em> off <em>'+balls+'</em>'
   if(!board.done){showDraft();hisTurn();return}
-  if(!history.length){pickBowler(0);return}// the first man you picked opens the bowling
+  document.body.classList.add('spell')
+  // To pick a man first is not to give him the first over: you say who opens. Only auto-pick goes straight on, and keeps the man for the last over back.
+  if(board.quick){board.quick=false;pickBowler(max(0,squad.findIndex(m=>m.craft!=='death')));return}
   showDraft();showSpell()
  }
  pickBowler=function(i){
@@ -296,7 +303,7 @@ function drawDraftMatch(){
  manNo=-1;level=sharp()
  if(redraft&&startState){// the same match, but both captains pick again
   redraft=false;const s=copy(startState);({kits,surfaceType,weather,dayTime,venue,wind,opening,target,outs}=s);score=opening
-  board={...s.board,turn:s.board.first,mine:[],his:[],done:false,quick:false};return
+  board={...s.board,turn:s.board.first,chosen:null,mine:[],his:[],done:false,quick:false};return
  }
  redraft=false;drawSides();drawKits();drawConditions();attack.forEach((a,i)=>a.who=bowlers[i]);[striker,partner]=batters.map(m=>({...m,r:0,b:0}));bench=batters.slice(2)
  // A street match is short: few wickets left. The sides get longer as you rise.
