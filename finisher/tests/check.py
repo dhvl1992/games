@@ -79,6 +79,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.evaluate("i=>board.mine.length===1&&board.mine[0]===board.pool[i]", free[1])
     page.wait_for_function("performance.now()-tookAt>720&&board.turn===0")
     page.locator('#autoPick').click();page.wait_for_function("phase==='ready'")
+    # A new player (level 1) on a phone, a phone on its side and a PC: every ball button can be read and pressed.
+    size = page.viewport_size
+    for w, h in ((390, 844), (844, 390), (1366, 650)):
+        page.set_viewport_size({'width': w, 'height': h});page.wait_for_timeout(200)
+        wide = page.evaluate("()=>myLevel()===1?[...document.querySelectorAll('#shots button')].filter(b=>!b.hidden).map(b=>b.offsetWidth):null")
+        assert wide and min(wide) >= 50, ('ball buttons', w, h, wide)
+    page.set_viewport_size(size)
     # Three picks by hand: then you say who bowls the first over, whoever you picked first.
     page.evaluate("reset()")
     for n in range(3):
