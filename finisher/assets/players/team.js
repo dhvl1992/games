@@ -13,10 +13,10 @@ const extras=[['12',2,5],['6',0,0],['30',1,1],['55',3,2],['22',2,3],['2',0,4]];
 let worn={};
 const wearOnce=(key,fig,...a)=>{const id=JSON.stringify([a[0].name,a[1]?.name,a[1]?.num,a[2],a[1]?.face]);if(worn[key]!==id){worn[key]=id;fig.wear(...a)}};
 // The strike changes hands, so do the shirts.
-function dressBatters(){const t=battingSide().toUpperCase();wearOnce('hit',hitter.fig,kits.bat,striker,t);wearOnce('run',runner.fig,kits.bat,partner,t)}
+function dressBatters(){const t=shirtWord(true);wearOnce('hit',hitter.fig,kits.bat,striker,t);wearOnce('run',runner.fig,kits.bat,partner,t)}
 // The man with the ball wears his own shirt. The two who are resting stand in the field.
 function dressFielders(){
- const t=bowlingSide().toUpperCase(),now=bowlers[active]||bowlers[2],rest=bowlers.filter(b=>b!==now);
+ const t=shirtWord(false),now=bowlers[active]||bowlers[2],rest=bowlers.filter(b=>b!==now);
  wearOnce('bowl',bowler.fig,kits.bowl,now,t);wearOnce('keep',keeper.fig,kits.bowl,keeperMan,t);
  field.forEach((p,i)=>wearOnce('f'+i,p.fig,kits.bowl,i<2?rest[i]:i===2?spareMan:{name:'',num:extras[i-3][0],tone:extras[i-3][1],face:extras[i-3][2]},t));
 }

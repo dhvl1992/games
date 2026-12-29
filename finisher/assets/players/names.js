@@ -1,6 +1,6 @@
 "use strict";
 // ---------- who plays ----------
-// Thirty people: ten fast, ten medium, ten spin (what each one is good at is in crew, js/draft.js). Nobody bats and bowls in the same match.
+// Thirty people in eight teams (who is in which, and what each one is good at, is in js/draft.js). Nobody bats and bowls in the same match.
 // Names can be changed inside the game (settings on the first screen). The id never changes: stats belong to the id,
 // so a renamed player keeps everything he has done.   tone = skin shade 0-4 (see clothes.js), face = 0-5 (see faces.js)
 // Everyone is right-handed unless it says so:  {bat:-1} bats left, {arm:-1} bowls left.
@@ -9,8 +9,8 @@ const people=[
  person('Dhaval','18',0,0),person('Kamal','14',1,4,{bat:-1,arm:-1}),person('Jatin','21',2,1),person('Pritesh','9',0,3,{arm:-1}),person('Mitul','4',3,0),
  person('Rahul','11',0,4),person('Jay','8',2,3),person('Nimit','41',4,5),person('Kiran','23',1,1),person('Divyesh','10',0,1),
  person('Jigar','7',2,0,{bat:-1,arm:-1}),person('Parth','15',3,4),person('Swapnil','19',1,3),person('Arnav','32',4,0),person('Jimmy','17',0,5),
- person('Vishal','5',2,4),person('Dipesh','27',3,1,{arm:-1}),person('Chandrahas','36',1,0),person('Mitesh','12',4,3),person('Akshay','20',1,3,{bat:-1}),
- person('Dhavu-Evil','66',3,5,{id:'dhavuevil'}),person('Vansh','3',0,0),person('SN','99',4,1),person('Nilu','24',2,0),person('Ronu','28',3,3,{bat:-1}),
+ person('Vishal','5',2,4),person('Dipesh','27',3,1,{arm:-1}),person('Chandu','36',1,0,{id:'chandrahas'}),person('Mitesh','12',4,3),person('Jugal','20',1,3,{bat:-1}),
+ person('Dhavu-Evil','66',3,5,{id:'dhavuevil'}),person('Vansh','3',0,0),person('Heet','99',4,1),person('Nilu','24',2,0),person('Ronu','28',3,3,{bat:-1}),
  person('Vaibhav','13',1,5,{bat:-1,arm:-1}),person('Chintu','45',4,4),person('SK','1',2,5),person('Mahesh','30',0,1,{arm:-1}),person('Yogesh','26',3,0)
 ];
 // How good each batting position is.  skill and power 0-1.
@@ -29,6 +29,7 @@ function drawSides(){
  bowlers=p.slice(0,3);keeperMan=p[3];spareMan=p[4];
  batters=p.slice(5,16).map((m,i)=>({...m,...positions[i],type:['Anchor','Destroyer','Technician','Innovator','Finisher','Technician','Destroyer','Destroyer'][i]||'Tailender'}));
 }
-// The match (js/draft.js) names the sides after their captains.
+// The match (js/draft.js) gives the two teams their names, and the word on the shirt.
 let drafting=false,captains=null;
-const battingSide=()=>(captains?captains.bat():batters[0].name)+' XI',bowlingSide=()=>(captains?captains.bowl():bowlers[2].name)+' XI';
+const battingSide=()=>captains?captains.bat().name:batters[0].name+' XI',bowlingSide=()=>captains?captains.bowl().name:bowlers[2].name+' XI';
+const shirtWord=batting=>(captains?(batting?captains.bat():captains.bowl()).shirt:batting?battingSide():bowlingSide()).toUpperCase();
