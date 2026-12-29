@@ -75,15 +75,17 @@ const paintGL=`
 const bumpGL=`
  {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(fold),hy=dFdy(fold);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);
  vec3 gr=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-gr);}`;
+// What is printed on a shirt, in millimetres: 300 wide and 360 high, the back above, the front below (see uv in paintGL). So letters keep their own shape.
 function shirtText(name,num,front,ink,frontInk=ink){
- const k=document.createElement('canvas');k.width=k.height=512;const g=k.getContext('2d');g.scale(2,2);g.fillStyle=ink;g.textAlign='center';
- // A thin edge keeps name and number readable where a stripe passes behind them.
- const put=(t,x,y,w)=>{g.lineJoin='round';g.strokeStyle=g.fillStyle==='#ffffff'?'#15171d':'#ffffff';g.strokeText(t,x,y,w);g.fillText(t,x,y,w)};
- g.lineWidth=4;g.font='26px Bar';put(name.toUpperCase(),128,30,190);g.lineWidth=7;g.font='94px Bar';put(num,128,114);
- g.fillStyle=frontInk;g.font='bold 25px Bar';g.fillText(front,128,199,170);
- g.save();g.translate(187,145);g.strokeStyle=frontInk;g.lineWidth=1.7;
+ const k=document.createElement('canvas');k.width=448;k.height=896;const g=k.getContext('2d');g.scale(448/300,896/720);g.textAlign='center';g.lineJoin='round';
+ // tall: height of the capitals. Long words are made narrower to fit. A thin edge keeps them readable where a stripe passes behind.
+ const put=(t,x,y,tall,most,wide,edge,col)=>{g.font='bold 100px Bar';const w=g.measureText(t).width;if(!w)return;const s=tall/70;
+  g.save();g.translate(x,y);g.scale(min(s*wide,most/w),s);g.lineWidth=edge/s;g.strokeStyle=col==='#ffffff'?'#15171d':'#ffffff';if(edge)g.strokeText(t,0,0);g.fillStyle=col;g.fillText(t,0,0);g.restore()};
+ put(name.toUpperCase(),150,56,37,222,1.12,7,ink);put(num,150,264,178,190,1.12,13,ink);
+ put(front,150,560,34,205,1.12,4,frontInk);
+ g.save();g.translate(219,407);g.scale(1.25,1.45);g.strokeStyle=frontInk;g.lineWidth=1.7;
  g.beginPath();g.moveTo(-10,-9);g.lineTo(10,-9);g.lineTo(9,4);g.lineTo(0,12);g.lineTo(-9,4);g.closePath();g.stroke()
- g.font='bold 11px Arial';g.fillText('XI',0,4)
+ g.fillStyle=frontInk;g.font='bold 11px Arial';g.fillText('XI',0,4)
  g.restore();
  const t=new THREE.CanvasTexture(k);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
