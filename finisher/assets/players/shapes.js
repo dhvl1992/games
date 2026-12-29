@@ -138,6 +138,22 @@ function makeBody(res){
  return bodyGeo;
 }
 const bodyGeo=makeBody(.0175),bodyFar=makeBody(.042);
+// The umpire is no athlete: a bit of a belly, a softer chest, and a loose shirt with long sleeves. The same body, every point moved.
+const armFold=(a,A)=>{const rg=(d,w)=>bump(d,0,w)-.62*bump(d,-1.38*w,w*.72),s=k=>.5+.5*sin(A+k);return .0040*rg(a-.425+.045*cos(A),.016)*s(.4)+.0045*rg(a-.480-.040*sin(A),.015)*s(2.2)+.0034*rg(a-.565+.050*cos(A+1),.019)*s(4.0)+.0034*rg(a-.640-.020*sin(A+2),.015)*s(5.4)};
+function easyShape(x,y,z,fine=1){
+ const a=abs(x),s=x<0?-1:1;
+ if(a>.19&&y>1.3){
+  const A=Math.atan2(y-1.43,z+.01),r=hypot(y-1.43,z+.01),on=smooth(.19,.27,a)*(1-smooth(.700,.708,a)),R=lerp(lerp(.063,.0540,smooth(.24,.47,a)),.0450,smooth(.47,.68,a))-.006*smooth(.682,.700,a)+fine*armFold(a,A)+.004*max(0,-sin(A))*bump(a,.52,.12),k=lerp(r,R,on);
+  return [x,1.43+sin(A)*k,-.01+cos(A)*k]
+ }
+ if(y>.80&&y<1.46&&a<.24){
+  const low=smooth(.80,.96,y),front=smooth(-.03,.06,z);
+  return [x+s*a*low*(.12*bump(y,1.09,.13)-.045*bump(y,1.33,.07)),y,z+low*front*(.052*bump(y,1.10,.115)*sqrt(max(0,1-(a/.19)**2))-.010*bump(y,1.350,.05)*bump(a,.07,.06))-low*(1-front)*.008*bump(y,1.13,.12)]
+ }
+ return [x,y,z]
+}
+const easyBody=(g,fine)=>{const m=g.clone(),p=m.attributes.position,c=m.attributes.color;for(let i=0;i<p.count;i++){const a=abs(p.getX(i)),y=p.getY(i);if(y>1.3&&a>.30&&a<.700){const k=lerp(c.getX(i),.95,smooth(.30,.35,a));c.setXYZ(i,k,k,k)}p.setXYZ(i,...easyShape(p.getX(i),y,p.getZ(i),fine))}m.computeVertexNormals();return m};
+const umpBody=[easyBody(bodyGeo,1),easyBody(bodyFar,0)];
 const G={head:sculpt(headField,[-.11,1.47,-.14],[.11,1.82,.14],.0057),headFar:sculpt(headField,[-.11,1.47,-.14],[.11,1.82,.14],.0105),crop:sculpt(cropField,[-.11,1.54,-.15],[.11,1.85,.12],.0068),hair:sculpt(hairField,[-.11,1.54,-.15],[.11,1.84,.12],.0095),
  hat:sculpt(hatField,[-.21,1.66,-.22],[.21,1.84,.22],.0105),
  fistL:sculpt(fistField,[-.07,-.07,-.05],[.11,.07,.08],.0062),
