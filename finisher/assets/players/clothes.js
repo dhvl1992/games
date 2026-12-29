@@ -17,6 +17,7 @@ float shirtFold(vec3 p,float a){float x=p.x,q=p.y+.009*sin(17.*x+2.)+.011*sin(p.
  return (.007*rg(q-1.096-.17*x,.014)+.004*rg(q-1.136+.38*x,.016)*bp(x-.02,.12)+.0068*rg(q-1.19+.55*x,.016)*bp(x-.113,.085)+.006*rg(q-1.182-.60*x,.015)*bp(x+.115,.083)
  +.0055*rg(q-1.242+.12*x-.52*a,.011)*smoothstep(.048,.124,a)+.0036*rg(q-1.27-.69*a,.012)*smoothstep(.064,.14,a))*smoothstep(1.045,1.072,p.y)*(1.-smoothstep(.140,.167,a))*(1.-smoothstep(1.377,1.442,p.y));}
 float sleeveFold(vec3 p,float a){float A=atan(p.y-1.43,p.z+.01);
+ if(uSleeve>.5&&a>.36)return .0040*rg(a-.425+.045*cos(A),.016)*(.5+.5*sin(A+.4))+.0045*rg(a-.480-.040*sin(A),.015)*(.5+.5*sin(A+2.2))+.0034*rg(a-.565+.050*cos(A+1.),.019)*(.5+.5*sin(A+4.))+.0034*rg(a-.640-.020*sin(A+2.),.015)*(.5+.5*sin(A+5.4));
  return (.004*rg(a-.304+.037*sin(A+.51),.018)+.003*rg(a-.352+.018*cos(2.*A),.015)+.003*sin(4.*A-a*7.)*bp(a-.33,.06))*smoothstep(.177,.20,a)*(1.-smoothstep(.330,.358,a));}
 float cr(float near,vec3 p){return near>.01?crease(p):0.;}
 `;

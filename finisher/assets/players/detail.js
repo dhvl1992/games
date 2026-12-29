@@ -44,13 +44,17 @@ const wardrobe = (()=>{
  }
  const wrist=surf(30,10,(u,v)=>[.62+.063*v,1.43+.041*cos(tau*u),-.01+.041*sin(tau*u)],(u,v)=>.8+.18*cos(v*8*PI),{out:[.65,1.43,-.01]})
  const crown=surf(48,4,(u,v)=>[.091*cos(u*tau),1.718+v*.022,-.010+.108*sin(u*tau)],1,{out:[0,1.72,0]})
- const watch=fuse([pillow([.668,1.43,-.01],[.015,.039,.039],{n:16}),tint(pillow([.67,1.465,-.01],[.020,.011,.021],{n:16}),'#8793a1')])
  // The lines of piping on a pad, in the colour of the team.
  const line=(y,z,w,r,fall=0)=>tube(Array.from({length:9},(_,j)=>{const x=w*(j/4-1);return [.104+x,y-fall*x*x,z-padCurve(x)]}),r)
  const padTrim=fuse([line(.694,.097,.076,.0032,4),line(.4975,.1065,.083,.0026),line(.5985,.1085,.083,.0026),line(.078,.1075,.066,.0028,1.35),line(.111,.1085,.064,.0016,1.35)])
  const keepTrim=fuse([line(.606,.081,.062,.0026,3),line(.4795,.099,.073,.0024),line(.5265,.101,.073,.0024),line(.0985,.0885,.060,.0024)])
+ // The umpire's belt with its buckle, and the counter he keeps in his left hand: one click for every ball.
+ const waist=(t,y)=>{let r=.05;while(r<.2&&bodyField(sin(t)*r,y,cos(t)*r-.004)<0)r+=.001;const q=easyShape(sin(t)*r,y,cos(t)*r-.004);return [q[0]*1.035,y,q[2]+(cos(t)>0?.0045:-.0045)]}
+ const belt=surf(44,4,(u,v)=>{const p=waist(tau*u,1.023),k=[.990,1,1.006,1,.990][Math.round(v*4)];return [p[0]*k,1.008+.034*v,p[2]*k]},(u,v)=>v===0||v===1?.55:1,{out:[0,1.023,0]})
+ const at=waist(0,1.023)[2],buckle=fuse([pillow([0,1.025,at+.003],[.0230,.0175,.0035],{power:.35,n:14}),tint(pillow([0,1.025,at+.0055],[.0165,.0115,.0025],{power:.35,n:12}),'#2a2622')])
+ const counter=fuse([tint(pillow([.082,.004,.030],[.0230,.0185,.0095],{power:.4,n:14}),'#23262e'),tint(pillow([.082,.004,.0385],[.0130,.0090,.0022],{power:.4,n:10}),'#e8e6dd'),tint(pillow([.102,.018,.031],[.0050,.0060,.0050],{power:.9,n:8}),'#cc342e')])
  const pair=g=>[g,mirror(g)]
- return {collar:fuse(collar),buttons:fuse(buttons),bolts:fuse(steelParts),cap:fuse(stitches),crown,watch,wrist,shoe:pair(fuse(shoe)),pad:pair(padTrim),keep:pair(keepTrim)}
+ return {belt,buckle,counter,collar:fuse(collar),buttons:fuse(buttons),bolts:fuse(steelParts),cap:fuse(stitches),crown,wrist,shoe:pair(fuse(shoe)),pad:pair(padTrim),keep:pair(keepTrim)}
 })()
 const BaseCricketer=Figure
 Figure=class MatchPlayer extends BaseCricketer{
@@ -73,7 +77,7 @@ Figure=class MatchPlayer extends BaseCricketer{
    this.b[joint].add(obj);this.tiny.push(obj);this.trimParts.push(obj);obj.receiveShadow=true
   }
   pin('chest',w.collar,this.neckline);pin('chest',w.buttons,this.leather)
-  if(job==='ump'){pin('head',w.crown,this.tech);pin('faL',w.watch,this.tech)}
+  if(job==='ump'){pin('head',w.crown,this.tech);pin('hips',w.belt,flat('#5a3a24',.5));pin('hips',w.buckle,steel);pin('haL',w.counter,this.pads,true)}
   else if(padded)pin('head',w.bolts,steel)
   else if(job!=='pace')pin('head',w.cap,this.hatMat)
   if(job==='pace'||job==='field')pin('faL',w.wrist,this.piping)

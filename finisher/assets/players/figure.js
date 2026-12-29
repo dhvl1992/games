@@ -21,8 +21,8 @@ class Figure{
   const kit=kind==='ump'?umpireKit:kits[kind],g=this.root=new THREE.Group();this.job=job;this.kit=kit;
   this.bones=names.map(()=>{const b=new THREE.Bone();g.add(b);return b});this.b=Object.fromEntries(names.map((n,i)=>[n,this.bones[i]]));
   const inv=names.map(n=>new THREE.Matrix4().makeTranslation(-J[n][0],-J[n][1],-J[n][2]));
-  this.cloth=clothes(kit,skins[tone],shirtText(name,num,'',readable(kit.shirt)));this.face=faceMat(skins[tone],beard);
-  const body=this.body=new THREE.SkinnedMesh(bodyGeo,this.cloth);this.parts=[];body.frustumCulled=false;body.castShadow=body.receiveShadow=true;g.add(body);
+  this.cloth=clothes(kit,skins[tone],shirtText(name,num,'',readable(kit.shirt)));this.face=faceMat(skins[tone],beard);if(kind==='ump')this.cloth.userData.u.uFold={value:1};// a stiffer shirt
+  const body=this.body=new THREE.SkinnedMesh((this.shape=kind==='ump'?umpBody:[bodyGeo,bodyFar])[0],this.cloth);this.parts=[];body.frustumCulled=false;body.castShadow=body.receiveShadow=true;g.add(body);
   g.updateMatrixWorld(true);body.bind(new THREE.Skeleton(this.bones,inv),new THREE.Matrix4());
   const pin=(bone,geo,mat,local)=>{const m=new THREE.Mesh(geo,mat);if(!local)m.position.set(-J[bone][0],-J[bone][1],-J[bone][2]);m.castShadow=true;m.receiveShadow=true;this.b[bone].add(m);this.parts.push(m);return m};
   pin('head',G.head,this.face);
@@ -49,7 +49,7 @@ class Figure{
  // Flat hands for a high five, or fists again.
  palms(open){this.flatHands=open}
  // Far players use a lighter body and drop the tiny parts.
- detail(far,shade){if(far!==this.far){this.far=far;for(const m of this.tiny)m.visible=!far;this.body.geometry=far?bodyFar:bodyGeo;if(this.hand)for(const s of ['L','R'])this.hand[s].geometry=handShape[far?'far':'near'][s]}if(shade!==this.shade){
+ detail(far,shade){if(far!==this.far){this.far=far;for(const m of this.tiny)m.visible=!far;this.body.geometry=this.shape[far?1:0];if(this.hand)for(const s of ['L','R'])this.hand[s].geometry=handShape[far?'far':'near'][s]}if(shade!==this.shade){
   // The engine skips the bones for one frame when a shadow goes away, and the body is left behind its head. Bring them along.
   if(!shade){this.root.updateMatrixWorld(true);this.body.skeleton.update()}
   this.shade=shade;this.body.castShadow=shade;for(const m of this.parts)m.castShadow=shade}}
