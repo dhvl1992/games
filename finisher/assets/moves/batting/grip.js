@@ -99,7 +99,7 @@ function closeHand(f,s,at,d,prior,hold,dt){
   const target=Z.clone().addScaledVector(a,-a.dot(Z)).normalize()
   const angle=abs(a.dot(d))>.99999?0:Math.atan2(a.dot(z.clone().cross(target)),z.dot(target))
   // Limit the angular speed and the full range, including a reversal.
-  const step=dt*12
+  const step=dt*18
   roll=clamp2(last.roll+clamp2(angle,-step,step),last.hi-2.56,last.lo+2.56)
   z.applyAxisAngle(a,roll-last.roll)
   const bend=clamp2(Math.asin(clamp2(a.dot(d),-1,1)),-.68,1.30)

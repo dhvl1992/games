@@ -33,7 +33,7 @@ class Figure{
   const shoe=new THREE.MeshLambertMaterial({color:kit.shoe,vertexColors:true}),skinMat=this.skinMat=skinLike(skins[tone]);this.cuffMat=new THREE.MeshLambertMaterial({color:kit.trim,vertexColors:true});
   for(const s of ['L','R']){
    pin('ft'+s,G['shoe'+s],shoe);small(pin('ua'+s,G['cuff'+s],this.cuffMat));
-   if(job==='bat'||job==='partner')pin('ha'+s,G['glove'+s],gloveMat,true),small(pin('fa'+s,G['band'+s],gloveMat));else if(job==='keeper')pin('ha'+s,G['mitt'+s],mittMat,true);else (this.hand||(this.hand={}))[s]=pin('ha'+s,handShape.near[s],skinMat,true);
+   if(job==='bat'||job==='partner')this.parts.push(batGlove(this,s,gloveMat));else if(job==='keeper')pin('ha'+s,G['mitt'+s],mittMat,true);else (this.hand||(this.hand={}))[s]=pin('ha'+s,handShape.near[s],skinMat,true);
    if(job==='bat'||job==='partner'||job==='keeper')pin('sh'+s,G['pad'+s],padMat.bat);
   }
   if(job==='bat'||job==='partner'){this.bat=new THREE.Mesh(G.bat,batMat);this.bat.castShadow=true;this.bat.receiveShadow=true;g.add(this.bat)}
