@@ -38,6 +38,7 @@ function diveFit(a){
 }
 function diveP(a,r){
  if(a.fly)return flyP(a,r);
+ if(a.seat)return seatP(a,r);
  if(a.sprint)return sprintP(a,r);
  if(a.side)return sideP(a,r);
  const o=slideP(a,r);return a.save&&a.left?mirrorP(o):o;

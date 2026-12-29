@@ -4,7 +4,6 @@
 // (running to his left: the left hand), he lands on that side and the grass stops him. The other arm flies up, the legs trail.
 // The run gives the speed, gravity the curve, friction the slide (slideRub in flying.js). The shape of the body is the one of side.js.
 const sprintUp=.80,sprintDown=.21,sprintOut=1.0;// height of the hips as the foot leaves, as his side meets the ground, and how far ahead of them the hand is
-const sprintBoth=.88;// with both hands he cannot reach as far: the upper shoulder is further from the ball
 function sprintFit(a){
  const h=clamp(a.end.y,.10,1.62),d=a.dir,E=a.end,b=E.x*d[0]+E.z*d[1],room=-b+sqrt(max(0,b*b+(rope-.4)**2-E.x*E.x-E.z*E.z));
  a.tc=lerp(.30,.20,smooth(.3,1,h));// this long after he takes off the ball is there: a low ball later, on the way down
@@ -12,7 +11,7 @@ function sprintFit(a){
  a.tl=(a.u+sqrt(a.u*a.u+2*gravity*(sprintUp-sprintDown)))/gravity;a.lead=a.tc+.17;a.land=a.tl-a.tc;
  for(let v=clamp(1.1*(a.far-1.4)/max(.4,a.time-.75),4,6);v>2;v*=.9){// near the rope he goes at it slower
   a.v=v;a.vs=max(.8,v-slideRub*max(0,gravity*a.tl-a.u));a.ts=a.vs/(slideRub*gravity);
-  const back=v*a.lead+(a.one?sprintOut:sprintBoth);if(room>v*a.land+a.vs*a.ts/2+.50&&back<a.far-.3){a.after=a.land+a.ts+.52;a.push=1;a.at=a.tc;a.hold=back;a.left=sin(a.facing)*d[1]-cos(a.facing)*d[0]<0;return back}
+  const back=v*a.lead+sprintOut;if(room>v*a.land+a.vs*a.ts/2+.50&&back<a.far-.3){a.after=a.land+a.ts+.52;a.push=1;a.at=a.tc;a.hold=back;a.left=sin(a.facing)*d[1]-cos(a.facing)*d[0]<0;return back}
  }
  return null;
 }
@@ -31,7 +30,6 @@ function sprintP(a,r){
  // In the air a body keeps turning at one steady rate.
  const tilt=t<0?lerp(.10,.36,p1):q<0?lerp(.36,1.52,t/a.tl):lerp(lerp(1.52,1.60,clamp(q/.1)),k[2],up),yaw=(PI/2)*(1-ease(clamp((t+.15)/(.17+a.tc*.75))))+tu,open=yaw-tu;
  const o=stand();o.rel=false;o.fly=true;o.hip=[x,hy,0];o.hipR=leaning(tilt,yaw,pi0*.6);o.spine=[back,tu*.4,-bend*(1-open/2)];
- const two=a.one?0:ease(clamp((r+.28)/.25))*(1-ease(clamp((q-a.ts)/.30)));if(two){o.spine[1]+=.15*two;o.spine[2]-=.25*two}// the upper shoulder comes over to the ball
  o.head=leaning(tilt*.55,yaw*.55+.45*(1-up),-.05);
  // The near foot stands still until he has pushed. The other one comes through behind him.
  const plantX=x0-v*a.tc-.46,off=ease(clamp(t/.10)),drag=ease(p1);
@@ -43,11 +41,9 @@ function sprintP(a,r){
  const near=ease(clamp((r+.24)/.24)),keepUp=1-ease(clamp((r-.03)/.22)),tq=.28*a.tc/a.tl,kq=track(sideK,tq),hq=sprintUp+a.u*a.tc-.5*gravity*a.tc*a.tc;
  const low=[x+lerp(.42,lx,near),hy+lerp(-.06,ly,near),lerp(.16,lz,near)],oth=[x+lerp(.10,ox,near),hy+lerp(.04,oy,near),lerp(.34,oz,near)],goal=[a.back-.08,a.end.y-.02,a.one?.06:-.03],now=[x0+kq[13],hq+kq[14],kq[15]];
  for(const i of [0,1,2])low[i]+=(goal[i]-now[i])*near*keepUp;
- if(two){// both hands close on the ball. He gives a little with the landing and holds it out in front of him, off the grass, with both while he slides
-  const draw=ease(clamp((r-.04)/.34))*two;low[0]=lerp(low[0],x+.86,draw);low[1]=lerp(low[1],max(.18,hy-.05),draw);low[2]=lerp(low[2],.10,draw)
-  for(const i of [0,1,2])oth[i]=lerp(oth[i],low[i]+[-.03,.07,.10][i],two)}// both hands go if he can
+ if(!a.one){const w=ease(clamp((r+.24)/.18))*(1-ease(clamp((q-.02)/.35)));for(const i of [0,1,2])oth[i]=lerp(oth[i],low[i]+(i===2?.13:i===1?.02:-.03),w)}// both hands go if he can
  o.LH=[low[0],max(r>.03?.10:.07,low[1]),low[2]];o.RH=[oth[0],max(.07,oth[1]),oth[2]];o.LE=turn([-.2,-1,-.25]);o.RE=turn([-.6,.2,-.7]);
- const cup=-.6*ease(clamp((r+.15)/.12))*(1-ease(clamp((r-.02)/.08)))+.5*ease(clamp((r-.02)/.08));o.LW=[cup,0];o.RW=[a.one?-.2:lerp(-.2,cup,two),0];
+ const cup=-.6*ease(clamp((r+.15)/.12))*(1-ease(clamp((r-.02)/.08)))+.5*ease(clamp((r-.02)/.08));o.LW=[cup,0];o.RW=[a.one?-.2:cup,0];
  const end=q-a.ts-.34;
  if(end>0){// one knee, then up; the ball goes up if the man is out
   const s=stand(),e=ease(clamp(end/.42)),u=a.out?1:0;
