@@ -70,7 +70,24 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     print('Picture', page.evaluate(script('picture.js')), flush=True)
     # The match people play: pick, bowl one ball, finish, and join the save of a second phone.
     page.goto(url, wait_until='domcontentloaded', timeout=90000)
+    # A wrong tap costs nothing: a tap marks, the button picks, and a double tap on it does not pick the whole team.
+    page.wait_for_function("board.turn===0&&!board.mine.length")
+    free = page.evaluate("board.pool.map((m,i)=>board.his.includes(m)?-1:i).filter(i=>i>=0)")
+    page.locator(f'.card[data-i="{free[0]}"]').click();page.locator(f'.card[data-i="{free[1]}"]').click()
+    assert page.evaluate("i=>!board.mine.length&&board.turn===0&&board.chosen===board.pool[i]", free[1])
+    spot = page.locator('#takeHim').bounding_box();page.mouse.dblclick(spot['x'] + spot['width'] / 2, spot['y'] + spot['height'] / 2)
+    assert page.evaluate("i=>board.mine.length===1&&board.mine[0]===board.pool[i]", free[1])
+    page.wait_for_function("performance.now()-tookAt>720&&board.turn===0")
     page.locator('#autoPick').click();page.wait_for_function("phase==='ready'")
+    # Three picks by hand: then you say who bowls the first over, whoever you picked first.
+    page.evaluate("reset()")
+    for n in range(3):
+        page.wait_for_function("n=>!board.done&&board.turn===0&&board.mine.length===n", arg=n)
+        page.locator('.card:not(.his,.mine)').first.click();page.locator('#takeHim').click()
+    page.wait_for_function("board.done");page.wait_for_timeout(300)
+    assert page.evaluate("phase==='choose'&&remaining.every(n=>n===2)")
+    page.locator('#cards.three .card[data-i="1"]').click();page.wait_for_function("phase==='ready'")
+    assert page.evaluate("current().who.id===board.mine[1].id&&remaining.join()==='2,1,2'")
     joined = page.evaluate("""()=>{
       muted=true;const games=results.length;play();shot.tap=shot.release-tapLead;paused=true;letGo()
       if(!drafting||!Number.isFinite(shot.exitSpeed))throw Error('Match delivery failed')
