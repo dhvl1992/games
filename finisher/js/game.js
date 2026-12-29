@@ -653,6 +653,7 @@ function frame(now){
  requestAnimationFrame(frame)
  if(document.hidden||paused&&phase!=='choose'||phase==='end')return
  if(phase==='choose'){if(now-lastRender>=30&&!$('menu').open){lastRender=now;coverShot()}return}
+ if(now-lastFrame<10)return// a 120 or 144 Hz screen gets every second picture: half the heat. 60 and 90 Hz get them all
  const clock=now,told=clamp((clock-lastFrame)*.001,0,.1);let raw=told// the time the screen shows this picture, not the time the work began
  if(jolt>.01){
   jolt*=Math.exp(-raw*7.5)
