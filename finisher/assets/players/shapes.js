@@ -8,7 +8,7 @@ const Jv=Object.fromEntries(Object.entries(J).map(([k,a])=>[k,new V(...a)]));
 
 // The shirt is tucked in: it ends at the waist, a little cloth falls over the band, and the trousers start there.
 const waistLine=1.047;
-function bodyField(x,y,z){
+function plainBody(x,y,z){
  const a=abs(x);
  // An athlete: wide shoulders, a full chest, a flat stomach, narrow hips.
  let t=ell(a,y-.955,z+.004,.146,.132,.107);
@@ -38,6 +38,39 @@ function bodyField(x,y,z){
  leg+=.0038*(ankle+knee*.67)*sin(117*y+29*z-18*a+sin(49*y+24*x))
  d+=.0023*bump(y,1.124,.06)*sin(112*y+13*x+sin(40*x+8*z))
  return smin(d,leg,.03);
+}
+// Muscle and leg under it: thigh and calf, narrow shins, a sleeve that hangs in to its hem, the elbow, and the forearm. All of it is broad, so the coarse mesh can show it.
+function bodyField(x,y,z){
+ const a=abs(x),s=x<0?-1:1;let X=x,Y=y,Z=z,d=0;
+ if(y<1.0&&a<.24){
+  const dx=a-.104,ft=1-smooth(.83,.96,y),front=smooth(-.065,.065,z),thigh=bump(y,.712,.132),calf=bump(y,.365,.09),shin=bump(y,.25,.15);
+  X-=s*dx*ft*smooth(.003,.046,a)*(.074*thigh+.063*calf-.13*shin-.17*bump(y,.135,.073)-.075*bump(y,.52,.05));
+  Z-=ft*(.006*thigh*front-.018*calf*(1-front)+.011*shin*(1-front)+.006*bump(y,.55,.05)*front);
+  if(y<.17)Y+=.018*smooth(.158,.11,y)
+ }else if(a>=.177&&y>1.3){
+  const A=Math.atan2(y-1.43,z+.01),outer=smooth(-.031,.022,y-1.43),on=smooth(.177,.20,a);
+  d=.008*bump(a,.222,.053)-.010*bump(a,.37,.062)-.004*bump(a,.39,.02)-.004*bump(a,.47,.03)+.004*bump(a,.582,.03)+.0045*bump(a,.492,.047)*outer-.005*bump(a,.592,.076)*(1-outer)+.0034*cos(3*A+a*7)*bump(a,.53,.075);
+  d*=on;Z+=.004*bump(a,.467,.027);Y+=.003*bump(a,.44,.05)
+ }else if(y>1.045&&y<1.45)d=(.006*bump(y,1.175,.135)+.004*bump(y,1.325,.079)-.0045*bump(a,.097+.075*(y-1.21),.022)*bump(y,1.223,.137))*smooth(1.045,1.072,y)*smooth(.18,.157,a)*smooth(1.442,1.377,y);
+ return plainBody(X,Y,Z)-d
+}
+// The folds in the cloth: how high it stands at each place. A fold is a ridge with a dent beside it. The same lines are in clothes.js (foldGL), where every pixel
+// takes the light by them. Here they only move the outline, so the body needs no more points than before.
+function foldAt(x,y,z){
+ const a=abs(x),dx=a-.104,s=x<0?-1:1,rg=(d,w)=>bump(d,0,w)-.62*bump(d,-1.38*w,w*.72);
+ if(y<1.045&&a<.24){
+  const f=smooth(-.065,.065,z),q=y+s*.013+.18*dx+.004*sin(38*dx+z*18);
+  return (.0042*rg(q-.75+.31*dx+.32*z,.018)*bump(dx,-.047,.046)+.0062*rg(q-.615-.44*dx,.018)*bump(dx,-.027,.056)+.0048*rg(q-.588+.38*dx,.013)*f+.0065*rg(q-.454-.35*dx,.019)
+   +.0045*rg(q-.5+.4*dx,.015)*(1-f)+.0045*rg(q-.224+.3*dx,.013)+.004*rg(q-.15-.4*dx,.014)-.005*bump(dx,.028+sin(y*11)*.012,.013)*bump(y,.78,.19)*f+.0026*rg(dx+.02-.055*(y-.44),.014)*bump(y,.68,.22)*f
+   -.0045*rg(y-.89-.38*a-.39*z,.015)*smooth(.015,.10,a)*smooth(.0,.05,z))*(y>.8?smooth(0,.03,a):1)
+ }
+ if(a<.177&&y<1.48){
+  const q=y+.009*sin(17*x+2)+.011*sin(z*24);
+  return (.007*rg(q-1.096-.17*x,.014)+.004*rg(q-1.136+.38*x,.016)*bump(x,.02,.12)+.0068*rg(q-1.19+.55*x,.016)*bump(x,.113,.085)+.006*rg(q-1.182-.60*x,.015)*bump(x,-.115,.083)
+   +.0055*rg(q-1.242+.12*x-.52*a,.011)*smooth(.048,.124,a)+.0036*rg(q-1.27-.69*a,.012)*smooth(.064,.14,a))*smooth(1.045,1.072,y)*smooth(.167,.140,a)*smooth(1.442,1.377,y)
+ }
+ if(a<.40&&y>1.3){const A=Math.atan2(y-1.43,z+.01);return (.004*rg(a-.304+.037*sin(A+.51),.018)+.003*rg(a-.352+.018*cos(2*A),.015)+.003*sin(4*A-a*7)*bump(a,.33,.06))*smooth(.177,.20,a)*smooth(.358,.330,a)}
+ return 0
 }
 function headField(x,y,z){
  const a=abs(x);
@@ -81,7 +114,7 @@ const mirror=g=>{const m=g.clone().scale(-1,1,1),i=m.index.array;for(let k=0;k<i
 function makeBody(res){
  const bodyGeo=sculpt(bodyField,[-.84,.02,-.22],[.84,1.62,.22],res);
 // which joint moves which part
- const p=bodyGeo.attributes.position,I=[],Wt=[],s=(a,b,v)=>ease(clamp((v-a)/(b-a)));
+ const p=bodyGeo.attributes.position,nr=bodyGeo.attributes.normal,I=[],Wt=[],s=(a,b,v)=>ease(clamp((v-a)/(b-a)));
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),a=abs(x),S=x>=0?'L':'R',w={};
   const arm=y>1.18?s(.125,.235,a-clamp(1.40-y,0,.2)*-.0+clamp(1.36-y,0,.12)*-.9):0,leg=1-s(.845,.985,y+(.05-a)*.5);
@@ -90,6 +123,7 @@ function makeBody(res){
   if(leg>0){const k=1-s(.455,.575,y),f=1-s(.085,.13,y);w['th'+S]=rest*leg*(1-k);w['sh'+S]=rest*leg*k*(1-f*.4);w['ft'+S]=rest*leg*k*f*.4}
   const t=rest*(1-leg),u=s(1.00,1.14,y),q=s(1.14,1.30,y),n=s(1.49,1.56,y);
   w.hips=t*(1-u);w.spine=t*u*(1-q);w.chest=t*u*q*(1-n);w.head=t*u*q*n;
+  if(res<.03){const h=foldAt(x,y,p.getZ(i));p.setXYZ(i,x+nr.getX(i)*h,y+nr.getY(i)*h,p.getZ(i)+nr.getZ(i)*h)}
   const top=Object.entries(w).filter(e=>e[1]>.002).sort((m,n)=>n[1]-m[1]).slice(0,4),sum=top.reduce((m,e)=>m+e[1],0);
   for(let k=0;k<4;k++){I.push(top[k]?boneId[top[k][0]]:0);Wt.push(top[k]?top[k][1]/sum:0)}
  }
