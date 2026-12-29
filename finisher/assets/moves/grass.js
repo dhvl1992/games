@@ -38,22 +38,37 @@ function lowestOf(meshes,bone){
  }
  return low
 }
+// How far beyond what a shoulder allows the elbow would be turned, or the arm be inside his own body.
+function tooFar(f,s,S,E,W){const z=jointTurn(f.b.chest.quaternion,gT.copy(E).sub(S),gB.copy(W).sub(E),s==='L'?1:-1,false);return clamp((z.fold-.30)/.25)*max(0,abs(z.turn)-1.55)+(max(0,.036-bodyGap(E))+max(0,.034-bodyGap(gB.copy(E).lerp(W,.5))))*22}
 function handsUp(p){
  const f=p.fig,b=f.b
  for(const s of ['L','R']){
-  const ha=b['ha'+s],fa=b['fa'+s];if(ha.position.y>.24&&fa.position.y>.06)continue
+  const ha=b['ha'+s],fa=b['fa'+s];if(ha.position.y>.24&&fa.position.y>.06&&f.elbowSide?.[s][2]==null)continue
   const S=f.shoulder[s],W=ha.position.clone(),sg=s==='L'?1:-1,parts=f.gloveParts?.[s]||((f.gloveParts||(f.gloveParts={}))[s]=f.hand?[f.hand[s]]:ha.children.filter(m=>m.isMesh&&m.geometry.attributes.position))
   const reach=(to,pole)=>{const q=ha.quaternion.clone(),was=jold.copy(ha.position).sub(fa.position).normalize().clone();f.limb(b['ua'+s],fa,ha,S.clone(),to,.29,.26,pole,new V(sg,0,0),1,.185);ha.quaternion.copy(jfoot.setFromUnitVectors(was,jlow.copy(ha.position).sub(fa.position).normalize()).multiply(q))}
   // The elbow: it swings round the line from shoulder to hand just as far as it must, and stays on the side it chose.
-  const side=f.elbowSide||(f.elbowSide={L:[0,-9],R:[0,-9]}),hold=.062
-  if(W.y<.045||fa.position.y<hold){
+  const side=f.elbowSide||(f.elbowSide={L:[0,-9,null],R:[0,-9,null]}),hold=.062
+  // side: [the way out he chose, when, how far from straight up the elbow is]. On the way back out of the grass he also takes his time.
+  const step=poseTime-side[s][1],flow=step>=0&&step<.1&&side[s][2]!=null&&!p.snap
+  if(W.y<.045||fa.position.y<hold||flow){
+   const was=flow?side[s][0]:0,past=side[s][2],most=(flow?step:1/60)*50
    for(let n=0;n<3;n++){
     W.y=max(W.y,.047);swingAxes(S,W,fa.position);const E=swingJoint(S,W,.29,.26,0),c=E.y,h=gA.copy(E).sub(S).dot(ja),mid=c-h*ja.y,A=h*hypot(ja.y,jb.y)
-    if(c>=hold){reach(W.clone(),E.clone().sub(S));break}
     if(mid+A<hold){W.y+=(hold-mid-A)*2+.002;reach(W.clone(),fa.position.clone().sub(S));continue}
-    const top=Math.atan2(jb.y,ja.y),half=Math.acos(clamp2((hold-mid)/max(1e-5,A),-1,1)),one=wrapA(top-half),two=wrapA(top+half),was=abs(poseTime-side[s][1])<.6?side[s][0]:0
-    const th=was?(was<0?one:two):abs(one)<=abs(two)?one:two;side[s]=[th===one?-1:1,poseTime]
-    reach(W.clone(),swingJoint(S,W,.29,.26,th).clone().sub(S));break
+    if(A<.004){side[s][2]=null;reach(W.clone(),E.clone().sub(S));break}
+    const top=Math.atan2(jb.y,ja.y),half=mid-A>=hold?PI:Math.acos(clamp2((hold-mid)/A,-1,1)),at=th=>swingJoint(S,W,.29,.26,th);let go=0,pick=0
+    if(c<hold){
+     const one=wrapA(top-half),two=wrapA(top+half)
+     // Of the two ways out of the grass he takes the near one, or the other if his shoulder does not allow it. If neither is free, the whole hand comes up a little more.
+     const c1=tooFar(f,s,S,at(one),W),c2=tooFar(f,s,S,at(two),W);const near=was||(abs(one)<=abs(two)?-1:1),mine=near<0?c1:c2,his=near<0?c2:c1;pick=mine<(was?.22:.45)||his>mine-.1?near:-near;go=pick<0?one:two
+     if(min(c1,c2)>.12&&W.y<.20&&n<2){W.y+=.025;reach(W.clone(),at(go).clone().sub(S));continue}
+    }
+    // He gets there over the top, at the speed of an arm, but not on a way through his own body.
+    const from=clamp2(flow?past:wrapA(-top),-half,half);let way=wrapA(go-top)-from;if(half===PI)way=wrapA(way);let phi=from+clamp2(way,-most,most);phi=half===PI?wrapA(phi):clamp2(phi,-half,half)
+    if(bodyGap(gB.copy(at(top+phi)).lerp(W,.5))<.012)phi=wrapA(go-top)
+    const home=c>=hold&&abs(wrapA(go-top-phi))<.02;side[s]=[pick||was,poseTime,home?null:phi]
+    if(home&&W.distanceToSquared(ha.position)<1e-8)break
+    reach(W.clone(),at(home?0:top+phi).clone().sub(S));break
    }
    W.copy(ha.position)
   }

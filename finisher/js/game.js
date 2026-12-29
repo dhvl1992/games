@@ -668,7 +668,7 @@ function frame(now){
  tuneQuality((clock-lastFrame)*.001);lastFrame=clock;raw=smoothStep(told)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
-  const tail=shot.appeal?shot.appeal.end:shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:shot.act?.after||.95}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
+  const tail=shot.appeal?shot.appeal.end:shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:shot.act?.after||.95,take:shot.act?.after}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
   const end=shot.contact+shot.duration
   const rel=elapsed-shot.release,nearBat=elapsed>shot.contact-.39&&elapsed<shot.contact+.1
   const tight=shot.relay?.close&&abs(elapsed-end-shot.relay.launch-shot.relay.flight)<.35

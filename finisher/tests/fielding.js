@@ -18,19 +18,28 @@
   if((!Object.values(m).every(v=>typeof v==='object'||Number.isFinite(v))||m.miss>.12||m.hand>17||m.elbow>(name[0]==="r"?17:13)||m.foot>13||m.knee>(name[0]==="r"?18:15)||m.hips>8||m.low<.03)&&a.side||m.miss>.2&&a.save)out.failures.push(name)
  }
  // The two great catches (flying.js): free fall while he is in the air, the ball in his hands and never on the grass, joints inside what a body can do.
- for(const [name,h,far] of [['fly',1.6,14],['fly high',1.85,16],['fly slow',1.7,8],['fall',2.25,.06],['fall high',2.45,.06]]){
-  const fly=name[1]==='l',a={p,kind:fly?'dive':'leap',fly,fall:!fly,out:true,time:3,far,dir:[0,1],end:new V(0,h,3)};
-  if(fly)a.back=flyFit(a);else{a.back=.06;a.up=sqrt(2*clamp(h-2.10,.14,.55)/gravity);a.lead=a.up+.24;a.after=fallAfter(a.up)}
+ for(const [name,h,far] of [['fly',1.6,14],['fly high',1.85,16],['fly slow',1.7,8],['fall',2.25,.06],['fall high',2.45,.06],['seat',.95,14],['seat high',1.2,12],['seat low, slow',.8,6]]){
+  const seat=name[0]==='s',fly=name[1]==='l',a={p,kind:fly||seat?'dive':'leap',fly,seat,fall:!fly&&!seat,out:true,time:3,far,dir:[0,1],end:new V(0,h,3)};
+  if(fly)a.back=flyFit(a);else if(seat)a.back=seatFit(a);else{a.back=.06;a.up=sqrt(2*clamp(h-2.10,.14,.55)/gravity);a.lead=a.up+.24;a.after=fallAfter(a.up)}
   p.position.set(0,0,3-a.back);p.face=0;p.slot=null;p.act=null;p.slid=null;p.snap=p.fresh=true;p.feet=null;const F=[],b=p.fig.b;
-  for(let k=round(-a.lead*D);k<=a.after*D;k++){const r=k/D;poseAct(p,a,r,1/D,0);F.push({r,palm:p.palm.clone(),...Object.fromEntries(['haL','haR','faL','faR','shL','shR','ftL','ftR','hips','head'].map(n=>[n,b[n].position.clone()]))})}
+  for(let k=round(-a.lead*D);k<=a.after*D;k++){const r=k/D;p.clock=r;poseAct(p,a,r,1/D,0);F.push({r,palm:p.palm.clone(),...Object.fromEntries(['haL','haR','faL','faR','shL','shR','ftL','ftR','hips','head'].map(n=>[n,b[n].position.clone()]))})}
   const m={hand:0,elbow:0,knee:0,foot:0,hips:0,low:9,ball:9},T={};
   for(let i=6;i<F.length;i++){const q=F[i-1],c=F[i];for(const [k,v] of [['hand',['haL','haR']],['elbow',['faL','faR']],['knee',['shL','shR']],['foot',['ftL','ftR']],['hips',['hips']]])for(const n of v){const x=c[n].distanceTo(q[n])*D;if(x>m[k]){m[k]=x;T[k]=+c.r.toFixed(2)}}
-   for(const n of ['haL','haR','ftL','ftR','shL','shR','head','hips'])m.low=min(m.low,c[n].y);if(c.r>.02)m.ball=min(m.ball,c.palm.y)}
+   for(const n of ['haL','haR','ftL','ftR','shL','shR','head','hips'])m.low=min(m.low,c[n].y);if(c.r>.02&&c.palm.y<m.ball){m.ball=c.palm.y;T.ball=+c.r.toFixed(2)}}
   const hit=F.find(f=>f.r>=0);m.miss=hit.palm.distanceTo(a.end);
   // How fast his hips gain speed downwards, in the middle of the flight: it has to be gravity.
   if(fly){const e=12,i0=F.findIndex(f=>f.r>=-a.tc+.10),i1=F.findIndex(f=>f.r>=a.land-.06);m.fall=0;for(let i=i0;i<i1;i++){const v=-(F[i+e].hips.y-2*F[i].hips.y+F[i-e].hips.y)*(D/e)**2;m.fall=max(m.fall,abs(v-gravity))}}
   for(const k in m)m[k]=+m[k].toFixed(2);m.when=T;out.moves[name]=m;
   if(!Object.values(m).every(v=>typeof v==='object'||Number.isFinite(v))||m.miss>.12||m.hand>17.5||m.elbow>19||m.foot>14||m.knee>13||m.hips>8||m.low<.01||m.ball<.06||m.fall>.5)out.failures.push(name)
+ }
+ // The juggled catch (great.js): his hands are at the ball each of the three times, and between them it only falls.
+ for(const [name,x,h] of [['juggle',.1,1.2],['juggle, high',-.3,1.5],['juggle, low',.2,.9]]){
+  const a={p,kind:'take',air:true,out:true,time:1,far:.4,back:.3,dir:[0,1],end:new V(x,h,.32),spot:new V()},s={time:1,impact:new V(0,1,20)},b=p.fig.b,m={hand:0,elbow:0,ball:0},T={},touch=[],was={},v=new V();let old=null;a.toBall=0;juggleFit(a,s);const J=a.juggle
+  p.position.set(0,0,0);p.face=0;p.slot=1;p.act=null;p.slid=null;p.snap=p.fresh=true;p.feet=null;ball.position.copy(a.end)
+  for(let k=round(-.4*D);k<=(a.after+.2)*D;k++){const r=k/D;poseAct(p,a,r,1/D,0,r);const at=J.T.findIndex(t=>abs(t-r)<.5/D);if(at>=0)touch.push(min(...['haL','haR'].map(n=>b[n].getWorldPosition(new V()).distanceTo(J.P[at]))))
+   for(const [n,js] of [['hand',['haL','haR']],['elbow',['faL','faR']]])for(const j of js){const q=b[j].position.clone();if(was[j]&&r>-.3){const w=q.distanceTo(was[j])*D;if(w>m[n]){m[n]=w;T[n]=+r.toFixed(2)}}was[j]=q}
+   if(r>=0&&r<=J.done){juggleBall(a,r,v);if(old)m.ball=max(m.ball,v.distanceTo(old)*D);old=v.clone()}}
+  m.touch=max(...touch);for(const n in m)m[n]=+m[n].toFixed(2);m.when=T;out.moves[name]=m;p.act=null;if(touch.length!==3||!(m.touch<.22&&m.hand<13&&m.elbow<13&&m.ball<6))out.failures.push(name)
  }
  // A six knocked back (saves.js): run, jump, landing, after the ball, pick up. Speeds over the ground, his run included; the ball never jumps.
  const free=Math.random;let seed=5;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)// the same men every time
@@ -97,13 +106,15 @@
  }
  // A few thousand balls.
  const random=Math.random;let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
- const c={palms:0,turned:0,gap:0,tips:0,fly:0,fallen:0,balls:0,fours:0,saved:0,side:0,slide:0,sprint:0,throws:0,direct:0,runouts:0,byDirect:0,stumped:0,caught:0,errors:0,walks:0,stumps:9,batter:9,beside:0,touch:9}
+ const c={palms:0,turned:0,gap:0,tips:0,fly:0,fallen:0,balls:0,fours:0,saved:0,side:0,slide:0,sprint:0,seat:0,juggled:0,throws:0,direct:0,runouts:0,byDirect:0,stumped:0,caught:0,errors:0,walks:0,stumps:9,batter:9,beside:0,touch:9}
  level=0;streak=0;newMind();lastKits=[];drawMatch();history=[]
  for(let k=0;k<3000;k++){
   balls=18;active=k%3;shot=null;fieldPick=k%4;around=false;arrange();stance=readBatter();commit()
   selection={x:between(-.24,.32),L:between(1,8),speed:current().stock,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*65}
   const s=shot=decide();c.balls++;if(s.run===4&&!s.wicket)c.fours++;if(s.saved)c.saved++;if(s.wicket==='Stumped')c.stumped++;if(s.wicket==='Caught')c.caught++
-  const a=s.act;if(a?.kind==='dive'&&!a.lost)c[a.fly?'fly':a.sprint?'sprint':a.side?'side':'slide']++;if(a?.fall)c.fallen++
+  const a=s.act;if(a?.side&&a.air&&a.p!==bowler&&!a.p.slot&&a.p!==keeper&&hypot(a.end.x,max(0,abs(a.end.z)-10.06))>ringAt)c.errors++// in the deep he dives the way he runs
+  if(a?.seat)c.seat++;if(a?.juggle){c.juggled++;if(s.wicket!=='Caught'||a.juggle.done<.8||a.juggle.done>1.5)c.errors++}
+  if(a?.kind==='dive'&&!a.lost)c[a.fly?'fly':a.sprint?'sprint':a.side?'side':'slide']++;if(a?.fall)c.fallen++
   if(s.tipped){c.tips++;if(!a?.tip||s.run!==2||s.wicket||hypot(a.end.x,a.end.z)>rope||hypot(...a.from)>rope||hypot(a.next.end.x,a.next.end.z)>rope)c.errors++}
   else if(s.saved&&(!a||!a.save||s.run!==2||hypot(a.end.x,a.end.z)>rope))c.errors++
   planReturn(s);const r=s.relay
@@ -127,10 +138,11 @@
    for(const p of men){p.act=null;p.moving=p.covering=p.receiving=false;p.snap=p.fresh=true}
   }
  }
+ if(c.seat<1)out.failures.push('new catches')
  if(c.walks<100||c.stumps<.30||c.batter<.15||c.touch<-.02)out.failures.push('solid bodies')
  // Joints: over real balls no arm inside the body, no elbow and no knee turned further than a shoulder or a hip allows. A few moments of change are allowed.
  {const j=out.joints={grass:9,frames:0,arm:0,elbow:0,knee:0,deep:0},put=(a,b)=>a.clone().sub(b);level=0;newMind()
-  for(let k=0;k<70;k++){balls=12;active=k%3;fieldPick=k%4;shot=null;arrange();stance=readBatter();commit();selection={x:between(-.24,.4),L:between(1,8),speed:current().stock,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*60};const s=shot=decide(),a=s.act;if(!a)continue
+  for(let k=0;k<600&&j.frames<9000;k++){balls=12;active=k%3;fieldPick=k%4;shot=null;arrange();stance=readBatter();commit();selection={x:between(-.24,.4),L:between(1,8),speed:current().stock,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*60};const s=shot=decide(),a=s.act;if(!a)continue
    planReturn(s);const p=a.p,f=p.fig,b=f.b;p.snap=p.fresh=true;p.act=null;p.rt=null;p.mt=-9;p.feet=null
    for(let t=max(0,s.time-.8);t<s.time+1.6;t+=1/60){moveField(s,min(t,s.time),max(0,t-s.time));sample(s,min(t,s.time),ball.position);poseTime+=1/60;p.clock=t-s.time;poseFielder(p,s.contact+t,1/60);j.frames++;for(const q of ['L','R'])j.grass=min(j.grass,lowestOf(f.hand?[f.hand[q]]:b['ha'+q].children.filter(m=>m.isMesh),b['ha'+q]),b['fa'+q].position.y-.05,f.shoulder[q].y-.06);bodyNow(f)
     for(const q of ['L','R']){const sg=q==='L'?1:-1,E=b['fa'+q].position,W=b['ha'+q].position,T=b['th'+q].position,K=b['sh'+q].position,g=min(bodyGap(E),bodyGap(E.clone().lerp(W,.5)),bodyGap(W))

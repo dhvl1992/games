@@ -65,7 +65,7 @@ function dramaBall(s,t){
  const tell=(...a)=>{s.told=true;stamp(...a)}
  if(s.wicket==='Bowled'){if(ended>=0){tell('Bowled!',s.batter.name);wicketNoise(.26)}}
  else if(s.wicket==='Stumped'){if(ended>=stumpTime3){tell('Stumped!',s.batter.name);wicketNoise(.26)}}
- else if(s.wicket==='Caught'){if(ended>=.05){tell('Caught!',s.batter.name);wicketNoise(.10)}}
+ else if(s.wicket==='Caught'){const J=s.act?.juggle;if(J&&ended>=0&&!s.gasped){s.gasped=true;gasp(.5+.4*s.heat)}if(ended>=.05+(J?.done||0)){tell('Caught!',s.batter.name);wicketNoise(.10)}}
  else if(s.wicket==='Run out'){tell('Run out!',s.dismissed.name);wicketNoise(.26)}
  else if(s.saved&&ended>=.05)tell('Saved!',s.tipped?'Two instead of six':'Two instead of four')
  else if(s.run===6&&ended>=0)tell('Six',carry(s)+' metres','bad')
