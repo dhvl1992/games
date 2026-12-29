@@ -6,6 +6,18 @@ float ln(float d,float w,float f){return 1.-smoothstep(w-f,w+f,abs(d));}
 float hash3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float crease(vec3 p){float a=noise3(p),b=noise3(p*2.1+7.);return (1.-abs(a*2.-1.))*.75+(1.-abs(b*2.-1.))*.25;}
+// The folds of shapes.js (foldAt), line by line.
+float bp(float x,float w){x/=w;return exp(-x*x);}
+float rg(float d,float w){return bp(d,w)-.62*bp(d+1.38*w,w*.72);}
+float legFold(vec3 p,float a){float s=p.x<0.?-1.:1.,dx=a-.104,z=p.z,y=p.y,f=smoothstep(-.065,.065,z),q=y+s*.013+.18*dx+.004*sin(38.*dx+z*18.);
+ return (.0042*rg(q-.75+.31*dx+.32*z,.018)*bp(dx+.047,.046)+.0062*rg(q-.615-.44*dx,.018)*bp(dx+.027,.056)+.0048*rg(q-.588+.38*dx,.013)*f+.0065*rg(q-.454-.35*dx,.019)
+ +.0045*rg(q-.5+.4*dx,.015)*(1.-f)+.0045*rg(q-.224+.3*dx,.013)+.004*rg(q-.15-.4*dx,.014)-.005*bp(dx-.028-sin(y*11.)*.012,.013)*bp(y-.78,.19)*f+.0026*rg(dx+.02-.055*(y-.44),.014)*bp(y-.68,.22)*f
+ -.0045*rg(y-.89-.38*a-.39*z,.015)*smoothstep(.015,.10,a)*smoothstep(0.,.05,z))*(y>.8?smoothstep(0.,.03,a):1.);}
+float shirtFold(vec3 p,float a){float x=p.x,q=p.y+.009*sin(17.*x+2.)+.011*sin(p.z*24.);
+ return (.007*rg(q-1.096-.17*x,.014)+.004*rg(q-1.136+.38*x,.016)*bp(x-.02,.12)+.0068*rg(q-1.19+.55*x,.016)*bp(x-.113,.085)+.006*rg(q-1.182-.60*x,.015)*bp(x+.115,.083)
+ +.0055*rg(q-1.242+.12*x-.52*a,.011)*smoothstep(.048,.124,a)+.0036*rg(q-1.27-.69*a,.012)*smoothstep(.064,.14,a))*smoothstep(1.045,1.072,p.y)*(1.-smoothstep(.140,.167,a))*(1.-smoothstep(1.377,1.442,p.y));}
+float sleeveFold(vec3 p,float a){float A=atan(p.y-1.43,p.z+.01);
+ return (.004*rg(a-.304+.037*sin(A+.51),.018)+.003*rg(a-.352+.018*cos(2.*A),.015)+.003*sin(4.*A-a*7.)*bp(a-.33,.06))*smoothstep(.177,.20,a)*(1.-smoothstep(.330,.358,a));}
 float cr(float near,vec3 p){return near>.01?crease(p):0.;}
 `;
 const paintGL=`
@@ -53,6 +65,12 @@ const paintGL=`
   if(q.z>0.)col*=1.-.22*near*ln(q.x-.006,.0012,aw)*smoothstep(.915,.93,q.y)*(1.-onBand);
   fold+=near*sin(q.y*150.+way*2.)*.0035*(1.-smoothstep(.13,.20,q.y));}
  fold*=near*max(smoothstep(.0,.03,abs(ax-.17)),1.-smoothstep(1.21,1.26,q.y))*max(smoothstep(.0,.025,abs(q.y-1.26)),1.-smoothstep(.14,.17,ax))*smoothstep(.0,.008,abs(q.y-WAIST));
+
+ // The big folds can be seen from further away than the fine creases.
+ float mid=1.-smoothstep(.007,.016,ay);
+ if(mid>.01&&uFold>0.){float h=ax>.17&&q.y>1.26?sleeveFold(q,ax)*(1.-skin):q.y>WAIST?shirtFold(q,ax)*(1.-skin):legFold(q,ax);
+  h*=mid*uFold;fold+=h;col*=1.+clamp(h*24.,-.28,.16);}
+ if(ax>.39&&q.y>1.26)col*=1.-.23*bp(ax-uSleeve-.008,.016)*skin;// the shadow below the hem
  diffuseColor.rgb=col*mix(vColor,vec3(1.)-(vec3(1.)-vColor)*vec3(.72,.95,1.),skin);`;
 const bumpGL=`
  {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(fold),hy=dFdy(fold);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);
@@ -69,13 +87,14 @@ function shirtText(name,num,front,ink,frontInk=ink){
  g.restore();
  const t=new THREE.CanvasTexture(k);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
+const foldU={value:1.6};// how deep the folds look
 const skins=['#a66c49','#94603f','#bd8259','#845437','#d09a74'];
 function clothes(kit,skinTone,text){
- const u={uShirt:{value:C(kit.shirt)},uTrim:{value:C(kit.trim)},uTrim2:{value:C(kit.stripe)},uPants:{value:C(kit.pants)},uSkin:{value:C(skinTone)},uSleeve:{value:kit.sleeve||.398},uSecond:{value:C(kit.second)},uArm:{value:kit.arm||0},uPat:{value:kit.pat||0},uText:{value:text}};
+ const u={uShirt:{value:C(kit.shirt)},uTrim:{value:C(kit.trim)},uTrim2:{value:C(kit.stripe)},uPants:{value:C(kit.pants)},uSkin:{value:C(skinTone)},uSleeve:{value:kit.sleeve||.398},uSecond:{value:C(kit.second)},uArm:{value:kit.arm||0},uPat:{value:kit.pat||0},uFold:foldU,uText:{value:text}};
  const m=new THREE.MeshPhongMaterial({vertexColors:true,specular:'#3a2a20',shininess:22});m.userData.u=u;
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
   s.vertexShader='varying vec3 vRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRest=position;');
-  s.fragmentShader='#define WAIST 1.047\nvarying vec3 vRest;uniform vec3 uShirt,uTrim,uTrim2,uPants,uSkin,uSecond;uniform float uSleeve,uArm;uniform int uPat;uniform sampler2D uText;\n'+creaseGL+s.fragmentShader.replace('#include <color_fragment>',paintGL).replace('#include <specularmap_fragment>','float specularStrength=mix(.05,1.,skin);').replace('#include <normal_fragment_maps>',bumpGL)};
+  s.fragmentShader='#define WAIST 1.047\nvarying vec3 vRest;uniform vec3 uShirt,uTrim,uTrim2,uPants,uSkin,uSecond;uniform float uSleeve,uArm,uFold;uniform int uPat;uniform sampler2D uText;\n'+creaseGL+s.fragmentShader.replace('#include <color_fragment>',paintGL).replace('#include <specularmap_fragment>','float specularStrength=mix(.05,1.,skin);').replace('#include <normal_fragment_maps>',bumpGL)};
  m.customProgramCacheKey=()=>'cloth';return m;
 }
 function faceMat(skinTone,beard){
