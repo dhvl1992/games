@@ -22,11 +22,15 @@ const peakGeo=(wide,long,y,rx,rz,cz,drop,thick=.0035)=>surf(30,14,(u,v)=>{
 },(u,v)=>.80+.2*sin(tau*v),{wrap:false,out:[0,y,cz+rz+long/2]});
 G.helmet=fuse([shellGeo(1.822,.113,.127,.133,1.695,-.008,helmetRim,{groove:(a,q)=>-.0035*bump(a,0,.16)*smooth(.1,.3,q)+.0016*bump(abs(a),.34,.035)*smooth(.15,.3,q)*(1-smooth(.8,.95,q))}),
  peakGeo(1.12,.062,1.716,.106,.121,-.008,.016)]);
-// Padding, vents, ear guards, chin strap: black.
-const vents=[];for(const s of [-1,1])for(let i=0;i<3;i++)vents.push(pillow([s*(.0775-.006*i),1.775+.003*i,-.062+.044*i],[.0035,.0045,.014],{turn:[0,0,s*.62],n:10}));
-for(const s of [-1,1]){vents.push(pillow([s*.101,1.652,-.006],[.010,.036,.034],{n:12}),pillow([s*.1125,1.655,.012],[.0035,.011,.011],{n:10}));
- vents.push(surf(8,14,(u,v)=>{const a=tau*u,t=v,x=s*lerp(.094,.006,smooth(.15,1,t)),y=lerp(1.63,1.553,smooth(0,.8,t)),z=lerp(.02,.058,t);return [x+cos(a)*.0025,y+sin(a)*.007,z]},1,{out:[s*.05,1.59,.04]}))}
-G.helmetDark=tint(fuse(vents),dark);
+// Air holes, ear pieces with their bolts, chin strap.
+const vents=[],steelGrey='#9aa3b0';
+for(const s of [-1,1]){
+ // Two rows of slits, each one lying in the shell.
+ for(let i=0;i<5;i++){const top=i>2,z=top?-.030+.040*(i-3):-.066+.044*i,y=top?1.796:1.764+.004*i,x=.113*sqrt(max(0,1-((y-1.695)/.127)**2-((z+.008)/.133)**2));vents.push(tint(pillow([s*x,y,z],[.0042,.0044,top?.0105:.0135],{turn:[0,s*z*6,s*(top?.95:.56)],n:8}),'#0f1218'))}
+ vents.push(tint(pillow([s*.108,1.654,-.012],[.0100,.037,.037],{n:14,power:.8}),dark),tint(pillow([s*.1165,1.655,-.010],[.0042,.0225,.0225],{n:12,power:.95}),'#3b4252'),tint(pillow([s*.1200,1.655,-.010],[.0022,.0135,.0135],{n:10,power:.95}),'#12151b'));
+ for(const y of [1.652,1.686])vents.push(tint(pillow([s*.1165,y,.027],[.0040,.0055,.0055],{n:8,power:.95}),steelGrey));
+ vents.push(tint(surf(8,14,(u,v)=>{const a=tau*u,t=v,x=s*lerp(.094,.006,smooth(.15,1,t)),y=lerp(1.63,1.553,smooth(0,.8,t)),z=lerp(.02,.058,t);return [x+cos(a)*.0025,y+sin(a)*.007,z]},1,{out:[s*.05,1.59,.04]}),dark))}
+G.helmetDark=fuse(vents);
 const badge=(z,y,r=.0165)=>fuse([tint(pillow([0,y,z],[r,r,.0035],{power:.9,n:20,turn:[-.18,0,0]}),'#e9b04a'),tint(pillow([0,y+.0005,z+.0026],[r*.74,r*.74,.0026],{power:.9,n:18,turn:[-.18,0,0]}),navyPad),tint(pillow([0,y+.001,z+.0042],[r*.34,r*.34,.0022],{power:.9,n:12,turn:[-.18,0,0]}),'#e9b04a')]);
 G.badge=badge(.1225,1.752);
 // Face guard: one frame of bent steel bars, fixed at the ears.
@@ -40,30 +44,43 @@ G.cap=fuse([shellGeo(1.812,.0895,.108,.111,1.702,-.012,a=>1.706-.012*smooth(1.2,
  peakGeo(.98,.078,1.707,.084,.098,-.012,.020,.0028),pillow([0,1.813,-.012],[.008,.004,.008],{power:1})]);
 G.capBadge=badge(.1015,1.748,.0135);
 
-// --- shoe: sole, upper, side stripes, laces, a dark collar
+// A thin cord through some points, painted in one colour.
+const cord=(pts,r,col,n=0)=>{const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new V(...p))),n||pts.length*2,r,5);g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3));return tint(g,col)};
+
+// --- shoe: a dark outsole, a white midsole in two layers, the upper, a toe cap, stripes and a heel piece sewn on, laces
 G.shoeL=(()=>{
  const last=(p,x,z)=>{const t=(p[2]-.03)/.125;p[0]+=.004*t-.104*0;p[0]=.104+(p[0]-.104)*(t<0?lerp(1,.80,clamp(-t)):lerp(1,.90,clamp(t)**2))};
- const up=[[.013,.0435,.126,.104,.036],[.022,.0445,.126,.104,.036],[.034,.0440,.123,.104,.034],[.046,.0425,.116,.104,.029],[.057,.0405,.105,.104,.020],[.068,.0385,.091,.104,.008],[.079,.0375,.075,.104,-.004],[.092,.0385,.061,.104,-.013],[.105,.0405,.056,.104,-.017],[.116,.0425,.055,.104,-.018],[.119,.0395,.052,.104,-.018],[.112,.035,.047,.104,-.018]];
- const upper=loft(up.flatMap((r,i)=>i<up.length-1?[r,r.map((x,k)=>(x+up[i+1][k])/2)]:[r]),{n:56,power:.86,mod:(p,x,z)=>last(p,x,z),col:(u,v,p)=>{const side=abs(p[0]-.104)>.030,y=p[1],s=p[2]-.02+y*.55;if(v>.93)return .22;if(side&&y>.028&&y<.082)for(const k of [0,.021,.042])if(abs(s-k)<.0052)return [.06,.10,.22];return .80+.2*smooth(.013,.04,y)}});
- const sole=loft([[0,.041,.124,.104,.036],[.003,.0455,.131,.104,.036],[.012,.0465,.132,.104,.036],[.017,.0455,.130,.104,.036],[.018,.040,.12,.104,.036]],{n:40,power:.82,mod:last,col:(u,v)=>v<.3?.35:.74});
- const L=[sole,upper];for(let i=0;i<4;i++)L.push(pillow([.104,.079-.0085*i,.040+.0185*i],[.020,.0028,.0042],{turn:[.45,0,0],n:10,col:1.0,bend:q=>{q.y-=q.x*q.x*9}}));
+ const up=[[.026,.0415,.120,.104,.036],[.034,.0425,.121,.104,.034],[.046,.0425,.116,.104,.029],[.057,.0405,.105,.104,.020],[.068,.0385,.091,.104,.008],[.079,.0375,.075,.104,-.004],[.092,.0385,.061,.104,-.013],[.105,.0405,.056,.104,-.017],[.116,.0425,.055,.104,-.018],[.119,.0395,.052,.104,-.018],[.112,.035,.047,.104,-.018]];
+ const upper=loft(up.flatMap((r,i)=>i<up.length-1?[r,r.map((x,k)=>(x+up[i+1][k])/2)]:[r]),{n:48,power:.86,mod:(p,x,z)=>last(p,x,z),col:(u,v,p)=>v>.93?.22:.80+.2*smooth(.026,.05,p[1])});
+ // Where the side of the upper is, so what is sewn on lies on it.
+ const side=(s,y,z)=>{let k=0;while(k<8&&up[k+1][0]<y)k++;const t=clamp((y-up[k][0])/(up[k+1][0]-up[k][0])),r=up[k].map((v,n)=>lerp(v,up[k+1][n],t)),q=clamp((z-r[4])/r[2],-.999,.999),p=[.104+s*r[1]*Math.pow(max(0,1-Math.pow(abs(q),2/.86)),.43),y,z];last(p);return p};
+ const sole=(y,h,w,l,c)=>tint(loft([[y,w-.003,l-.003,.104,.036],[y+h*.25,w,l,.104,.036],[y+h*.75,w,l,.104,.036],[y+h,w-.003,l-.003,.104,.036],[y+h+.001,w-.016,l-.022,.104,.036]],{n:36,power:.82,mod:last}),c);
+ const L=[sole(0,.009,.0450,.131,'#1b2333'),sole(.0085,.0095,.0465,.132,'#d9dce1'),sole(.0170,.0110,.0450,.129,'#ffffff'),upper],ink='#1a2744',grey='#a3adba';
+ for(const s of [-1,1]){
+  for(const k of [.006,.032])L.push(cord([0,.33,.66,1].map(t=>side(s,lerp(.031,.078,t),.040+k-lerp(0,.034,t))),.0038,ink,6));
+  L.push(cord([[.034,.070],[.045,.100],[.047,.122],[.044,.138]].map(([y,z])=>side(s,y,z)),.0022,grey,7),cord([[.112,-.052],[.086,-.054],[.060,-.062],[.034,-.064]].map(([y,z])=>side(s,y,z)),.0022,ink,7))
+ }
+ for(let i=0;i<4;i++)L.push(pillow([.104,.079-.0085*i,.040+.0185*i],[.020,.0028,.0042],{turn:[.45,0,0],n:8,col:1.0,bend:q=>{q.y-=q.x*q.x*9}}));
  for(const x of [-.022,.022])for(const z of [-.05,.06,.12])L.push(pillow([.104+x,.0,z],[.005,.006,.005],{n:6,col:.25}));
  return fuse(L)})();
 
 // How thick the leg is at this height, in this direction, so straps lie on it.
 const legSize=(a,y)=>{let r=.03;while(r<.12&&bodyField(.104+sin(a)*r,y,cos(a)*r)<0)r+=.001;return r};
 
-// --- batting pad: seven stuffed rolls, three knee bolsters, a knee flap, straps behind
+// --- batting pad: a backed shell with seven stuffed canes below the knee and seven above, three knee rolls, a flap over the shoe, wings at both sides, straps behind
+const padCurve=x=>4.9*x*x;
 G.padL=(()=>{
- const X=.104,curve=u=>u*u*4.6,L=[],ridge=s=>{const q=abs(((s*.5+.5)*7)%1-.5)*2;return sqrt(max(0,1-Math.pow(q,2.6)))};
- const front=(y0,y1,w0,w1,z,steps,cap)=>{const rows=[];for(let i=0;i<=steps;i++){const t=i/steps,e=min(1,sqrt(clamp(t/.05)),cap?sqrt(clamp((1-t)/.12)):1);rows.push([lerp(y0,y1,t),lerp(w0,w1,t)*lerp(.90,1,e),.021*max(.05,e),X,z])}
-  return loft(rows,{n:112,power:.62,mod:(p,x,zz)=>{const u=p[0]-X;if(zz>0)p[2]+=.0125*ridge(clamp(x,-.999,.999))*zz*smooth(0,.3,zz)-.004;p[2]-=curve(u);if(cap&&p[1]>y1-.06)p[1]-=u*u*5*(1-(y1-p[1])/.06)},
-   col:(u,v,p)=>{const s=(p[0]-X)/lerp(w0,w1,v);return p[2]+curve(p[0]-X)<z?.62:lerp(.46,1,Math.pow(ridge(clamp(s,-.999,.999)),.8))*lerp(.82,1,smooth(0,.12,v))}})};
- L.push(pillow([X,.546,.065],[.088,.090,.016],{n:24,power:.46,col:.64,bend:q=>{q.z-=curve(q.x)}}))
- L.push(front(.078,.505,.073,.090,.076,12,false),front(.592,.698,.089,.080,.077,10,true));
- [.515,.548,.581].forEach((y,i)=>L.push(pillow([X,y,.084],[.0945-.001*i,.0178,.030],{n:30,power:.75,col:(u,v)=>lerp(.50,1,smooth(0,.28,min(v,1-v))),bend:q=>{q.z-=curve(q.x)}})));
- // Side wing, piping, knee badge.
- L.push(pillow([X+.083,.36,.030],[.010,.20,.034],{n:14,col:.86}),tint(pillow([X,.548,.1165],[.026,.0125,.004],{n:14,power:.8,bend:q=>{q.z-=curve(q.x)}}),navyPad));
+ const X=.104,L=[],ice='#e6e8ec',soft='#ccd1d9',ends=[0,.015,.05,.12,.3,.5,.7,.88,.95,.985,1];
+ const shell=(y0,y1,w0,w1,z,thick,c,bow=0)=>tint(loft(ends.map(t=>[lerp(y0,y1,t),lerp(w0,w1,t)*(1-.05*abs(2*t-1)**10),thick*(1-.42*Math.pow(2*t-1,16)),X,z]),{n:34,power:.43,mod:p=>{const a=p[0]-X;p[2]-=padCurve(a);p[1]-=bow*a*a},col:(u,v)=>.75+.25*smooth(0,.09,min(v,1-v))}),c);
+ L.push(shell(.075,.51,.071,.091,.077,.014,ice),shell(.479,.61,.091,.092,.069,.023,soft),shell(.59,.691,.091,.077,.074,.018,ice,4));
+ for(let i=-3;i<=3;i++)for(const top of [false,true]){const a=top?.594:.112,b=top?.690:.498;
+  L.push(loft(ends.map(t=>{const w=top?lerp(.0240,.0215,t):lerp(.0190,.0246,t),x=i*w,cap=Math.pow(2*t-1,14);return [lerp(a,b,t)-(top?4*x*x:0),w*.49*(1-.12*cap),(.0190-.009*cap)*(abs(i)===3?.86:1),X+x,.0915]}),{power:.85,n:16,mod:p=>{p[2]-=padCurve(p[0]-X)},col:(u,v)=>{const q=abs(sin(tau*(u-.5)));return lerp(1,.36,q**5)*(1-.4*(2*v-1)**8)}}))}
+ for(let i=-1;i<=1;i++)L.push(pillow([X,.5475+.0325*i,.089],[.094,.0169,.026],{power:.65,n:22,col:(u,v)=>lerp(.58,1,smooth(0,.28,min(v,1-v))),bend:q=>{q.z-=padCurve(q.x);q.y-=.9*q.x*q.x}}));
+ L.push(shell(.070,.115,.073,.072,.089,.019,'#ffffff',1.35));
+ for(const s of [-1,1])L.push(cord([[X+s*.070,.075,.068],[X+s*.072,.13,.071],[X+s*.082,.36,.062],[X+s*.093,.53,.053],[X+s*.085,.609,.063],[X+s*.076,.669,.069]],.0042,ice),tint(pillow([X+s*.077,.288,.036],[.0115,.200,.030],{power:.42,turn:[0,0,-s*.043],n:12}),ice));
+ // The badge at the knee.
+ L.push(tint(pillow([X,.547,.1155],[.030,.0130,.0040],{n:12,power:.5,bend:q=>{q.z-=padCurve(q.x)}}),navyPad));
+ for(const i of [-.6,.6])L.push(pillow([X+.0105*i,.547,.1195],[.0040,.0075,.0015],{n:6,turn:[0,0,-.55]}));
  for(const y of [.17,.33,.50]){L.push(surf(30,4,(u,v)=>{const a=tau*u,k=[0,1,1,1,0][round(v*4)]*.0045;const Y=y-.016+.032*v,R=legSize(a,Y)-.004+k*1.9;return [X+sin(a)*R,Y,cos(a)*R]},(u,v)=>v===0||v===1?.55:.92,{out:[X,y,0]}),tint(pillow([X+sin(2.5)*(legSize(2.5,y)+.004),y,cos(2.5)*(legSize(2.5,y)+.004)],[.013,.012,.004],{n:8,turn:[0,2.5,0]}),dark))}
  return fuse(L)})();
 

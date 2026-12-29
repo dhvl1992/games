@@ -51,7 +51,9 @@ const wardrobe = (()=>{
  const wrist=surf(30,10,(u,v)=>[.62+.063*v,1.43+.041*cos(tau*u),-.01+.041*sin(tau*u)],(u,v)=>.8+.18*cos(v*8*PI),{out:[.65,1.43,-.01]})
  const crown=surf(48,4,(u,v)=>[.091*cos(u*tau),1.718+v*.022,-.010+.108*sin(u*tau)],1,{out:[0,1.72,0]})
  const watch=fuse([pillow([.668,1.43,-.01],[.015,.039,.039],{n:16}),tint(pillow([.67,1.465,-.01],[.020,.011,.021],{n:16}),'#8793a1')])
- const padTrim=fuse([.515,.581].map(y=>tube(Array.from({length:13},(_,i)=>{let x=(i-6)*.013;return [.104+x,y+.012,.11-5*x*x]}),.0017)))
+ // The lines of piping on a pad, in the colour of the team.
+ const line=(y,z,w,r,fall=0)=>tube(Array.from({length:9},(_,j)=>{const x=w*(j/4-1);return [.104+x,y-fall*x*x,z-padCurve(x)]}),r)
+ const padTrim=fuse([line(.694,.097,.076,.0032,4),line(.4975,.1065,.083,.0026),line(.5985,.1085,.083,.0026),line(.078,.1075,.066,.0028,1.35),line(.111,.1085,.064,.0016,1.35)])
  const pair=g=>[g,mirror(g)]
  return {collar:fuse(collar),buttons:fuse(buttons),bolts:fuse(steelParts),cap:fuse(stitches),crown,watch,wrist,shoe:pair(fuse(shoe)),mitt:pair(fuse(keeperGlove)),gauntlet:pair(fuse(gauntlet)),pad:pair(padTrim)}
 })()
