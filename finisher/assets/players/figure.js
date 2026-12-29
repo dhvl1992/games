@@ -34,7 +34,7 @@ class Figure{
   for(const s of ['L','R']){
    pin('ft'+s,G['shoe'+s],shoe);small(pin('ua'+s,G['cuff'+s],this.cuffMat));
    if(job==='bat'||job==='partner')this.parts.push(batGlove(this,s,gloveMat));else if(job==='keeper')pin('ha'+s,G['mitt'+s],mittMat,true);else (this.hand||(this.hand={}))[s]=pin('ha'+s,handShape.near[s],skinMat,true);
-   if(job==='bat'||job==='partner'||job==='keeper')pin('sh'+s,G['pad'+s],padMat.bat);
+   if(job==='bat'||job==='partner'||job==='keeper')pin('sh'+s,G[(job==='keeper'?'keep':'pad')+s],padMat.bat);
   }
   if(job==='bat'||job==='partner'){this.bat=new THREE.Mesh(G.bat,batMat);this.bat.castShadow=true;this.bat.receiveShadow=true;g.add(this.bat)}
   this.shoulder={L:new V(),R:new V()};

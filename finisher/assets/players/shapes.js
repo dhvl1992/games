@@ -107,7 +107,14 @@ function openField(x,y,z){
  d=smin(d,cone(x,y,z,.020,.030,.006,.082,.074,.016,.0135,.0098),.012);
  return smin(d,cone(x,y,z,-.03,0,0,.02,0,0,.027,.027),.02);
 }
-const mittField=(x,y,z)=>smin(smin(ell(x-.10,y,z-.004,.095,.085,.034),cone(x,y,z,.04,.06,.01,.13,.105,.03,.026,.022),.03),cone(x,y,z,-.08,0,0,.02,0,0,.044,.045),.03);
+// A keeper's glove: a broad palm, four short thick fingers a little curled, the thumb wide, and the web between them.
+const mittFinger=[[.0515,.166],[.0180,.181],[-.0155,.177],[-.0480,.160]];
+const mittField=(x,y,z)=>{
+ let d=ell(x-.055,y+.002,z-.002,.070,.075,.030);d=-smin(-d,ell(x-.066,y-.002,z-.052,.050,.052,.034),.014)
+ for(const [q,l] of mittFinger){const k=smin(cone(x,y,z,.075,q*.92,.004,l*.78,q*1.04,.013,.0195,.0182),cone(x,y,z,l*.78,q*1.04,.013,l,q*1.08,.028,.0182,.0168),.008);d=smin(d,k,.007)}
+ d=smin(d,cone(x,y,z,.018,.048,.010,.066,.090,.024,.0250,.0225),.022);d=smin(d,cone(x,y,z,.066,.090,.024,.106,.112,.036,.0225,.0185),.010);
+ return smin(d,ell(x-.080,y-.073,z-.020,.036,.026,.0085),.012)
+};
 const hatField=(x,y,z)=>min(max(ell(x,y-1.700,z+.010,.090,.112,.108),1.705-y),ell(x,y-1.712+(x*x+z*z)*.5,z,.185,.010,.195));
 const mirror=g=>{const m=g.clone().scale(-1,1,1),i=m.index.array;for(let k=0;k<i.length;k+=3){const t=i[k];i[k]=i[k+1];i[k+1]=t}return m};
 
@@ -135,4 +142,4 @@ const G={head:sculpt(headField,[-.11,1.47,-.14],[.11,1.82,.14],.0057),headFar:sc
  hat:sculpt(hatField,[-.21,1.66,-.22],[.21,1.84,.22],.0105),
  fistL:sculpt(fistField,[-.07,-.07,-.05],[.11,.07,.08],.0062),
  openL:sculpt(openField,[-.07,-.06,-.04],[.19,.10,.05],.0062),
- mittL:sculpt(mittField,[-.14,-.12,-.08],[.22,.15,.09],.0085),bat:batGeo()};
+ mittL:sculpt(mittField,[-.04,-.10,-.06],[.22,.15,.08],.0072),bat:batGeo()};
