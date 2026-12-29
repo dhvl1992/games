@@ -68,10 +68,11 @@ G.shoeL=(()=>{
 const legSize=(a,y)=>{let r=.03;while(r<.12&&bodyField(.104+sin(a)*r,y,cos(a)*r)<0)r+=.001;return r};
 
 // --- batting pad: a backed shell with seven stuffed canes below the knee and seven above, three knee rolls, a flap over the shoe, wings at both sides, straps behind
-const padCurve=x=>4.9*x*x;
+const padCurve=x=>4.9*x*x,padIce='#e6e8ec',padEnds=[0,.015,.05,.12,.3,.5,.7,.88,.95,.985,1];
+const padShell=(y0,y1,w0,w1,z,thick,c,bow=0)=>tint(loft(padEnds.map(t=>[lerp(y0,y1,t),lerp(w0,w1,t)*(1-.05*abs(2*t-1)**10),thick*(1-.42*Math.pow(2*t-1,16)),J.shL[0],z]),{n:34,power:.43,mod:p=>{const a=p[0]-J.shL[0];p[2]-=padCurve(a);p[1]-=bow*a*a},col:(u,v)=>.75+.25*smooth(0,.09,min(v,1-v))}),c);
+const padStraps=(L,at)=>{const X=.104;for(const y of at){L.push(surf(30,4,(u,v)=>{const a=tau*u,k=[0,1,1,1,0][round(v*4)]*.0045;const Y=y-.016+.032*v,R=legSize(a,Y)-.004+k*1.9;return [X+sin(a)*R,Y,cos(a)*R]},(u,v)=>v===0||v===1?.55:.92,{out:[X,y,0]}),tint(pillow([X+sin(2.5)*(legSize(2.5,y)+.004),y,cos(2.5)*(legSize(2.5,y)+.004)],[.013,.012,.004],{n:8,turn:[0,2.5,0]}),dark))}};
 G.padL=(()=>{
- const X=.104,L=[],ice='#e6e8ec',soft='#ccd1d9',ends=[0,.015,.05,.12,.3,.5,.7,.88,.95,.985,1];
- const shell=(y0,y1,w0,w1,z,thick,c,bow=0)=>tint(loft(ends.map(t=>[lerp(y0,y1,t),lerp(w0,w1,t)*(1-.05*abs(2*t-1)**10),thick*(1-.42*Math.pow(2*t-1,16)),X,z]),{n:34,power:.43,mod:p=>{const a=p[0]-X;p[2]-=padCurve(a);p[1]-=bow*a*a},col:(u,v)=>.75+.25*smooth(0,.09,min(v,1-v))}),c);
+ const X=.104,L=[],shell=padShell,ends=padEnds,ice=padIce,soft='#ccd1d9';
  L.push(shell(.075,.51,.071,.091,.077,.014,ice),shell(.479,.61,.091,.092,.069,.023,soft),shell(.59,.691,.091,.077,.074,.018,ice,4));
  for(let i=-3;i<=3;i++)for(const top of [false,true]){const a=top?.594:.112,b=top?.690:.498;
   L.push(loft(ends.map(t=>{const w=top?lerp(.0240,.0215,t):lerp(.0190,.0246,t),x=i*w,cap=Math.pow(2*t-1,14);return [lerp(a,b,t)-(top?4*x*x:0),w*.49*(1-.12*cap),(.0190-.009*cap)*(abs(i)===3?.86:1),X+x,.0915]}),{power:.85,n:16,mod:p=>{p[2]-=padCurve(p[0]-X)},col:(u,v)=>{const q=abs(sin(tau*(u-.5)));return lerp(1,.36,q**5)*(1-.4*(2*v-1)**8)}}))}
@@ -81,8 +82,16 @@ G.padL=(()=>{
  // The badge at the knee.
  L.push(tint(pillow([X,.547,.1155],[.030,.0130,.0040],{n:12,power:.5,bend:q=>{q.z-=padCurve(q.x)}}),navyPad));
  for(const i of [-.6,.6])L.push(pillow([X+.0105*i,.547,.1195],[.0040,.0075,.0015],{n:6,turn:[0,0,-.55]}));
- for(const y of [.17,.33,.50]){L.push(surf(30,4,(u,v)=>{const a=tau*u,k=[0,1,1,1,0][round(v*4)]*.0045;const Y=y-.016+.032*v,R=legSize(a,Y)-.004+k*1.9;return [X+sin(a)*R,Y,cos(a)*R]},(u,v)=>v===0||v===1?.55:.92,{out:[X,y,0]}),tint(pillow([X+sin(2.5)*(legSize(2.5,y)+.004),y,cos(2.5)*(legSize(2.5,y)+.004)],[.013,.012,.004],{n:8,turn:[0,2.5,0]}),dark))}
+ padStraps(L,[.17,.33,.50]);
  return fuse(L)})();
+
+// --- the keeper's pad: short and light, so that he can squat and run. Five wide canes, one knee roll and a small cup over the knee.
+G.keepL=(()=>{
+ const X=.104,L=[padShell(.095,.500,.066,.080,.074,.013,padIce),padShell(.478,.600,.080,.066,.070,.017,padIce,3)];
+ for(let i=-2;i<=2;i++)L.push(loft(padEnds.map(t=>{const w=lerp(.0245,.0300,t),x=i*w,cap=Math.pow(2*t-1,14);return [lerp(.108,.484,t),w*.49*(1-.12*cap),(.0165-.008*cap)*(abs(i)===2?.86:1),X+x,.0880]}),{power:.85,n:16,mod:p=>{p[2]-=padCurve(p[0]-X)},col:(u,v)=>{const q=abs(sin(tau*(u-.5)));return lerp(1,.36,q**5)*(1-.4*(2*v-1)**8)}}));
+ L.push(pillow([X,.502,.084],[.0830,.0165,.0240],{power:.65,n:20,col:(u,v)=>lerp(.58,1,smooth(0,.28,min(v,1-v))),bend:q=>{q.z-=padCurve(q.x)}}),pillow([X,.558,.084],[.0540,.0300,.0170],{power:.6,n:18,col:(u,v)=>lerp(.62,1,smooth(0,.25,min(v,1-v))),bend:q=>{q.z-=padCurve(q.x);q.y-=2.5*q.x*q.x}}));
+ L.push(tint(pillow([X+.069,.300,.036],[.0100,.170,.026],{power:.42,turn:[0,0,-.030],n:12}),padIce),tint(pillow([X,.558,.1010],[.0200,.0095,.0035],{n:10,power:.5,bend:q=>{q.z-=padCurve(q.x)}}),navyPad));
+ padStraps(L,[.19,.34,.485]);return fuse(L)})();
 
 // --- batting glove: split sausage fingers wrapped round the handle, a padded back, a cuff and a wrist band
 G.gloveL=(()=>{
@@ -105,8 +114,19 @@ G.cuffL=surf(40,9,(u,v)=>{const [x,r]=[[.350,.0570],[.360,.0625],[.374,.0640],[.
 G.bandL=(()=>{const prof=[[.578,.030],[.580,.0375],[.586,.0400],[.600,.0385],[.612,.0395],[.618,.0385],[.621,.0405],[.634,.0415],[.648,.0425],[.662,.0435],[.676,.0440],[.688,.0425],[.694,.036],[.692,.018],[.692,.001]];
  return surf(28,14,(u,v)=>{const [x,r]=prof[round(v*14)],a=tau*u;return [x,1.43+cos(a)*r,-.010+sin(a)*r*.95]},(u,v)=>{const i=round(v*14);return i===0||i>12?.35:i===5?.45:i>7&&i<10?[.011,.023,.067]:i<5?.86:1},{out:[.64,1.43,-.01]})})();
 
-// --- keeper's gloves: white cuffs, red palms, lines between the fingers
-{const p=G.mittL.attributes.position,k=G.mittL.attributes.color,red=C('#c8352f'),w=C('#f4f1ea');
- for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),c=x<-.012?(x>-.034?C(navyPad):w):red,f=x>.085?.60+.40*smooth(.0,.22,abs(((y+.085)/.034)%1-.5)):1,s=k.getX(i)*f;k.setXYZ(i,c.r*s,c.g*s,c.b*s)}}
+// --- keeper's gloves: red leather, darker where the fingers part and where the ball lands, two white pads on the back of each finger, a long cuff that opens to the arm
+G.mittL=(()=>{
+ const m=G.mittL,p=m.attributes.position,k=m.attributes.color,red=C('#cc342e'),L=[m];
+ for(let i=0;i<p.count;i++){const s=min(1,.35+.75*k.getX(i));k.setXYZ(i,red.r*s,red.g*s,red.b*s)}
+ for(const [q,l] of mittFinger){
+  L.push(pillow([.099,q*.98,-.0135],[.0225,.0132,.0085],{n:10,turn:[0,-.10,0]}),pillow([l*.84,q*1.05,-.0050],[.0190,.0128,.0085],{n:10,turn:[0,-.42,0]}));
+  L.push(cord([[.121,q*1.0-.011,-.0135],[.122,q*1.0,-.0165],[.121,q*1.0+.011,-.0135]],.0022,navyPad,4))
+ }
+ L.push(pillow([.045,0,-.0255],[.0300,.0520,.0095],{n:14,power:.5}),pillow([.070,.088,.0045],[.0230,.0140,.0080],{n:10,turn:[0,-.32,.72]}));
+ for(const y of [-.026,0,.026])L.push(tint(pillow([.045,y,-.0340],[.0250,.0022,.0028],{n:6}),navyPad));
+ // The cuff: x, how wide, colour. Behind its edge it goes back inside, so one sees it is hollow.
+ const prof=[[.026,.030,'#cc342e'],[.012,.0425,'#cc342e'],[-.004,.0440,'#cc342e'],[-.008,.0470,navyPad],[-.017,.0470,navyPad],[-.021,.0450,'#ffffff'],[-.045,.0470,'#ffffff'],[-.070,.0500,'#ffffff'],[-.088,.0525,'#ffffff'],[-.092,.0550,navyPad],[-.100,.0550,navyPad],[-.102,.0505,'#565b66'],[-.080,.0420,'#2c3039'],[-.050,.030,'#2c3039']],col=prof.map(q=>C(q[2]).toArray());
+ L.push(surf(26,prof.length-1,(u,v)=>{const [x,r]=prof[round(v*(prof.length-1))],a=tau*u;return [x,cos(a)*r*1.06,sin(a)*r*.80]},(u,v)=>col[round(v*(prof.length-1))],{out:[-.02,0,0]}));
+ return fuse(L)})();
 
-for(const k of ['shoe','fist','open','glove','mitt','pad','cuff','band'])G[k+'R']=mirror(G[k+'L']);
+for(const k of ['shoe','fist','open','glove','mitt','pad','keep','cuff','band'])G[k+'R']=mirror(G[k+'L']);

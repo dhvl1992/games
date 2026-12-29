@@ -37,25 +37,20 @@ const wardrobe = (()=>{
   }
  }
  for(const y of [1.392,1.421,1.448])buttons.push(pillow([0,y,front(0,y)],[.0048,.0048,.0024],{power:1,n:12}))
- const shoe=[],keeperGlove=[],gauntlet=[]
+ const shoe=[]
  for(const side of [-1,1]){
   for(const z of [-.046,.016,.077,.122])shoe.push(tint(pillow([.104+.026*side,.001,z],[.007,.004,.007],{n:8}),dark))
   for(let i=0;i<4;i++)shoe.push(tube([[.104+.022*side,.081-.005*i,.02+.012*i],[.104,.09-.005*i,.027+.012*i],[.104-.021*side,.078-.005*i,.034+.012*i]],.0021))
  }
- for(let j=0;j<4;j++){
-  const y=(1.5-j)*.035
-  keeperGlove.push(pillow([.121,y,-.024],[.064-abs(j-1)*.007,.016,.014],{power:.7}))
-  gauntlet.push(tube([[.079,y,-.038],[.12,y,-.039],[.153,y,-.034]],.0025))
- }
- gauntlet.push(pillow([-.035,0,0],[.019,.05,.052],{n:16}))
  const wrist=surf(30,10,(u,v)=>[.62+.063*v,1.43+.041*cos(tau*u),-.01+.041*sin(tau*u)],(u,v)=>.8+.18*cos(v*8*PI),{out:[.65,1.43,-.01]})
  const crown=surf(48,4,(u,v)=>[.091*cos(u*tau),1.718+v*.022,-.010+.108*sin(u*tau)],1,{out:[0,1.72,0]})
  const watch=fuse([pillow([.668,1.43,-.01],[.015,.039,.039],{n:16}),tint(pillow([.67,1.465,-.01],[.020,.011,.021],{n:16}),'#8793a1')])
  // The lines of piping on a pad, in the colour of the team.
  const line=(y,z,w,r,fall=0)=>tube(Array.from({length:9},(_,j)=>{const x=w*(j/4-1);return [.104+x,y-fall*x*x,z-padCurve(x)]}),r)
  const padTrim=fuse([line(.694,.097,.076,.0032,4),line(.4975,.1065,.083,.0026),line(.5985,.1085,.083,.0026),line(.078,.1075,.066,.0028,1.35),line(.111,.1085,.064,.0016,1.35)])
+ const keepTrim=fuse([line(.606,.081,.062,.0026,3),line(.4795,.099,.073,.0024),line(.5265,.101,.073,.0024),line(.0985,.0885,.060,.0024)])
  const pair=g=>[g,mirror(g)]
- return {collar:fuse(collar),buttons:fuse(buttons),bolts:fuse(steelParts),cap:fuse(stitches),crown,watch,wrist,shoe:pair(fuse(shoe)),mitt:pair(fuse(keeperGlove)),gauntlet:pair(fuse(gauntlet)),pad:pair(padTrim)}
+ return {collar:fuse(collar),buttons:fuse(buttons),bolts:fuse(steelParts),cap:fuse(stitches),crown,watch,wrist,shoe:pair(fuse(shoe)),pad:pair(padTrim),keep:pair(keepTrim)}
 })()
 const BaseCricketer=Figure
 Figure=class MatchPlayer extends BaseCricketer{
@@ -85,12 +80,8 @@ Figure=class MatchPlayer extends BaseCricketer{
   for(const [i,side] of ['L','R'].entries()){
    pin('ft'+side,w.shoe[i],this.leather)
    if(padded||job==='keeper'){
-    this.b['sh'+side].children.find(o=>o.geometry===G['pad'+side]).material=this.pads
-    pin('sh'+side,w.pad[i],this.piping)
-   }
-   if(job==='keeper'){
-    pin('ha'+side,w.mitt[i],this.leather,true)
-    pin('ha'+side,w.gauntlet[i],this.fabric,true)
+    this.b['sh'+side].children.find(o=>o.geometry===G[(padded?'pad':'keep')+side]).material=this.pads
+    pin('sh'+side,(padded?w.pad:w.keep)[i],this.piping)
    }
   }
  }
