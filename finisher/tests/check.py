@@ -173,6 +173,18 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.evaluate("()=>{const kept=JSON.stringify(cup.kits);for(const k of shirts){dealKits(k.name);const l=Object.values(cup.kits).map(n=>shirts.find(s=>s.name===n));if(new Set(l).size!==8||l.slice(1).some(o=>apart(o.shirt,k.shirt)<.7))return false}cup.kits=JSON.parse(kept);keepCup();return true}")
     page.locator('#resume').click();page.wait_for_function("cupNext().name==='Match 2 of 7'&&kits.bowl.name==='Violet'&&kits.bat.name===cup.kits[board.rival]&&board.rival===cupNext().rival")
     page.locator('[data-mode="quick"]').click();assert page.evaluate("!board.cup&&board.rival!==board.team")
+    # A fast ball swings so far that you see it, the way you chose, more under clouds; the spot you aim at stays the spot; no crowd of wides.
+    swing = page.evaluate('''()=>{const out={},R=Math.random,kept=[weather,active,surfaceType,wind.x,wind.z,shot,{...selection}];let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
+      active=2;surfaceType=0;wind.x=wind.z=0
+      for(const sky of [0,1])for(const w of [-1,0,1]){weather=sky;let off=0,wide=0,miss=0
+       for(let i=0;i<120;i++){balls=12;history=[];shot=null;stance=readBatter();commit();selection={x:.12,L:5.4,speed:140,swing:w,kind:''};shot={release:releaseOf(),batter:striker,auto:0};const s=shot=decide(),m=batSide(),o=incomingPosition(s,0,new V()).clone(),a=incomingPosition(s,.02,new V()).clone(),e=incomingPosition(s,s.first,new V()).clone()
+        off+=(e.x-o.x-(a.x-o.x)/(a.z-o.z)*(e.z-o.z))*m/120;miss+=(e.x*m-.12)/120;wide+=s.wide?1:0}
+       out[sky+' '+w]=[+off.toFixed(3),+miss.toFixed(3),wide]}
+      Math.random=R;[weather,active,surfaceType,wind.x,wind.z,shot]=kept;selection=kept[6];return out}''')
+    print('Swing', swing, flush=True)
+    assert swing['0 1'][0] > .2 and swing['0 -1'][0] < -.12 and abs(swing['0 0'][0]) < .08, swing
+    assert swing['1 1'][0] > swing['0 1'][0] + .05 and swing['1 -1'][0] < swing['0 -1'][0] - .05, swing
+    assert all(abs(m) < .03 and w <= 4 for _, m, w in swing.values()), swing
     # The last picture of a league: the cup after a final won, the long walk after a semi-final or a final lost, nothing after any other match. A tap skips it.
     films = page.evaluate('''()=>{
       const out={},run=(name,stage,win,tie)=>{
