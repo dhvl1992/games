@@ -206,7 +206,7 @@ function play(){
  if(phase!=='ready'||paused||mapOpen)return
  if(sketched||aiming){sketched=aiming=freshAim=false;aimSpot.visible=true;c.clearRect(0,0,W,H)}
  sound('tap')
- shot={release:releaseOf(),contact:releaseOf()+.9,duration:1,batSpeed:20,impact:new V(0,.6,8.6),across:0,offset:0,batter:striker,from:clamp(elapsed/.95),tap:null}
+ shot={release:releaseOf(),contact:releaseOf()+.9,duration:1,batSpeed:20,impact:new V(0,.6,8.6),across:0,offset:0,batter:striker,from:clamp(elapsed/.95),tap:null,over:Math.random()<stepsOver?justOver():0}
  $('paceBug').hidden=true
  phase='live';elapsed=0;lastFrame=performance.now()
  document.body.classList.add('live');$('play').blur();$('spot').className='';placeAim()

@@ -446,10 +446,11 @@ function mayDrop(s){
  s.beyond=goOn(e,new V(x*go+z*side*.8,a.kind==='dive'?.9:1.5,z*go-x*side*.8),{x:0,z:0},false,4)
 }
 // ---------- no ball ----------
-// He holds on to the ball much too long and his front foot is over the line. The later you tap, the more likely. After it comes a free hit: then only a run out counts.
-let freeHit=false
+// Now and then he starts his run a little too far forward and lands just over the line (see poseBowler). Nothing else changes, and nobody is told before.
+// After it comes a free hit: then only a run out counts.
+let freeHit=false,stepsOver=.04
 function overStep(s){
- s.noBall=s.late>62&&luck(s,3)<clamp((s.late-62)/110)*(active===0?.35:.62)
+ s.over=shot?.over||0;s.noBall=s.over>0
  s.pardon=s.noBall||freeHit
  if(s.noBall&&s.wide){s.wide=false;s.run=0}
  if(s.noBall&&s.why&&!s.run)s.why='His foot was over the line'

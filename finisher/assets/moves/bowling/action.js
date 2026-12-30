@@ -21,11 +21,12 @@ function bowlerZ(t){
 }
 // The wrist: bent back behind the ball through the swing, then it whips over as he lets go.
 const wristKeys2=[[-.6,[0,0]],[-.30,[-.35,0]],[-.10,[-.75,0]],[-.02,[-.45,0]],[.05,[.85,0]],[.20,[.55,0]],[.60,[.10,0]],[3,[.10,0]]];
+// How much further he must land for the whole shoe to be just over the line. Every bowler puts his foot down at his own place.
+const heel=.11,justOver=()=>-8.84+.03+heel-Z0-track(styleOf().legs.front,0)[0];
 function poseBowler(t,dt){
  const st=styleOf(),rel=t-st.release,{body,back:backKeys,front}=st.legs,g0=body[0][0],v=st.v,p=bowler,o=stand();
  const w=ease(clamp((rel-g0+.09)/.16)),u=runRow('U',min(t,st.steps.T/60)),vNow=(runRow('S',t+.02)-runRow('S',t-.02))/.04;
- p.hidden=false;p.position.z=bowlerZ(t)+(shot?.noBall&&phase==='replay'?.72:0);// a no ball: in the replay you see the foot over the line
-
+ p.hidden=false;p.position.z=bowlerZ(t);const over=(shot?.over||0)*ease(clamp(t/.6));// a no ball: the same run and the same action, begun a little too far forward. Put on at the end, below
  const gone=st.off&&rel>runOff?offWay(rel):null,D=st.off?st.off[0]*st.off[1]:1;
  p.position.x=lerp(laneSide()*1.0,lane(),clamp(t/st.release))+(gone?laneSide()*1.5*ease(clamp(gone.z/D*1.1)):0);// he leaves the pitch: nobody may run on it
  const running=runP(u-st.steps.U.at(-1)+.80+(t>st.steps.T/60?(t-st.steps.T/60)*v/strideLen(v):0),t>st.steps.T/60?v:max(1.2,vNow));
@@ -60,7 +61,7 @@ function poseBowler(t,dt){
  }
  blend.fly=true;
  const left=armOf()<0,pose=left?mirrorP(blend):blend;
- p.face=face;p.P=pose;p.now=['bowler-bowl-'+st.name,rel,shot||p,left];place(p,pose);// moves of the Action Lab go on top
+ p.position.z+=over;p.face=face;p.P=pose;p.now=['bowler-bowl-'+st.name,rel,shot||p,left];place(p,pose);// moves of the Action Lab go on top
  // Where the ball sits: in the fingers of his bowling hand.
  const h=left?p.fig.b.haL:p.fig.b.haR;palmDownPitch(p.fig,left?'L':'R',rel,active===0);p.hand=(p.hand||new V()).set(...(g=>[left?-g[0]:g[0],g[1],g[2]])(gripAt[active===0?'spin':'pace'])).applyQuaternion(h.quaternion).add(h.position);p.hand.x+=p.position.x;p.hand.z+=p.position.z;
 }
