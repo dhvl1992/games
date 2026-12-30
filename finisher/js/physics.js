@@ -7,6 +7,9 @@ const lengthZ=[.72,3.25,5.95,8.85]
 const batSide=()=>((shot?shot.batter:striker)?.bat)||1
 let around=false// bowling around the wicket
 // You aim at a spot on the pitch: x metres to the off side of middle stump, L metres in front of the batter.
+// What each kind of bowler is for: spin takes the most wickets, medium gives the least away, fast is hard to hit well.
+// good: how much harder a good ball is. hit: how fast a good ball leaves the bat. loose: the same for any other ball.
+const roles=[{good:.20,hit:1,loose:1},{good:.04,hit:.81,loose:1},{good:.32,hit:.975,loose:1}]
 const lineOf=x=>x>.42?0:x>.075?1:x>-.085?2:3,lenOf=L=>L<2?0:L<4.6?1:L<7.4?2:3
 // The same length on a smooth 0-3 scale, so a spot between two lengths plays between them.
 function lenScale(L){if(L<=lengthZ[0])return 0;for(let i=0;i<3;i++)if(L<lengthZ[i+1])return i+(L-lengthZ[i])/(lengthZ[i+1]-lengthZ[i]);return 3}
@@ -172,7 +175,7 @@ function decide(fixture=null){
  const throat=clamp((impact.y-1.18)/.45)*clamp((plan.speed-100)/40)
  // A good ball, let go at the right moment. Fast: no time. Spin: which way? Medium: nothing to hit.
  const good=perfect&&!bad&&!toss&&length>(spin?1.9:4)&&length<(spin?5.6:8)?1:0
- const sting=good*(spin?.12:seam?.10:.13)+(active===2?.22*clamp((plan.speed-132)/22):0)*(1-bad)
+ const sting=good*roles[active].good+(active===2?.22*clamp((plan.speed-132)/22):0)*(1-bad)
  const difficulty=clamp(own.hard+trick.strange+sting-.34*bad*(type==='Destroyer'?1.3:1)+.24*throat-.13*calm3+.42*trap.shock*(type==='Technician'?1.2:type==='Destroyer'?1.15:1)+(type==='Anchor'&&(target-score)/balls>2?.10:0)-(type==='Finisher'&&balls<=6?.12:0)+(wrongFoot?.21:0)+tune.base-level*.025-tune.guess*guess+pressure+.46*surprise+.21*footError+.25*abs(speedError)-.29*familiar-(trick.id?0:.38)*sitting-(toss?.42:0)+(perfect?.05:0)+.26*(1-man.skill)-.12*ready+.20*caught)
  const timing=bell()*tune.noise*(1-.09*calm3)*(type==='Technician'?.88:type==='Innovator'?1.08:1)*(.44+.62*difficulty-.12*familiar)+speedError*.42
  let across=(movement-expectation)*(1-.6*correct)*hands()*(.20+.21*confidence+(wrongFoot?.055:0))*(toss?.4:1)+bell()*tune.noise*(.040+.030*difficulty-.01*familiar+.022*(1-man.skill))
@@ -233,7 +236,7 @@ function decide(fixture=null){
  let batMass=.40+.54*solid
  let restitution=(.16+.34*solid)*(1-.14*clamp(abs(along)/.22)**2)
  let transfer=(1+restitution)/(1+.156/batMass)
- const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(seam&&good?.76:1)*(type==='Anchor'?.93:1)*(charge?1.06:1)*own.tame
+ const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(good?roles[active].hit:roles[active].loose)*(type==='Anchor'?.93:1)*(charge?1.06:1)*own.tame
  let elevation=[-6,1,31][mode]+between(-2.4,2.4)+offset*52
  if(mode===2&&jam)elevation-=14
  // A cut is hit down, over the top of the ball. Only a chest-high one is sent up and over.

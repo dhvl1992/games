@@ -131,6 +131,20 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       seenBalls=[{s:1,l:1,n:1,p:1,b:1,o:0,r:0,t:1}];out.push(habit(1).sure);seenBalls=kept;return out}''')
     print('Habit', habits, flush=True)
     assert habits[0] == 1 and abs(habits[1] - .36) < .01 and habits[2] < .1 and habits[3] > .6 and abs(habits[4]) < .02 and habits[5] == 0, habits
+    # What each kind of bowler is for: medium gives the least away, spin takes the most wickets, and no kind is out of reach.
+    kinds = page.evaluate('''()=>{
+      const R=Math.random,out=[];let N=5;Math.random=()=>((N=Math.imul(N,1664525)+1013904223>>>0)/4294967296);const keep=[seenBalls,board];
+      for(const kind of [0,1,2]){const o=[0,0,0]
+       for(const id of Object.keys(crew).filter(i=>manOf(i).kind===kind))for(let j=0;j<45;j++){
+        redraft=false;drawMatch();level=0;const me=manOf(id);board.team='jigri';do board.rival=teams[pick(8)].id;while(teamOf(board.rival).men.includes(id));if(board.rival==='jigri')board.team='nirma'
+        meetThem();board.mine=[me,...board.pool.filter(m=>m.id!==id)].slice(0,3);dealTeams();active=kind;bowlers=[me,me,me];attack[kind].who=me;history=[];balls=18-6*pick(3);fieldPick=1;around=false;seenBalls=[];newMind()
+        for(let k=0,b=0;b<6&&outs<10&&k<14;k++){shot=null;arrange();stance=readBatter();commit()
+         selection={x:between(-.1,.24),L:between(4.4,7.2),speed:current().stock-pick(3)*4,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*38};shot=decide()
+         const {run,wicket,plan,wide}=shot;o[0]+=run;if(!wide){b++;o[1]++;history.push({...plan,result:wicket?'W':run})}if(wicket){o[2]++;outs++;if(outs<10)striker={...bench.shift(),r:0,b:0}}if(!wide&&run%2)[striker,partner]=[partner,striker]}}
+       out.push([6*o[0]/o[1],6*o[2]/o[1]])}
+      Math.random=R;[seenBalls,board]=keep;reset();return out}''')
+    print('Kinds', [[round(v, 2) for v in k] for k in kinds], flush=True)
+    assert kinds[1][0] < min(kinds[0][0], kinds[2][0]) and max(k[0] for k in kinds) - kinds[1][0] < 4.2 and kinds[0][1] > max(kinds[1][1], kinds[2][1]) and kinds[2][1] > kinds[1][1], kinds
     # The league, 300 times over: 28 matches, seven for everybody, four go on, one champion, and it always ends.
     ends = page.evaluate('''()=>{
       const kept=[cup,playMode,store.get('finisher.titles',0)],all={won:0,final:0,semi:0,out:0}
@@ -148,11 +162,15 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     print('League', ends, flush=True)
     # One tap from the first screen starts a match, and a league match counts once.
     page.evaluate("()=>{paused=false;$('menu').close();$('dock').inert=false;phase='choose';history=[];reset()}")
-    page.locator('[data-mode="league"]').click();page.wait_for_timeout(450);page.locator('#startCup').click();page.wait_for_timeout(450);page.locator('#autoPick').click()
+    page.locator('[data-mode="league"]').click();page.wait_for_timeout(450);page.locator('[data-shirt="Violet"]').click();page.locator('#startCup').click();page.wait_for_timeout(450);page.locator('#autoPick').click()
     page.wait_for_function("phase==='ready'&&board.cup")
     page.evaluate("()=>{score=target;balls=2;phase='end';draftOver();modal(true)}")
     assert page.evaluate("[cup.games.length,$('again').hidden,$('redraft').hidden,cupTable().find(r=>r.id===cup.team).l]") == [4, True, True, 1]
-    page.locator('#resume').click();page.wait_for_function("cupNext().name==='Match 2 of 7'&&board.rival===cupNext().rival")
+    # Everybody keeps his kit for the whole league, no two the same, and nobody looks like you.
+    worn = page.evaluate("[kits.bowl.name,kits.bat.name===cup.kits[board.rival],new Set(Object.values(cup.kits)).size]")
+    assert worn == ['Violet', True, 8], worn
+    assert page.evaluate("()=>{const kept=JSON.stringify(cup.kits);for(const k of shirts){dealKits(k.name);const l=Object.values(cup.kits).map(n=>shirts.find(s=>s.name===n));if(new Set(l).size!==8||l.slice(1).some(o=>apart(o.shirt,k.shirt)<.7))return false}cup.kits=JSON.parse(kept);keepCup();return true}")
+    page.locator('#resume').click();page.wait_for_function("cupNext().name==='Match 2 of 7'&&kits.bowl.name==='Violet'&&kits.bat.name===cup.kits[board.rival]&&board.rival===cupNext().rival")
     page.locator('[data-mode="quick"]').click();assert page.evaluate("!board.cup&&board.rival!==board.team")
     # The older game carries the fixed balance numbers.
     page.goto(url + '?classic', wait_until='domcontentloaded', timeout=90000)
