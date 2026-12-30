@@ -222,6 +222,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       $('menu').close();paused=false;forgetReel();const gone=!moments.length&&!startReel();phase='choose';shot=null;Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;delete performance.now;muted=quiet;stepsOver=.04;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,selection]=kept;arrange();return {list,began,frames,back,gone,bad:bad.slice(0,4)}}""")
     print('Reel', film, flush=True)
     assert film['list'] >= 3 and film['began'] and film['frames'] > 300 and film['back'] and film['gone'] and not film['bad'], film
+    # The same file written from single pictures and sounds: it plays, with its true length. (The whole film takes minutes without a graphics chip.)
+    made = page.evaluate("""async()=>{if(!canMake())return null;const seen=[];let head=null
+      const film=await filmEncoder([[320,576]],(c,m)=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);const x=m?.decoderConfig?.description;if(x&&!head)head=new Uint8Array(ArrayBuffer.isView(x)?x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength):x.slice(0));seen.push({data:d,key:c.type==='key'})},e=>{throw e});if(!film)return null
+      const c=document.createElement('canvas');c.width=320;c.height=576;const x=c.getContext('2d');for(let k=0;k<60;k++){x.fillStyle='hsl('+k*6+' 80% 50%)';x.fillRect(0,0,320,576);const v=new VideoFrame(c,{timestamp:k*33333});film.enc.encode(v,{keyFrame:k%30===0});v.close()}await film.enc.flush()
+      const off=new OfflineAudioContext(2,96000,48000),o=off.createOscillator();o.connect(off.destination);o.start();const sound=await encodeSound(await off.startRendering(),()=>false)
+      const el=document.createElement('video');el.src=URL.createObjectURL(new Blob([writeMp4({w:320,h:576,rate:30,head,samples:seen},sound)],{type:'video/mp4'}));const plays=await new Promise(r=>{el.onloadeddata=()=>r(el.duration);el.onerror=()=>r(0)});return {pictures:seen.length,sound:sound?.samples.length,plays}}""")
+    print('Made film', made, flush=True)
+    assert made is None or made['pictures'] == 60 and 1.9 < made['plays'] < 2.2, made
     # A recording from the browser comes in pieces, with the length of the first piece on top. The file you keep says its true length.
     kept = page.evaluate("""async()=>{const kind=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4'].find(k=>window.MediaRecorder&&MediaRecorder.isTypeSupported(k));if(!kind)return null
       const c=document.createElement('canvas');c.width=180;c.height=320;const x=c.getContext('2d'),bits=[],rec=new MediaRecorder(c.captureStream(30),{mimeType:kind});rec.ondataavailable=e=>bits.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start(500)
