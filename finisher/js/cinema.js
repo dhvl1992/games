@@ -1,6 +1,8 @@
 "use strict"
 // Re-time only the recorded action. No changes to delivery, score or fielding decisions.
 function feature(s){
+ if(s.noBall)return 'foot'
+ if(s.spill&&s.fielder)return 'hands'
  if(s.pardon&&s.wicket||s.padHit||s.wide)return ''
  if(s.wicket==='Bowled')return 'stumps'
  if(s.wicket==='Caught'&&s.fielder&&['leap','dive'].includes(s.act?.kind))return 'hands'
@@ -9,7 +11,7 @@ function feature(s){
     (score+(s.scored?0:s.run)>=target||s.run===6&&(s.exitSpeed>=34||balls<=6)))return 'drive'
  return ''
 }
-const cutLength={stumps:3.12,hands:4.32,drive:3.65}
+const cutLength={foot:3.3,stumps:3.12,hands:4.32,drive:3.65}
 function clearCut(){
  document.body.classList.remove('cinema');muffle(false)
  hitter.fig.face.userData.u.uMouth.value=0
@@ -44,6 +46,14 @@ function filmAction(s,t){
  const m=batSide(),v=new V()
  let pose=s.contact,rest=0,broken=0,focus=hitter.position
  runner.hidden=ump.hidden=bowler.hidden=false
+ if(s.cut==='foot'){// a no ball: the same action once more, slower and slower until the foot is down
+  const r=t<1.7?-.40*(1-t/1.7)**1.6:.012*(t-1.7);pose=s.release+r;ump.hidden=true
+  if(r>0)incomingPosition(s,r,v)
+  s.filmBall=null;ball.visible=false;s.lens=t;show(pose,0,new V(lane(),0,-8.9),4,0)
+  if(r<=0&&bowler.hand)v.copy(bowler.hand)
+  s.filmBall=v;ball.visible=true;ball.position.copy(v)
+  return
+ }
  if(s.cut==='stumps'){
   const hit=1.16,k=clamp((t-.64)/.52),pre=min(0,t-.64)*.14
   if(t<.64)incomingPosition(s,max(0,s.incoming+pre),v)
@@ -60,13 +70,13 @@ function filmAction(s,t){
   // Ease into contact and accelerate back to real time through the recovery.
   const r=delta<0?delta*.15-.34*delta*delta:delta*.17+.36*delta*delta
   const at=max(0,s.time+min(0,r));rest=max(0,r)
-  sample(s,at,v);moveField(s,at,rest);coverWickets(s,at,rest)
+  sample(s,at,v);if(s.spill&&rest>0&&s.beyond)beyondAt(s,rest,v);moveField(s,at,rest);coverWickets(s,at,rest)
   const f=s.fielder.p
   if(f.act)f.snap=true
   f.fig.palms(r>-.38&&r<(s.act.tip?.35:.022))
   focus=f.position;pose+=.46+at+rest
-  beat(s,'catch',delta>=0,'glove')
-  beat(s,'rise',rest>.65,'cheer',.74)
+  beat(s,'catch',delta>=0,'glove',s.spill?.5:1)
+  if(s.spill){if(delta>.1&&!s.beats.oh){s.beats.oh=true;muffle(false);gasp(.9)}}else beat(s,'rise',rest>.65,'cheer',.74)
  }else{
   const dt=t-.77,q=dt<0?dt*.12-.19*dt*dt:.12*dt+.22*dt*dt
   if(q<0)incomingPosition(s,max(0,s.incoming+q),v)
@@ -82,6 +92,10 @@ function filmAction(s,t){
 // Called after IK so the camera follows the actual glove, helmet and chest.
 function directCut(s){
  const t=s.lens,m=batSide(),head=joint(hitter,'head',.12)
+ if(s.cut==='foot'){// side on: the whole man, then close on the shoe and the line
+  const k=ease(clamp((t-1.35)/.75)),v=laneSide()
+  lensAt(new V(lane(),lerp(1.12,.24,k),lerp(-9.0,-8.80,k)),v*PI/2,lerp(7,5.2,k),lerp(.95,.42,k),lerp(2.75,.80,k),lerp(1.9,.80,k));return
+ }
  if(s.cut==='stumps'){
   if(t<.91)lensAt(new V(.02*m,.79,9.03),m*2.01,4.1,.54,1.96,1.28)
   else if(t<2.02){
@@ -102,7 +116,7 @@ function directCut(s){
   if(t>=2.05&&s.cameraSide2==null)s.cameraSide2=infield(p.position,1.36,4.6)(face)
   const h=joint(p,'head',.11),hand=p.palm||a.end
   // Close on the final catch pose, compensating for the reach of the skinned arms.
-  if(p.palm&&p.act&&!(a.tip&&(p.act!==a||p.clock>.012))&&!(s.saved&&p.clock>s.relay?.launch)){
+  if(p.palm&&p.act&&!(a.spill&&p.clock>.02)&&!(a.tip&&(p.act!==a||p.clock>.012))&&!(s.saved&&p.clock>s.relay?.launch)){
    const weight=ease(clamp((p.clock+.075)/.075))
    ball.position.lerp(p.palm,weight)
   }
@@ -122,7 +136,7 @@ function directCut(s){
   }else{
    const center=h.clone().lerp(hand,.38);center.y=max(.64,center.y-.14)
    lensAt(center,face+s.cameraSide2*(1.36-w*1.07),4.6,1.04,2.54-w*.84,2.7-w*1.35)
-   p.fig.face.userData.u.uMouth.value=w*(.58+.18*sin(t*14))
+   if(!a.spill)p.fig.face.userData.u.uMouth.value=w*(.58+.18*sin(t*14))
   }
  }else{
   const centre=hitter.position.clone().lerp(s.impact,.42)

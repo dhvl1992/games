@@ -200,6 +200,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       wideCall(-.30,.4,guard,on),wideCall(-.86,.4,guard,on),wideCall(-.30,.4,0,moved),wideCall(-.60,.4,-.60,away),wideCall(-.90,.4,-.60,away),
       wideCall(0,1.8,guard,on),wideCall(0,2.1,guard,on)].map(w=>w.split(' ')[0])}""")
     assert wides == ['', 'Too', '', 'Too', 'Too', '', 'Down', '', '', 'Down', '', 'Over'], wides
+    # The spot you aim at is yours: another swing or the other side of the wicket does not move it. No balls and dropped catches get a replay.
+    spot = page.evaluate("""()=>{const kept=[phase,paused,active,{...selection},around];phase='ready';paused=false;active=2;selection={x:.31,L:5.2,speed:140,swing:1,kind:''};const at=[];
+      for(const b of document.querySelectorAll('[data-swing]')){b.onclick();at.push(selection.x)}$('side').onclick();at.push(selection.x);$('side').onclick();at.push(selection.x);
+      const cuts=[feature({noBall:true,wicket:'Caught'}),feature({spill:true,fielder:{},act:{kind:'take'}}),feature({wide:true})];
+      [phase,paused,active]=kept;selection=kept[3];return [at.every(x=>x===.31),cuts]}""")
+    assert spot == [True, ['foot', 'hands', '']], spot
     # Between two overs the camera flies round the ground. It never goes under the grass, and a tap ends it.
     tour = page.evaluate("""()=>{const kept=[phase,history,balls,compact],o=performance.now;phase='choose';compact=false;history=Array(6).fill({result:0,line:1,len:1});let low=9;
       for(let i=0;i<3;i++){startTour();if(!touring)return 'none';for(let k=0;k<=1;k+=.1)for(const v of touring.way(k)){if(!Number.isFinite(v))return 'number'}for(let k=0;k<=1;k+=.1)low=min(low,touring.way(k)[1]);endTour()}
