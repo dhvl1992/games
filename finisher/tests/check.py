@@ -222,6 +222,15 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       $('menu').close();paused=false;forgetReel();const gone=!moments.length&&!startReel();phase='choose';shot=null;Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;delete performance.now;muted=quiet;stepsOver=.04;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,selection]=kept;arrange();return {list,began,frames,back,gone,bad:bad.slice(0,4)}}""")
     print('Reel', film, flush=True)
     assert film['list'] >= 3 and film['began'] and film['frames'] > 300 and film['back'] and film['gone'] and not film['bad'], film
+    # A recording from the browser comes in pieces, with the length of the first piece on top. The file you keep says its true length.
+    kept = page.evaluate("""async()=>{const kind=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4'].find(k=>window.MediaRecorder&&MediaRecorder.isTypeSupported(k));if(!kind)return null
+      const c=document.createElement('canvas');c.width=180;c.height=320;const x=c.getContext('2d'),bits=[],rec=new MediaRecorder(c.captureStream(30),{mimeType:kind});rec.ondataavailable=e=>bits.push(e.data);const done=new Promise(r=>rec.onstop=r);rec.start(500)
+      const from=performance.now();while(performance.now()-from<4600){x.fillStyle='hsl('+performance.now()/9%360+' 80% 50%)';x.fillRect(0,0,180,320);await new Promise(r=>setTimeout(r,30))}rec.stop();await done
+      const raw=await new Blob(bits).arrayBuffer(),film=wholeMp4(raw),says=b=>{const v=new DataView(b),u=new Uint8Array(b);for(let i=0;i<b.byteLength-40;i++)if(u[i]===109&&u[i+1]===118&&u[i+2]===104&&u[i+3]===100)return u[i+4]===1?v.getUint32(i+32)/v.getUint32(i+24):v.getUint32(i+20)/v.getUint32(i+16)},has=(b,w)=>new TextDecoder('latin1').decode(b).includes(w)
+      const el=document.createElement('video');el.src=URL.createObjectURL(new Blob([film],{type:'video/mp4'}));const plays=await new Promise(r=>{el.onloadeddata=()=>r(el.duration);el.onerror=()=>r(0)})
+      return {before:says(raw),after:says(film),pieces:[has(raw,'moof'),has(film,'moof')],plays}}""")
+    print('Saved film', kept, flush=True)
+    assert kept is None or 3.8 < kept['after'] < 5.6 and abs(kept['plays'] - kept['after']) < .2 and kept['pieces'][1] is False, kept
     # A fast ball swings so far that you see it, the way you chose, more under clouds; the spot you aim at stays the spot; no crowd of wides.
     swing = page.evaluate('''()=>{const out={},R=Math.random,kept=[weather,active,surfaceType,wind.x,wind.z,shot,{...selection}];let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
       active=2;surfaceType=0;wind.x=wind.z=0;const man=bowlers[2],who=attack[2].who;bowlers[2]=attack[2].who={...man,arm:1,craft:''};around=false

@@ -187,6 +187,7 @@ function startReel(save=false,again=false){
  endParty();clearStamp();document.body.classList.remove('joy','final','cupfilm','live');document.body.classList.add('reel');$('result').className='';view.style.transform='';drawBeam(null);pitchMark.visible=aimSpot.visible=landMark.visible=false;c.clearRect(0,0,W,H)
  const k=min(1,1080/view.width);reelView.width=round(view.width*k/2)*2;reelView.height=round(view.height*k/2)*2
  reel={list,here,save,again,i:-1,said:{},sound:false,zero:0,wait:performance.now(),seen:-1,touch:tourTurn}
+ reelHint.textContent=save?'Saving. A tap stops it':'Tap to skip'
  touring=null;phase='replay';elapsed=0;paused=false;lastFrame=performance.now()
  const from=bestSide[venue][0]+PI;reel.from=from
  ambience('hush');return true
@@ -239,10 +240,14 @@ function startTape(){
  if(reel.sound){ear=audioCtx.createMediaStreamDestination();(muted?reel.bus:room).connect(ear);for(const a of ear.stream.getAudioTracks())stream.addTrack(a)}
  const bits=[],rec=new MediaRecorder(stream,{mimeType:kind,videoBitsPerSecond:7e6,audioBitsPerSecond:160000});rec.ondataavailable=e=>{if(e.data.size)bits.push(e.data)}
  let whole=false,after=null
- rec.onstop=()=>{
+ rec.onstop=async()=>{
   if(ear)try{(muted?reel?.bus||master:room).disconnect(ear)}catch{}
   for(const a of stream.getTracks())a.stop();tape=null
-  if(whole){const type=kind.split(';')[0];reelFile=new File(bits,'finisher-highlights.'+(type.endsWith('mp4')?'mp4':'webm'),{type});keepFile()}
+  if(whole){
+   const type=kind.split(';')[0],mp4=type.endsWith('mp4');let film=new Blob(bits,{type})
+   if(mp4)try{film=wholeMp4(await film.arrayBuffer())}catch(e){console.warn('The recording stays as it came',e)}
+   reelFile=new File([film],'finisher-highlights.'+(mp4?'mp4':'webm'),{type});keepFile()
+  }
   after?.()
  }
  tape={
