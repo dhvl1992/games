@@ -211,6 +211,17 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       for(let i=0;i<3;i++){startTour();if(!touring)return 'none';for(let k=0;k<=1;k+=.1)for(const v of touring.way(k)){if(!Number.isFinite(v))return 'number'}for(let k=0;k<=1;k+=.1)low=min(low,touring.way(k)[1]);endTour()}
       startTour();touring.at-=1000;dispatchEvent(new PointerEvent('pointerdown'));const open=!!touring||document.body.classList.contains('tour');endTour();[phase,history,balls,compact]=kept;return [low>2,open]}""")
     assert tour == [True, False], tour
+    # The highlight film: it keeps the best balls as numbers, plays them on its own clock to the end, puts everything back, and the next match forgets them.
+    film = page.evaluate("""()=>{const R=Math.random,raf=window.requestAnimationFrame,draw=gl.render,quiet=muted,kept=[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,{...selection}],o=performance.now;let n=5,T=o.call(performance)+1e5;gl.render=()=>{};window.requestAnimationFrame=()=>0;performance.now=()=>T;muted=true;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
+      const men=[striker,partner,...bench].map(b=>({r:0,b:0,...b})),bad=[];forgetReel();paused=false;freeHit=false;stepsOver=0;$('menu').close?.()
+      for(let j=0;j<400&&moments.length<5;j++){n=70+j*91;striker={...men[0]};partner={...men[1]};bench=men.slice(2).map(b=>({...b}));outs=3;balls=16;score=target-40;active=j%3;history=[{result:0,len:1,line:1,speed:120,bowler:1,swing:1}];phase='ready';next();selection={x:.1,L:1+j%7,speed:current().stock,swing:1,kind:''};
+       commit();shot={release:releaseOf(),batter:striker,auto:0};shot=decide();const was=moments.length;phase='live';elapsed=shot.contact+shot.duration;settle();if(moments.length>was&&new Set(moments.map(m=>m.word)).size<moments.length)moments.pop()}
+      const list=moments.length,who=[active,striker,bowlers];phase='end';score=target-9;const began=startReel(false,true);let frames=0,k=0
+      for(;reel&&k<2000;k++){T+=40;try{frame(T)}catch(e){bad.push(e.message);endReel()}const p=camera.position;if(reel&&reel.begun){frames++;if(![p.x,p.y,p.z,camera.rotation.y,F].every(Number.isFinite)||p.y<.1)bad.push(['camera',reel.i,p.y])}}
+      const back=active===who[0]&&striker===who[1]&&bowlers===who[2]&&phase==='end'&&!document.body.classList.contains('reel')&&camera.rotation.z===0
+      $('menu').close();paused=false;forgetReel();const gone=!moments.length&&!startReel();phase='choose';shot=null;Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;delete performance.now;muted=quiet;stepsOver=.04;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,selection]=kept;arrange();return {list,began,frames,back,gone,bad:bad.slice(0,4)}}""")
+    print('Reel', film, flush=True)
+    assert film['list'] >= 3 and film['began'] and film['frames'] > 300 and film['back'] and film['gone'] and not film['bad'], film
     # A fast ball swings so far that you see it, the way you chose, more under clouds; the spot you aim at stays the spot; no crowd of wides.
     swing = page.evaluate('''()=>{const out={},R=Math.random,kept=[weather,active,surfaceType,wind.x,wind.z,shot,{...selection}];let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
       active=2;surfaceType=0;wind.x=wind.z=0;const man=bowlers[2],who=attack[2].who;bowlers[2]=attack[2].who={...man,arm:1,craft:''};around=false

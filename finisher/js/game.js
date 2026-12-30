@@ -715,7 +715,7 @@ function frame(now){
  }else if(phase==='finale'){
   elapsed+=raw;finale(elapsed);if(elapsed>=(party?party.length:grief?5.9:4.4))endFinale()
  }else if(phase==='replay'){
-  elapsed+=raw;replay(elapsed);if(elapsed>=shot.replayLength)finishReplay()
+  elapsed+=raw;replay(elapsed);if(phase==='replay'&&!(typeof reel!=='undefined'&&reel)&&elapsed>=shot.replayLength)finishReplay()// js/reel.js ends its own film
  }else if(phase==='result'){
   // Life goes on while the result is shown: he gets up, throws the ball in, the batters finish their run.
   elapsed+=raw;if(!shot.relay&&(!shot.padHit||shot.appeal)&&shot.wicket!=='Bowled')flight(shot.contact+shot.duration+(shot.shownTo??0)+elapsed)

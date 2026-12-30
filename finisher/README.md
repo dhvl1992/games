@@ -96,6 +96,7 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 - **Fields:** eight, in `fields` in `js/game.js`, as `[angle, metres]` from the batter. Keep to the rules: 9 men, at most 5 outside the circle, 5 on the leg side, 2 behind square leg.
 - Batters aim for the gaps, and step across if they learn you always bowl wide.
 - Wides follow the real twenty-over rules (`wideCall` in `js/physics.js`): the off-side line moves with a batter who steps across, a ball between his legs and the stumps is never a wide, a ball over his head is.
+- After a match the best balls are played again as a short film, cut to our own music (`js/reel.js`; the music is made by `assets/sounds/make/reel.py`). Only the numbers of those balls are kept, until the next match. "Save video" records the film on the phone; nothing is sent anywhere.
 - Between two overs the camera flies round the ground (`js/tour.js`). A tap skips it.
 - Now and then the bowler lands just over the line: a no ball. One run, the ball does not count, and the next one is a free hit. No balls and dropped catches get a slow replay.
 - Catches can go down. A hard one (a dive, a jump) is dropped more often than an easy one.
