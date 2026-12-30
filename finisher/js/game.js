@@ -118,7 +118,7 @@ function figures(log){
 // How much of his plan his body gives away. tell: small signs while he waits (0 in the older game, js/draft.js turns them on).
 let tell=()=>0
 const showing=()=>lerp(max(.095,.5*tell()),1,stance.open||0)
-function poseHitter(k){k*=showing();hitter.position.set(batSide()*(-.33+stance.lean*.245*k),0,8.98-stance.depth*.30*k)}
+function poseHitter(k){k*=showing();hitter.position.set(batSide()*(-.33+(stance.lean*.245+.13*(stance.across||0))*k),0,8.98-stance.depth*.30*k)}
 function resetPlayers(){
  endAppeal()
  for(const p of players){p.runningHome=p.turning=0;p.inLeft=null;p.covering=p.receiving=false;p.moving=p.hidden=false;p.party=false;p.act=null;p.palm=null;p.mt=-9;p.fresh=true;p.v=0;p.rt=null;p.push=0;p.fig.armClock=null;p.fig.lastArm=null;p.fig.hold=null;p.fig.palms(false);p.destination=null;p.watch=p.alert=false;p.heading=0;p.diving=p.goT=0;p.batLeft=false;p.snap=true}
@@ -256,7 +256,7 @@ function settle(){
   const dismissed=card.bat[(shot.dismissed||striker).id]||=[0,0,0]
   dismissed[2]=1
  }
- study({s:plan.swing+1,l:plan.len,n:plan.line,p:paceBin(plan.speed,active),b:active,o:history.length%6,r:wicket?3:shot.wide?1:resultKind(run),u:Math.sign(stance.shown.lean),d:Math.sign(stance.shown.depth)})
+ study({s:plan.swing+1,l:plan.len,n:plan.line,p:paceBin(plan.speed,active),b:active,o:history.length%6,r:wicket?3:shot.wide?1:resultKind(run),u:Math.sign(stance.shown.lean),d:Math.sign(stance.shown.depth),x:round(plan.x*100)/100,y:round(plan.L*10)/10})
  tally.push([stance.guess.s===plan.swing+1,stance.guess.l===plan.len])
  if(shot.wide)feed.push('wd')
  else{

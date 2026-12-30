@@ -53,13 +53,25 @@ function loadMind(old){
 function relearn(all){
  newMind();seenBalls=[];for(const e of all)if(e&&e.s>=0&&e.s<3&&e.l>=0&&e.l<4&&e.n>=0&&e.n<4&&e.p>=0&&e.p<3)study(e,false);
 }
+// Where do you keep landing it? He looks at your last 18 balls, also those of the match before, and finds the spot where most of them fell.
+// A ball with another movement, another pace or from another kind of bowler counts less. sure: 0 no pattern, 1 always the same place.
+function habit(b){
+ const h=seenBalls.slice(-18).filter(e=>Number.isFinite(e.x)&&Number.isFinite(e.y)),n=h.length;if(n<4)return {x:0,L:0,sure:0}
+ const age=h.map((e,i)=>.95**(n-1-i)*(e.b===b?1:.75)),all=age.reduce((a,v)=>a+v,0);let best=null
+ for(const c of h){
+  let sum=0,x=0,L=0
+  h.forEach((e,i)=>{const w=age[i]*Math.exp(-(((e.x-c.x)/.15)**2)-((e.y-c.y)/1.1)**2)*(e.s===c.s?1:.85)*(e.p===c.p?1:.85);sum+=w;x+=w*e.x;L+=w*e.y})
+  if(!best||sum>best.sum)best={sum,x:x/sum,L:L/sum}
+ }
+ return {x:best.x,L:best.L,sure:clamp((best.sum/all-.42)/.43)*clamp((n-2)/6)}
+}
 const resultKind=r=>r==='W'?3:r>=4?2:r>0?1:0
 // What he is planning this ball. It is never written on screen: only his body shows it.
 function readBatter(){
  const seen=readOver(history,striker),m=striker.mind,required=(target-score)/balls,now={b:active,o:history.length%6};
  const set=v=>abs(v)<.22?0:clamp(v)-clamp(-v),s={...seen},S=readers.s.guess(seenBalls,now),L=readers.l.guess(seenBalls,now),P=readers.p.guess(seenBalls,now),N=readers.n.guess(seenBalls,now);
  const trust=k=>Math.random()<clamp(.12+k*1.9+level*.012,.08,.88)*(level<0?max(.12,1+level/13):1);
- s.odds={s:S.p,l:L.p,p:P.p,sureS:S.sure,sureL:L.sure};s.guess={s:S.top,l:L.top,n:N.top};s.lineSure=N.sure;
+ s.odds={s:S.p,l:L.p,p:P.p,sureS:S.sure,sureL:L.sure};s.guess={s:S.top,l:L.top,n:N.top};s.lineSure=N.sure;s.spot=habit(active);s.across=s.spot.sure*clamp((s.spot.x-.14)/.16);
  s.lean=trust(S.sure)?(S.top-1)*clamp(.5+S.sure*.8):set(m.lean+seen.lean*.25+bell()*1.05);
  s.depth=trust(L.sure)?set(feetFor[L.top]*clamp(.6+L.sure*.7)):set(m.depth+seen.depth*.2+bell()*1.05);
  s.pace=lerp(seen.pace,P.p.reduce((a,v,i)=>a+v*paceOf(i,active),0),.75);

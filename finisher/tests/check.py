@@ -122,6 +122,15 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     share = sum(r[0] + r[2] for r in pairs.values()) / sum(r[1] + r[3] for r in pairs.values())
     print('Teams', len(pairs), round(share, 2), flush=True)
     assert len(pairs) == 56 and .38 < share < .62, share
+    # The batter's memory of your spot: always the same place is a pattern, all over the pitch is not, and a new habit replaces the old one.
+    habits = page.evaluate('''()=>{
+      const kept=seenBalls,ball=(x,y)=>({x,y,s:2,p:1,b:1}),out=[]
+      seenBalls=Array.from({length:18},()=>ball(.36,5.75));out.push(habit(1).sure,habit(1).x)
+      seenBalls=Array.from({length:18},(q,i)=>ball(-.3+.055*i,(i*3.7)%9));out.push(habit(1).sure)
+      seenBalls=[...Array(18).fill(ball(.36,5.75)),...Array(14).fill(ball(0,1))];out.push(habit(1).sure,habit(1).x)
+      seenBalls=[{s:1,l:1,n:1,p:1,b:1,o:0,r:0,t:1}];out.push(habit(1).sure);seenBalls=kept;return out}''')
+    print('Habit', habits, flush=True)
+    assert habits[0] == 1 and abs(habits[1] - .36) < .01 and habits[2] < .1 and habits[3] > .6 and abs(habits[4]) < .02 and habits[5] == 0, habits
     # The league, 300 times over: 28 matches, seven for everybody, four go on, one champion, and it always ends.
     ends = page.evaluate('''()=>{
       const kept=[cup,playMode,store.get('finisher.titles',0)],all={won:0,final:0,semi:0,out:0}
