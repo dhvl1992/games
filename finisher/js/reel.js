@@ -34,7 +34,7 @@ settle=(old=>function(){
 })(settle)
 const bestMoments=()=>moments.slice().sort((a,b)=>b.worth-a.worth).slice(0,5).sort((a,b)=>a.no-b.no)
 function forgetReel(){moments=[];reelSeen=false;reelFile=null}
-reset=(old=>function(again){if(reel)endReel(true);forgetReel();old(again)})(reset)
+reset=(old=>function(again){if(making)making.stop();if(reel)endReel(true);forgetReel();old(again)})(reset)
 
 // ---------- time ----------
 // How fast the match runs at each moment of a clip, and with that where in the match we are. 0 is the moment itself.
@@ -168,22 +168,28 @@ function reelSound(){
  const put=(at,from,len)=>{const n=audioCtx.createBufferSource();n.buffer=buffers.reel;n.connect(bus);n.start(reel.zero+at,from,len);reel.nodes.push(n)}
  put(0,...reelParts.intro);reel.list.forEach((m,i)=>put(reelIntro+i*reelClip,reelParts.clip[i%4][0],reelParts.clipLong));put(reelIntro+reel.list.length*reelClip,...reelParts.end)
 }
+// What you hear at the moment itself: [recording, how loud, how fast, seconds later].
+function reelHits(m){
+ const s=m.s
+ if(m.kind==='stumps')return [['stumps',1.1,.86,0],['roar',.8,1,.10]]
+ if(m.kind==='hands')return [...(s.wicket==='Stumped'?[['stumps',.9,.9,0]]:[]),['glove',1.1,.82,0],s.spill?['oooh',1,1,.05]:['roar',.75,1,.12]]
+ return s.miss?[['pitch',1,.8,0],['roar',.6,1,.3]]:[['bat',1.5,.80,0],['crack',.9,.86,0],['cheer',.6,1,.35]]
+}
 function reelNoise(m,t){
- const once=(id,at,f)=>{if(t>=at&&t<at+.4&&!reel.said[id]){reel.said[id]=true;f()}},s=m.s
- once('key',reelKey,()=>{
-  if(m.kind==='stumps'){clip('stumps',1.1,.86);eruption(.8,.10)}
-  else if(m.kind==='hands'){if(s.wicket==='Stumped')clip('stumps',.9,.9);clip('glove',1.1,.82);if(s.spill)clip('oooh',1,1,.05);else eruption(.75,.12)}
-  else if(!s.miss){clip('bat',1.5,.80);clip('crack',.9,.86);eruption(.6,.35,'cheer')}else{clip('pitch',1,.8);eruption(.6,.3)}
- })
+ if(t<reelKey||t>=reelKey+.4||reel.said.key)return
+ reel.said.key=true
+ for(const [n,vol,rate,wait] of reelHits(m))n==='roar'||n==='cheer'?eruption(vol,wait,n):clip(n,vol,rate,wait)
 }
 
 // ---------- the film from start to end ----------
-const reelNow=()=>reel.sound?audioCtx.currentTime:performance.now()*.001
+const reelNow=()=>reel.clock!=null?reel.clock:reel.sound?audioCtx.currentTime:performance.now()*.001
+const sceneNow=()=>({active,around,who:attack.map(a=>a.who),bowlers,striker,partner,shot,field:field.map(p=>[p.base.clone(),p.slot,p.a])})
+function sceneBack(h){({active,around,bowlers,striker,partner,shot}=h);attack.forEach((a,i)=>a.who=h.who[i]);field.forEach((p,i)=>{p.base.copy(h.field[i][0]);p.slot=h.field[i][1];p.a=h.field[i][2]})}
 function startReel(save=false,again=false){
- const list=bestMoments();if(list.length<2||reel)return false
+ const list=bestMoments();if(list.length<2||reel||making)return false
  reelSeen=true
  wake();load('reel')
- const here={active,around,who:attack.map(a=>a.who),bowlers,striker,partner,shot,field:field.map(p=>[p.base.clone(),p.slot,p.a]),phase}
+ const here=sceneNow()
  endParty();clearStamp();document.body.classList.remove('joy','final','cupfilm','live');document.body.classList.add('reel');$('result').className='';view.style.transform='';drawBeam(null);pitchMark.visible=aimSpot.visible=landMark.visible=false;c.clearRect(0,0,W,H)
  const k=min(1,1080/view.width);reelView.width=round(view.width*k/2)*2;reelView.height=round(view.height*k/2)*2
  reel={list,here,save,again,i:-1,said:{},sound:false,zero:0,wait:performance.now(),seen:-1,touch:tourTurn}
@@ -199,19 +205,24 @@ function beginReel(){
  if(reel.sound)reelSound()
  if(reel.save)startTape()
 }
+function reelPicture(t){
+ const n=reel.list.length
+ if(t<reelIntro){touring={from:reel.from};groundShot(clamp(t/reelIntro)**.8,0,1);touring=null;reelTitle(t)}
+ else if(t<reelIntro+n*reelClip){
+  const i=floor((t-reelIntro)/reelClip),q=t-reelIntro-i*reelClip,m=reel.list[i]
+  if(i!==reel.i){reel.i=i;reel.said={};setScene(m)}
+  playMoment(m,q);if(reel.clock==null)reelNoise(m,q);reelWords(m,q)
+ }else if(t<reelIntro+n*reelClip+reelEnd){const q=t-reelIntro-n*reelClip;if(reel.i<n){reel.i=n;reel.said={};shot=null;resetPlayers()}touring={from:reel.from};groundShot(.15+.75*ease(clamp(q/reelEnd)),2,-1);touring=null;reelLast(q)}
+ else return false
+ return true
+}
 function reelFrame(){
  if(!reel.begun){// the music may still be on its way: wait for it a moment, not longer
   if(!buffers.reel&&!muted&&performance.now()-reel.wait<2500){rc.fillStyle='#080c18';rc.fillRect(0,0,reelView.width,reelView.height);return}
   beginReel()
  }
- const t=reelNow()-reel.zero,n=reel.list.length;if(t<0)return
- if(t<reelIntro){touring={from:reel.from};groundShot(clamp(t/reelIntro)**.8,0,1);touring=null;reelTitle(t)}
- else if(t<reelIntro+n*reelClip){
-  const i=floor((t-reelIntro)/reelClip),q=t-reelIntro-i*reelClip,m=reel.list[i]
-  if(i!==reel.i){reel.i=i;reel.said={};setScene(m)}
-  playMoment(m,q);reelNoise(m,q);reelWords(m,q)
- }else if(t<reelIntro+n*reelClip+reelEnd){const q=t-reelIntro-n*reelClip;if(reel.i<n){reel.i=n;reel.said={};shot=null;resetPlayers()}touring={from:reel.from};groundShot(.15+.75*ease(clamp(q/reelEnd)),2,-1);touring=null;reelLast(q)}
- else if(!reel.stopping)endReel()
+ const t=reelNow()-reel.zero;if(t<0)return
+ if(!reelPicture(t)&&!reel.stopping)endReel()
  tape?.draw()
 }
 function endReel(quiet=false){
@@ -220,7 +231,7 @@ function endReel(quiet=false){
   reel=null;camera.rotation.z=0
   for(const m of q.list){m.s.cut='';m.s.fielder?.p.fig.palms(false)}
   if(q.bus){const at=audioCtx.currentTime;q.bus.gain.setTargetAtTime(0,at,.08);for(const x of q.nodes)try{x.stop(at+.5)}catch{}}
-  const h=q.here;({active,around,bowlers,striker,partner,shot}=h);attack.forEach((a,i)=>a.who=h.who[i]);field.forEach((p,i)=>{p.base.copy(h.field[i][0]);p.slot=h.field[i][1];p.a=h.field[i][2]})
+  sceneBack(q.here)
   document.body.classList.remove('reel','replaying','cinema');clearStamp();dust.length=0
   if(!quiet){resetPlayers();phase='end';if(q.again){paused=true;ambience('menu');$('menu').showModal()}else showEnd(true)}
  }
@@ -269,11 +280,123 @@ const reelRow=()=>{
  $('menu').querySelector('.reelrow')?.remove()
  if(phase!=='end'||moments.length<2||!$('menu').open)return
  const row=document.createElement('div');row.className='reelrow';$('details').before(row)
- const add=(word,f)=>{const b=document.createElement('button');b.textContent=word;b.onclick=f;row.append(b)},again=save=>()=>{sound('tap');$('menu').close();paused=false;if(!muted)audioCtx?.resume();startReel(save,true)}
- add('Highlights',again(false))
- if(reelFile){
-  add('Download',keepFile)
-  if(navigator.canShare?.({files:[reelFile]}))add('Share',()=>navigator.share({files:[reelFile]}).catch(()=>{}))
- }else if(canTape())add('Save video',again(true))
+ const add=(word,f)=>{const b=document.createElement('button');b.textContent=word;b.onclick=f;b.disabled=!f;row.append(b);return b}
+ const play=save=>{$('menu').close();paused=false;if(!muted)audioCtx?.resume();startReel(save,true)}
+ add('Highlights',making?null:()=>{sound('tap');play(false)})
+ if(making)making.button=add('Saving '+round(making.part*100)+'%',null)
+ else if(reelFile){
+  if(navigator.canShare?.({files:[reelFile]}))add('Share video',()=>navigator.share({files:[reelFile]}).catch(()=>{}))
+  else add('Download again',keepFile)
+ }else if(canMake()||canTape())add('Save video',async()=>{sound('tap');if(!canMake()||!await makeFilm()&&!making&&!reelFile&&phase==='end')if(canTape())play(true)})
 }
 new MutationObserver(reelRow).observe($('menu'),{attributes:true,attributeFilter:['open']})
+
+// ---------- the video is made behind the screen ----------
+// Not filmed while it plays: every picture is drawn for the file, one after the other, as fast as the phone can, and the sound is mixed beside it.
+// So nobody has to watch, no picture is missing on a slow phone, and it has sound even when the game is mute.
+let making=null
+const canMake=()=>!!(window.VideoEncoder&&window.AudioEncoder&&window.OfflineAudioContext)
+const filmRate=30
+const note1=document.createElement('div');note1.id='filmNote';note1.setAttribute('role','status');note1.popover='manual';document.body.append(note1)
+let noteTimer=0
+function tellFilm(text,ms=3600){
+ note1.textContent=text;try{note1.hidePopover?.()}catch{}try{note1.showPopover?.()}catch{}
+ clearTimeout(noteTimer);if(ms)noteTimer=setTimeout(()=>{try{note1.hidePopover?.()}catch{}},ms)
+}
+// The same music and sounds as on the screen, in one go.
+async function filmSound(list,length){
+ const off=new OfflineAudioContext(2,Math.ceil(length*48000),48000),names=new Set(['reel',...list.flatMap(m=>reelHits(m).map(h=>h[0]))]),has={}
+ await Promise.all([...names].map(async n=>{const d=await grab(n);if(d)try{has[n]=await off.decodeAudioData(d.slice(0))}catch{}}))
+ const soft=off.createDynamicsCompressor();soft.threshold.value=-9;soft.ratio.value=8;soft.attack.value=.002;soft.release.value=.18;soft.connect(off.destination)
+ const put=(n,at,vol,rate=1,from=0,len=null,fade=0)=>{if(!has[n])return;const s=off.createBufferSource(),g=off.createGain();s.buffer=has[n];s.playbackRate.value=rate;g.gain.value=vol;if(fade)g.gain.setTargetAtTime(0,fade,.15);s.connect(g).connect(soft);len?s.start(at,from,len):s.start(at,from)}
+ const [i0,i1]=reelParts.intro,[e0,e1]=reelParts.end,last=reelIntro+list.length*reelClip
+ put('reel',0,.55,1,i0,i1);put('reel',last,.55,1,e0,e1)
+ list.forEach((m,i)=>{
+  const at=reelIntro+i*reelClip;put('reel',at,.55,1,reelParts.clip[i%4][0],reelParts.clipLong)
+  for(const [n,vol,rate,wait] of reelHits(m))put(n,at+reelKey+wait,vol*(n==='roar'||n==='cheer'?1.35*crowdSize():1),rate,0,null,n==='roar'||n==='cheer'?at+reelClip+reelKey:0)
+ })
+ return off.startRendering()
+}
+async function encodeSound(sound,stopped){
+ const kinds=[{codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,bitrate:160000},{codec:'opus',sampleRate:48000,numberOfChannels:2,bitrate:160000}]
+ let how=null;for(const k of kinds)if((await AudioEncoder.isConfigSupported(k).catch(()=>null))?.supported){how=k;break}
+ if(!how)return null
+ const samples=[];let head=null,wrong=null
+ const enc=new AudioEncoder({output(c,meta){const d=new Uint8Array(c.byteLength);c.copyTo(d);if(meta?.decoderConfig?.description&&!head){const h=meta.decoderConfig.description;head=new Uint8Array(ArrayBuffer.isView(h)?h.buffer.slice(h.byteOffset,h.byteOffset+h.byteLength):h.slice(0))}samples.push({data:d,at:c.timestamp,len:c.duration})},error(e){wrong=e}})
+ enc.configure(how);const n=4800,L=sound.getChannelData(0),R=sound.getChannelData(1)
+ for(let i=0;i<sound.length&&!wrong&&!stopped();i+=n){
+  const m=min(n,sound.length-i),two=new Float32Array(m*2);two.set(L.subarray(i,i+m));two.set(R.subarray(i,i+m),m)
+  const a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:m,numberOfChannels:2,timestamp:round(i/48000*1e6),data:two});enc.encode(a);a.close()
+  if(enc.encodeQueueSize>20)await breath()
+ }
+ if(wrong)throw wrong;await enc.flush();enc.close()
+ return {codec:how.codec,head,samples}
+}
+// Let the phone answer a finger between two pictures. (A timer would sleep while you look at another app.)
+const turns=new MessageChannel(),waiting=[];turns.port1.onmessage=()=>waiting.shift()?.()
+const breath=()=>new Promise(r=>{waiting.push(r);turns.port2.postMessage(0)})
+async function filmEncoder(sizes,take,fail){
+ for(const [w,h] of sizes)for(const codec of ['avc1.640028','avc1.4D0028','avc1.42E028','avc1.42E01F']){
+  const how={codec,width:w,height:h,bitrate:w*h>1e6?9e6:5.5e6,framerate:filmRate,latencyMode:'quality',avc:{format:'avc'}}
+  if(!(await VideoEncoder.isConfigSupported(how).catch(()=>null))?.supported)continue
+  const enc=new VideoEncoder({output:take,error:fail});enc.configure(how);return {enc,w,h}
+ }
+ return null
+}
+async function makeFilm(){
+ const list=bestMoments();if(making||reel||list.length<2)return false
+ const length=reelIntro+list.length*reelClip+reelEnd,job=making={part:0,off:false,stop(){this.off=true;this.home?.()},then:null},seen=[];let head=null,wrong=null
+ reelRow();tellFilm('Saving your video. You can carry on.')
+ let ok=false
+ try{
+  const wide=innerWidth>innerHeight,big=[[1080,1920],[720,1280]],sizes=(renderTier<=1?big:big.slice(1)).map(s=>wide?[s[1],s[0]]:s)
+  const mix=filmSound(list,length).then(s=>encodeSound(s,()=>job.off));mix.catch(()=>{})
+  const film=await filmEncoder(sizes,(c,meta)=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);const x=meta?.decoderConfig?.description;if(x&&!head)head=new Uint8Array(ArrayBuffer.isView(x)?x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength):x.slice(0));seen.push({data:d,key:c.type==='key',at:c.timestamp})},e=>{wrong=e})
+  if(!film||job.off)throw Error(job.off?'Stopped':'No video encoder')
+  const {enc,w,h}=film,here=sceneNow(),was={W,H,D},still=stillView.getContext('2d')
+  const mine={list,here,clock:0,zero:0,begun:true,i:-1,said:{},from:bestSide[venue][0]+PI}
+  // One picture: the whole game steps aside for it and comes back before anybody can touch it.
+  const step=(t,f)=>{
+   const now=[phase,muted,paused],real=performance.now();reel=mine;mine.clock=t;phase='replay';muted=true;performance.now=()=>job.base+t*1000
+   try{f()}finally{delete performance.now;[phase,muted,paused]=now;reel=null}
+  }
+  job.base=performance.now()
+  // What you see behind the menu stays a quiet picture of the ground.
+  endParty();clearStamp();drawBeam(null);pitchMark.visible=aimSpot.visible=landMark.visible=false;c.clearRect(0,0,W,H)
+  step(0,()=>{touring={from:mine.from};groundShot(.5,2,0);touring=null;stillView.width=view.width;stillView.height=view.height;still.drawImage(view,0,0)});document.body.classList.add('making')
+  job.home=()=>{
+   if(job.homed)return;job.homed=true;document.body.classList.remove('making');camera.rotation.z=0
+   for(const m of list){m.s.cut='';m.s.fielder?.p.fig.palms(false)}
+   sceneBack(here);dust.length=0;resize();resetPlayers()
+  }
+  const total=floor(length*filmRate)
+  for(let k=0;k<total&&!job.off&&!wrong;k++){
+   if(view.width!==w||view.height!==h||W!==(wide?720:405)){W=wide?720:405;H=wide?405:720;portrait=!wide;D=w/W;gl.setPixelRatio(1);gl.setSize(w,h,false)}
+   if(reelView.width!==w||reelView.height!==h){reelView.width=w;reelView.height=h}
+   step(k/filmRate,()=>reelPicture(k/filmRate))
+   const pic=new VideoFrame(reelView,{timestamp:round(k/filmRate*1e6),duration:round(1e6/filmRate)});enc.encode(pic,{keyFrame:k%(filmRate*2)===0});pic.close()
+   job.part=(k+1)/total;if(k%6===0&&job.button)job.button.textContent='Saving '+round(job.part*100)+'%'
+   do await breath();while(enc.encodeQueueSize>3&&!wrong&&!job.off)
+  }
+  if(!job.off&&!wrong)await enc.flush();if(enc.state!=='closed')enc.close()
+  job.home()
+  if(wrong)throw wrong
+  if(!job.off){
+   const sound=await mix.catch(()=>null),bytes=writeMp4({w,h,rate:filmRate,head,samples:seen},sound)
+   if(!job.off){reelFile=new File([bytes],'finisher-highlights.mp4',{type:'video/mp4'});keepFile();ok=true}
+  }
+ }catch(e){job.home?.();if(!job.off)console.warn('The film could not be made',e)}
+ making=null;reelRow()
+ if(ok)tellFilm('Video saved')
+ else if(!job.off)tellFilm(canTape()?'One moment':'The video could not be saved')
+ const next=job.then;if(next)next()
+ return ok||job.off||!!next
+}
+const stillView=document.createElement('canvas');stillView.id='stillView';$('fx').after(stillView)
+// The next match uses the same players and the same ground. If you go on early, it waits for the last pictures.
+const afterFilm=f=>function(...a){
+ if(!making||phase!=='end')return f.apply(this,a)
+ making.then=()=>f.apply(this,a);tellFilm('Next match in a moment. Finishing your video',0)
+}
+closeMenu=afterFilm(closeMenu)
+if($('redraft'))$('redraft').onclick=afterFilm($('redraft').onclick)

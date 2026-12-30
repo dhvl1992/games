@@ -12,7 +12,7 @@
 fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers.get('last-modified'),at=Date.parse(d);if(!r.ok||!at||at<=Date.parse(document.lastModified)+999||performance.now()>9000)return
  if(sessionStorage.getItem('finisher.fresh')===d)return;sessionStorage.setItem('finisher.fresh',d);location.reload()}).catch(()=>{})
 </script>
-<link rel="stylesheet" href="style.css?v=1230-15">
+<link rel="stylesheet" href="style.css?v=1230-17">
 </head>
 <body class="loading">
 <div id="opening" aria-label="Loading">Finisher</div>
@@ -213,7 +213,7 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <script src="js/league.js?v=1230-4"></script>
 <script src="js/draft.js?v=1230-4"></script>
 <script src="js/tour.js?v=1230-13"></script>
-<script src="js/mp4.js?v=1230-16"></script>
-<script src="js/reel.js?v=1230-16"></script>
+<script src="js/mp4.js?v=1230-17"></script>
+<script src="js/reel.js?v=1230-17"></script>
 </body>
 </html>

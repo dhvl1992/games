@@ -71,3 +71,36 @@ function wholeMp4(buf){
  const size=order.reduce((n,q)=>n+q.size,0)
  return cat([kind,contents(place),ints([size+8]),new TextEncoder().encode('mdat'),...order.map(q=>bytes.subarray(q.from,q.from+q.size))]).buffer
 }
+
+// ---------- a video file from single pictures and sounds (js/reel.js) ----------
+// video: {w,h,rate,head,samples:[{data,key}]}. sound: {codec,head,samples:[{data,len}]} or null. head: what the player must know first, from the encoder.
+function writeMp4(video,sound){
+ const letters=t=>new TextEncoder().encode(t),cat=parts=>{const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let at=0;for(const p of parts){out.set(p,at);at+=p.length}return out}
+ const ints=(...l)=>{const out=new Uint8Array(l.length*4),v=new DataView(out.buffer);l.forEach((x,i)=>v.setUint32(i*4,x>>>0));return out},halves=(...l)=>{const out=new Uint8Array(l.length*2),v=new DataView(out.buffer);l.forEach((x,i)=>v.setUint16(i*2,x));return out}
+ const box=(type,...parts)=>{const body=cat(parts);return cat([ints(body.length+8),letters(type),body])},plain=[0x10000,0,0,0,0x10000,0,0,0,0x40000000]
+ const runs=list=>{const out=[];for(const x of list)if(out.length&&out.at(-1)[1]===x)out.at(-1)[0]++;else out.push([1,x]);return [0,out.length,...out.flat()]}
+ const tracks=[{id:1,scale:video.rate*1000,samples:video.samples.map(s=>({data:s.data,key:s.key,len:1000}))}]
+ if(sound?.samples.length&&(sound.head||sound.codec==='opus'))tracks.push({id:2,scale:48000,sound,samples:sound.samples.map(s=>({data:s.data,len:sound.codec==='opus'?round((s.len||20000)*.048):1024}))})
+ // Half a second of pictures, half a second of sound, and so on: a player never has to look far.
+ const order=[];for(const k of tracks){k.chunks=[];let now=null,time=0;for(const s of k.samples){if(!now||time-now.time>=k.scale/2){now={time,at:time/k.scale,size:0,count:0,parts:[]};k.chunks.push(now);order.push(now)}now.parts.push(s.data);now.size+=s.data.length;now.count++;time+=s.len}k.time=time}
+ order.sort((a,b)=>a.at-b.at)
+ const ms=k=>round(k.time/k.scale*1000),long=max(...tracks.map(ms))
+ // Sizes inside a sound description are written seven bits at a time.
+ const tag=(n,body)=>cat([new Uint8Array([n,0x80,0x80,0x80,body.length]),body])
+ const entry=k=>{
+  if(!k.sound)return box('avc1',new Uint8Array([0,0,0,0,0,0,0,1]),new Uint8Array(16),halves(video.w,video.h),ints(0x480000,0x480000,0),halves(1),new Uint8Array(32),halves(24,65535),box('avcC',video.head))
+  const start=[new Uint8Array([0,0,0,0,0,0,0,1]),new Uint8Array(8),halves(2,16,0,0),ints(48000*65536)]
+  if(k.sound.codec==='opus'){const h=k.sound.head,skip=h&&h.length>=12?h[10]|h[11]<<8:312;return box('Opus',...start,box('dOps',new Uint8Array([0,2,skip>>8,skip&255]),ints(48000),new Uint8Array([0,0,0])))}
+  return box('mp4a',...start,box('esds',ints(0),tag(3,cat([new Uint8Array([0,2,0]),tag(4,cat([new Uint8Array([0x40,0x15,0,0,0]),ints(192000,160000),tag(5,k.sound.head)])),tag(6,new Uint8Array([2]))]))))
+ }
+ const contents=place=>box('moov',box('mvhd',ints(0,0,0,1000,long,0x10000),halves(0x100,0),ints(0,0,...plain,0,0,0,0,0,0,3)),...tracks.map(k=>{
+  const per=[];k.chunks.forEach((q,i)=>{if(!per.length||per.at(-1)[1]!==q.count)per.push([i+1,q.count,1])})
+  const keys=k.samples.map((s,i)=>s.key?i+1:0).filter(Boolean)
+  return box('trak',box('tkhd',ints(3,0,0,k.id,0,ms(k),0,0),halves(0,0,k.sound?0x100:0,0),ints(...plain,k.sound?0:video.w*65536,k.sound?0:video.h*65536)),
+   box('mdia',box('mdhd',ints(0,0,0,k.scale,k.time),halves(0x55c4,0)),box('hdlr',ints(0,0),letters(k.sound?'soun':'vide'),ints(0,0,0),letters((k.sound?'Sound':'Picture')+'\0')),
+    box('minf',k.sound?box('smhd',ints(0,0)):box('vmhd',ints(1,0,0)),box('dinf',box('dref',ints(0,1),box('url ',ints(1)))),
+     box('stbl',box('stsd',ints(0,1),entry(k)),box('stts',ints(...runs(k.samples.map(s=>s.len)))),...(k.sound?[]:[box('stss',ints(0,keys.length,...keys))]),box('stsc',ints(0,per.length,...per.flat())),box('stsz',ints(0,0,k.samples.length,...k.samples.map(s=>s.data.length))),box('stco',ints(0,k.chunks.length,...k.chunks.map(q=>place.get(q)||0)))))))
+ }))
+ const kind=box('ftyp',letters('isom'),ints(512),letters('isomiso2avc1mp41'));let at=kind.length+contents(new Map()).length+8;const place=new Map();for(const q of order){place.set(q,at);at+=q.size}
+ return cat([kind,contents(place),ints(order.reduce((n,q)=>n+q.size,8)),letters('mdat'),...order.flatMap(q=>q.parts)])
+}

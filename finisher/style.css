@@ -177,6 +177,9 @@ body.appeal #stamp{top:74%}#stamp.bad b{color:#fff}#stamp.show{visibility:visibl
 /* the highlight film after a match (js/reel.js) */
 #reelView,#reelHint{display:none}.reel>:not(#view,#reelView,#reelHint,dialog){visibility:hidden!important}.reel #reelView{display:block;position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .reel #reelHint{display:block;position:fixed;right:var(--pad);bottom:max(14px,env(safe-area-inset-bottom));font:16px Bar;color:#fffb;text-shadow:var(--shadow);pointer-events:none}
+#stillView{display:none}.making #stillView{display:block;position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#filmNote{position:fixed;inset:max(14px,env(safe-area-inset-top)) auto auto 50%;transform:translateX(-50%);margin:0;padding:10px 20px;border:0;border-radius:24px;background:#f7f4ea;color:#10151c;font:18px Bar;white-space:nowrap;box-shadow:0 4px 18px #0008;pointer-events:none}#filmNote:not(:popover-open){display:none}
+.reelrow button:disabled{opacity:.6}
 .reelrow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:10px 0}.reelrow button{min-height:46px;margin:0;border:1.5px solid var(--lime);border-radius:14px;color:var(--lime);font:19px Bar;white-space:nowrap}
 /* the flight round the ground between two overs */
 #brief{transition:opacity .45s}.tour #brief{opacity:0;pointer-events:none;transition:none}body.tour.selecting>#moment{display:block;visibility:visible;animation:rise .6s both}
