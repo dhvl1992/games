@@ -380,7 +380,7 @@ function draftOver(){
  gained={was:diary.xp,list:countXP()};mine.xp+=gained.list.reduce((s,x)=>s+x[1],0)
  r.p++;mine.games++;diary.games++;diary.at=Date.now()
  if(!tie){won?r.w++:r.l++;diary.streak=won?max(1,diary.streak+1):min(-1,diary.streak-1);diary.offset=clamp(diary.offset+(won?-1:1)*(diary.games<7?2:.5),-16,30)}
- diary.save();if(board.cup&&cupNext())cupResult(marginOf())
+ diary.save();if(board.cup&&cupNext()){const was=cup.final?'final':cup.semis?'semi':'';cupResult(marginOf());cupEnd=cup.champion===cup.team?'won':was&&cup.champion?was:''}
 }
 // Last of all, when every file is here: look what the other phone did.
 if(!/[?&]batlab\b/.test(location.search))sync()

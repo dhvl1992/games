@@ -251,3 +251,4 @@ body:not(.picking) #rank{display:none}.drafting:not(.ownfield) #fieldset{visibil
 @media(orientation:portrait) and (max-height:690px){.team{height:clamp(56px,calc((100dvh - 322px)/4),92px)}}
 @media(max-height:610px){.champ{padding-top:54px}.champ .trio{height:68px}.champ b{font-size:26px}.titles{display:none}.tree{margin:6px 0}}
 @media(max-width:379px){dialog .cup b{font-size:15.5px}dialog .cup .kit{margin-right:3px}}@media(orientation:landscape) and (max-height:560px){.cup b{font-size:17px}.cup .kit{width:15px;height:15px;margin-right:4px}}
+.cupfilm :is(header,#sub,#odds,#dock,#film,#wind,#paceBug){visibility:hidden}

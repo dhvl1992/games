@@ -172,6 +172,25 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.evaluate("()=>{const kept=JSON.stringify(cup.kits);for(const k of shirts){dealKits(k.name);const l=Object.values(cup.kits).map(n=>shirts.find(s=>s.name===n));if(new Set(l).size!==8||l.slice(1).some(o=>apart(o.shirt,k.shirt)<.7))return false}cup.kits=JSON.parse(kept);keepCup();return true}")
     page.locator('#resume').click();page.wait_for_function("cupNext().name==='Match 2 of 7'&&kits.bowl.name==='Violet'&&kits.bat.name===cup.kits[board.rival]&&board.rival===cupNext().rival")
     page.locator('[data-mode="quick"]').click();assert page.evaluate("!board.cup&&board.rival!==board.team")
+    # The last picture of a league: the cup after a final won, the long walk after a semi-final or a final lost, nothing after any other match. A tap skips it.
+    films = page.evaluate('''()=>{
+      const out={},run=(name,stage,win,tie)=>{
+       $('menu').close();paused=false;phase='choose';history=[];playMode='league';newCup('jigri','Violet');cupEnd=''
+       if(stage)while(cupNext()&&!(stage==='final'?cup.final:cup.semis))cupResult(12)
+       reset();if(!board.cup)throw Error('No league match');meetThem();while(board.mine.length<3)board.mine.push(myBest());dealTeams();active=[0,1,2].find(i=>attack[i].who===bowlers[i]&&bowlers[i])??0;board.done=true;dressBatters();dressFielders();phase='result'
+       score=tie?target-1:win?target-9:target;balls=win||tie?0:2;outs=7;history=[{result:0,line:1,len:1}];const top=placeOf('jigri')<placeOf(board.rival);draftOver()
+       if(tie){shot={};advance()}else{startFinale();celebrate0(name);endFinale()}
+       const film=phase==='finale'&&party?.film?party.won?'won':'lost':'none'
+       if(film!=='none')for(let t=.1;t<party.length;t+=.9){elapsed=t;finale(t);for(const p of party.men){const y=p.fig.root.position.y;if(![p.position.x,p.position.z,y].every(Number.isFinite)||y<0||y>1)throw Error(name+': a man out of place')}}
+       if(phase==='finale')endFinale()
+       out[name]=[film,phase,$('menu').open,[trophy,paper,podium,glow].every(o=>!o||!o.visible),players.every(p=>p.fig.root.position.y===0),top]
+      },celebrate0=()=>{if(party||grief){elapsed=.6;finale(.6)}}
+      run('table win',0,1);run('table loss',0,0);run('semi lost','semi',0);run('semi won','semi',1);run('final lost','final',0);run('final won','final',1);run('final tied','final',0,1)
+      $('menu').close();paused=false;return out}''')
+    print('Films', films, flush=True)
+    for name, want in {'table win': 'none', 'table loss': 'none', 'semi lost': 'lost', 'semi won': 'none', 'final lost': 'lost', 'final won': 'won'}.items():
+        assert films[name][:5] == [want, 'end', True, True, True], (name, films[name])
+    assert films['final tied'][:5] == ['won' if films['final tied'][5] else 'lost', 'end', True, True, True], films['final tied']
     # The older game carries the fixed balance numbers.
     page.goto(url + '?classic', wait_until='domcontentloaded', timeout=90000)
     page.evaluate("""()=>{
