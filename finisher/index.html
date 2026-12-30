@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#14161c">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/icon-192.png">
+<script>
+// GitHub lets a phone show the same page for ten minutes without asking. Ask at once, and start again if there is a newer game. Never twice for the same one, never in a match.
+fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers.get('last-modified'),at=Date.parse(d);if(!r.ok||!at||at<=Date.parse(document.lastModified)+999||performance.now()>9000)return
+ if(sessionStorage.getItem('finisher.fresh')===d)return;sessionStorage.setItem('finisher.fresh',d);location.reload()}).catch(()=>{})
+</script>
 <link rel="stylesheet" href="style.css?v=1230-6">
 </head>
 <body class="loading">
