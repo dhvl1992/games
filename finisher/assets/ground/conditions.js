@@ -11,12 +11,12 @@ const pitches=[
  {name:'Dead', note:'slow, low', rub:.46,bounce:.53,uneven:.01,grip:.78,seam:.010,help:[.0,.0,-.07],runs:1.04,clay:'#bfb084',worn:'#96835c',dust:'#b9a87e'},
  {name:'Hard', note:'fast, bouncy',rub:.29,bounce:.75,uneven:0,grip:.74,seam:.020,help:[-.06,-.01,.33],runs:1.1,clay:'#d3c5a4',worn:'#b5a37f',dust:'#d2c4a4'}
 ];
-// swing: movement in the air   soft: how well it comes off the bat   roll: speed the grass takes from a rolling ball every second, m/s
+// bend: how far a fast ball swings in the air   swing: how much harder that is for the batter   soft: how well it comes off the bat   roll: speed the grass takes from a rolling ball every second, m/s
 const skies=[
- {name:'Sunny', note:'spin grips',   swing:1,   grip:1.08,soft:1,   roll:1.25,help:[.08,0,0],   cloud:.35,gray:0,  sun:1.05,amb:1,   near:120,far:620},
- {name:'Cloudy',note:'more swing',   swing:1.32,grip:1,   soft:1,   roll:1.35,help:[0,.09,.03], cloud:1,  gray:.55,sun:.55, amb:1.28,near:120,far:600},
- {name:'Windy', note:'ball drifts',  swing:1.12,grip:1,   soft:1,   roll:1.30,help:[.02,.02,.02],cloud:.8,gray:.12,sun:.95, amb:1.02,near:140,far:700},
- {name:'Humid', note:'less swing',swing:.80,grip:.96,soft:.95,roll:1.40,help:[.03,.03,.0],cloud:.45,gray:.30,sun:.80,amb:1.14,near:50,far:330}
+ {name:'Sunny', note:'spin grips',   bend:1,swing:1,   grip:1.08,soft:1,   roll:1.25,help:[.08,0,0],   cloud:.35,gray:0,  sun:1.05,amb:1,   near:120,far:620},
+ {name:'Cloudy',note:'more swing',   bend:1.35,swing:1.32,grip:1,   soft:1,   roll:1.35,help:[0,.09,.03], cloud:1,  gray:.55,sun:.55, amb:1.28,near:120,far:600},
+ {name:'Windy', note:'ball drifts',  bend:1.2,swing:1.12,grip:1,   soft:1,   roll:1.30,help:[.02,.02,.02],cloud:.8,gray:.12,sun:.95, amb:1.02,near:140,far:700},
+ {name:'Humid', note:'less swing',bend:.8,swing:.80,grip:.96,soft:.95,roll:1.40,help:[.03,.03,.0],cloud:.45,gray:.30,sun:.80,amb:1.14,near:50,far:330}
 ];
 const times=[
  {name:'Day',    top:'#7ba3d8',mid:'#b9d2ea',low:'#f1ebdf',gray:'#a9adb8',clouds:'#ffffff',light:'#fff3dc',power:3.15,amb:1.75,fog:'#dfe3e4',hill:['#a9bacb','#86a08c'],way:[24,34,-27],dark:0},

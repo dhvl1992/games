@@ -48,11 +48,19 @@ function tapError(){
  if(s?.tap==null)return s?.auto??105
  return (s.tap-(s.release-tapLead))/slowTap*1000
 }
+// Where the ball is across the pitch, f from 0 (his hand) to 1 (the batter), and how fast it goes across.
+// Swing: one side of the ball is rough, the other shines, and the air pushes it sideways, just as hard all the way. An even push makes one smooth
+// arc (bow 2) from his hand to the bat: it leaves the hand on one side, turns over and goes on the other way. Drift of a spinner comes late (bow 2.65).
+const airWay=(s,f)=>lerp(s.origin.x,s.base,f)+s.curve*f**s.bow,airSpeed=(s,f)=>s.base-s.origin.x+s.bow*s.curve*f**(s.bow-1)
+// How far a fast ball on a sunny day ends from where it was going when it left his hand, in metres. The sky says how much more (bend in conditions.js); a slower ball and a swing bowler get more too.
+// How much further it is to one side at the stumps than where it landed.
+const swingLate=w=>.27*swingAir*skies[weather].bend*w*(w>0&&handX()*batSide()<0?.42:1)
+const swingAir=.95,swingMost=1.6
 function incomingPosition(s,u,out){
  ballTurn=null
  const f=clamp(u/(s.flightTime??s.incoming)),h=max(0,u-s.first),k=clamp(u/fine,0,s.way.length-1.001),i=floor(k),a=s.way[i],b=s.way[i+1]
  const y=lerp(a[0],b[0],k-i),z=lerp(a[1],b[1],k-i)
- return out.set(lerp(s.origin.x,s.base,f)+s.curve*f**2.65+(h>0&&s.last?s.turn*h/s.last:0),max(radius,y),z)
+ return out.set(airWay(s,f)+(h>0&&s.last?s.turn*h/s.last:0),max(radius,y),z)
 }
 const stumpTime3=.15// from the ball in his gloves to the bails
 // Swing across the ball in front of the pad. Use an earlier point on
@@ -64,7 +72,7 @@ function meetInFront(s,impact,vin,reach,late=false){
  s.incoming=time
  incomingPosition(s,time,impact)
  const i=floor(time/fine),a=s.way[i],b=s.way[i+1]
- const dx=(s.base-s.origin.x+2.65*s.curve*(time/s.flightTime)**1.65)/s.flightTime+s.turn/s.last
+ const dx=airSpeed(s,time/s.flightTime)/s.flightTime+s.turn/s.last
  vin.set(dx,(b[0]-a[0])/fine,(b[1]-a[1])/fine)
 }
 // How likely he is to come down the pitch at a spinner, before he sees the ball.
@@ -121,7 +129,10 @@ function decide(fixture=null){
  const rpm=spin?(swing?1550:925)+bell()*120:630+bell()*60
  const seamTilt=(spin?42:16)*swing+bell()*(wet?9:5)
  const air=(seam?.164:.12)*air1.swing*(1+(current().stock-plan.speed)*.011)
- const curve=(spin?-.036*swing*rpm/1550:trick.straight?0:seam?.045*swing:air*clamp(seamTilt/16,-1.25,1.25))*(spin?trick.more:1)*own.mov+blow*.009
+ // felt: what the batter has to deal with. He sees most of a swing coming and moves with it; the ball itself (curve) goes much further.
+ // A ball that already leaves him from the hand (left arm to a right-hander) swings little further away: the seam points along its path.
+ const felt=(spin?-.036*swing*rpm/1550:trick.straight?0:seam?.045*swing:air*clamp(seamTilt/16,-1.25,1.25))*(spin?trick.more:1)*own.mov+blow*.009
+ const curve=active===2&&swing&&!trick.straight?clamp(swingAir*air1.bend*(1+(current().stock-plan.speed)*.011)*clamp(seamTilt/16,-1.15,1.15)*own.mov*(swing>0&&origin.x<0?.42:1),-swingMost,swingMost)+blow*.009:felt
  const grip=ground.grip*air1.grip*(dewy()?.74:1)
  const spinTurn=swing*(.234+(84-plan.speed)*.003)*grip*rpm/1550
  const seamTurn=ground.seam*(seam?1:.7)*(.5*sin(seamTilt*rad*3)+bell()*.75)
@@ -137,20 +148,21 @@ function decide(fixture=null){
  // Work back from the spot: where must the ball be heading so that it lands there?
  const reachK=clamp(first/incoming),land=plan.x+bell()*accuracy+blow*(spin?.020:.013)// the wind is yours to allow for
  // For a short ball he comes in closer to the stumps, or every one of them would slip down the leg side.
- const base=toss?land:clamp(lerp(origin.x+(land-origin.x-curve*reachK**2.65)/reachK,land-curve,.45*clamp((length-5)/4)),-1.9,2.0)
- const incomingData={rpm,seamTilt,speed,origin,first,last,incoming,way,base,curve,turn,skid}
+ const bow=active===2&&swing&&!trick.straight?2:2.65
+ const base=toss?land:clamp(lerp(origin.x+(land-origin.x-curve*reachK**bow)/reachK,land-curve*reachK**(bow-1),.45*clamp((length-5)/4)),-1.9-abs(curve),2+abs(curve))
+ const incomingData={rpm,seamTilt,speed,origin,first,last,incoming,way,base,curve,felt,bow,turn,skid}
  const pitch=incomingPosition(incomingData,first,new V())
  const impact=incomingPosition(incomingData,incoming,new V())
- const vin=new V((base-origin.x+2.65*curve)/incoming+(toss?0:turn/last),fly.vy,fly.vz)
+ const vin=new V(airSpeed(incomingData,1)/incoming+(toss?0:turn/last),fly.vy,fly.vz)
  const scale=realSpeed?1:1.5
  // The foot plant commits before the late swing. Repeating the same ball rewards anticipation.
- const expectation=belief.lean*.16+(trick.id&&!trick.straight?(curve+turn)*min(.8,.34*trick.seen):0)
+ const expectation=belief.lean*.16+(trick.id&&!trick.straight?(felt+turn)*min(.8,.34*trick.seen):0)
  // After the bounce there is a moment to correct. Against pace there is none.
  const correct=toss?.6:clamp((last-.15)/.5)*.6*man.skill
  // Compare the batter's expectation with what the ball actually did.
  // The correction budget depends on how much time he has after the bounce.
  const confidence=abs(belief.lean)**2
- const movement=curve+turn
+ const movement=felt+turn
  const surprise=clamp(abs(movement-expectation)/.305)*(1-correct)
  const wrongPace=abs(incoming-incoming*plan.speed/max(60,belief.pace))
  const heightError=abs(impact.y-(belief.expectedHeight??impact.y))
@@ -197,7 +209,7 @@ function decide(fixture=null){
  let edge=!miss&&abs(across)>wideEdge
  // Select a shot with the chase, field and anticipated line in mind.
  const required=(target-score)/balls
- const ballLine=lerp(impact.x,base+expectation,.51)
+ const ballLine=lerp(impact.x,impact.x-movement+expectation,.51)
  const natural=(length>7?(ballLine>.16?84:-76):clamp(ballLine*183-tune.work*clamp((.13-ballLine)/.1),-64,70))-across1*(Math.random()<.65?115:0)
  let mode=belief.aggro>.56?2:belief.aggro>.2?1:0
  if((bad>.4||trick.id==='flight')&&belief.aggro>.14&&mode<2&&Math.random()<.45+.5*bad)mode=2

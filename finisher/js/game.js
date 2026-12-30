@@ -191,7 +191,9 @@ view.addEventListener('pointermove',e=>{if(aiming)aimFrom(e)})
 for(const n of ['pointerup','pointercancel'])view.addEventListener(n,()=>{aiming=false})
 for(const b of document.querySelectorAll('[data-swing]'))b.onclick=()=>{
  if(phase!=='ready'||paused)return
- selection.swing=+b.dataset.swing*batSide()||0;if(selection.kind!=='flight')selection.kind='';updateChoice()
+ const swung=selection.swing;selection.swing=+b.dataset.swing*batSide()||0
+ // A quick starts an inswinger wide of the stumps and an outswinger at them: the mark moves, the ball still ends on the same line.
+ if(active===2)selection.x=clamp(selection.x+swingLate(swung)-swingLate(selection.swing),-.80,1.10);if(selection.kind!=='flight')selection.kind='';updateChoice()
 }
 for(const i of [0,1])$('extra'+i).onclick=()=>{
  if(phase!=='ready'||paused)return
