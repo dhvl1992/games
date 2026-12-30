@@ -509,7 +509,7 @@ function gather(hero,big){
 function celebrate(t){
  for(const p of players)p.hidden=true
  moveParty(t);if(grieving(t)){showBall(null);show(t+.001,0,filmGrief(t),6);return}
- filmParty(t);showBall(null);drawDust(.016);show(t+.001,0,party.walk?walkFocus(t):new V(0,0,-7),party.walk?7:6)
+ filmParty(t);showBall(null);drawDust(.016);show(t+.001,0,party.film?party.film.focus(t):party.walk?walkFocus(t):new V(0,0,-7),party.film?8:party.walk?7:6)
  if(party.walk)excite=max(excite,.85)
  for(const m of party.meet||[])if(!m.heard&&t>=m.at){m.heard=true;sound('glove',m.how==='both'?.8:.6)}
 }
@@ -535,7 +535,8 @@ function finale(t){
 function endFinale(){
  if(phase!=='finale')return
  endParty()
- $('result').className='';document.body.classList.remove('joy','final');phase='end';modal(true)
+ if(startCupFilm())return
+ $('result').className='';document.body.classList.remove('joy','final','cupfilm');phase='end';modal(true)
 }
 function afterJoy(){
  if(phase!=='joy')return
@@ -545,7 +546,7 @@ function afterJoy(){
  if(shot.padHit||shot.replayed||compact)advance();else startReplay()
 }
 function advance(){
- if(!balls||outs===10||score>=target){if(score===target-1){phase='end';document.body.classList.remove('replaying','joy','final');view.style.transform='';modal(true)}else startFinale()}
+ if(!balls||outs===10||score>=target){if(score===target-1){if(startCupFilm())return;phase='end';document.body.classList.remove('replaying','joy','final');view.style.transform='';modal(true)}else startFinale()}
  else if(balls%6===0&&!shot.wide)choose()
  else{next();startMoment()}
 }

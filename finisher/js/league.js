@@ -132,3 +132,14 @@ function cupChampion(){
  return '<div class="champ"><span class="trio">'+teamMen(t).slice(0,3).map(face).join('')+'</span><small>League champions</small><b>'+t.name+'</b><p>'+(me?'You won the league!':out)+'</p></div>'
 }
 const cupView=()=>cup.semis?cupTree():cupRows()
+// ---------- the last picture of a league (assets/moves/celebrations/cup.js): after the final won, or a semi-final or final lost ----------
+let cupEnd=''
+function startCupFilm(){
+ if(!cupEnd)return false
+ const how=cupEnd,won=how==='won';cupEnd='';clearStamp();phase='finale';elapsed=0;resetPlayers();aimSpot.visible=landMark.visible=false;shot=null;c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false
+ document.body.classList.remove('replaying','live');document.body.classList.add('joy','cupfilm');view.style.transform='';planCupFilm(won)
+ $('result').innerHTML=won?'<b>'+teamOf(cup.team).name+'</b><span>League champions</span><em></em>':'<b>'+(how==='final'?'So close to the cup':'Out in the semi-final')+'</b><span>'+teamOf(cup.team).name+'</span><em></em>';$('result').className=''
+ if(won){sound('roar');clip('claps',.5,1,.6);clip('crack',.9,.7,2.95);eruption(1,2.95);clip('claps',.6,1,5);clip('cheer',.9,1,8.5);if(dayTime===2)for(const [k,w] of [[.55,15.3],[.62,15.75],[.5,16.3],[.66,16.8],[.58,17.4]])clip('crack',.5,k,w)}else{endRoar?.(.8);clip('claps',.35,.94,.8);clip('claps',.28,.92,4.2)}
+ setTimeout(()=>{if(party?.film&&party.won===won)$('result').className='show'},won?11300:1400)
+ return true
+}

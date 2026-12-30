@@ -11,10 +11,11 @@ function planParty(who,men,big=false){
  party={who,men,big,solo:lastSolo,c:new V(0,0,-6.9),stand:new V(0,0,-7.05),run:way.run,way,close};party.length=planMates(party);
  for(const p of men){p.party=true;p.fresh=p.snap=true;p.wx=p.wt=p.lx=p.lz=p.head1=null;p.way1=Math.random()}return party;
 }
-function endParty(){if(party)for(const p of party.men){p.party=false;p.joyHands=null;p.wx=p.wt=p.lx=p.lz=p.head1=null;p.fig.lids=0;p.fig.palms(false);p.fig.face.userData.u.uMouth.value=0}party=null;endGrief()}
+function endParty(){if(party?.film)endCupFilm();if(party)for(const p of party.men){p.party=false;p.joyHands=null;p.wx=p.wt=p.lx=p.lz=p.head1=null;p.fig.lids=0;p.fig.palms(false);p.fig.face.userData.u.uMouth.value=0}party=null;endGrief()}
 // Everybody's place at time t.
 const seat=new V();
 function moveParty(t){
+ if(party.film)return party.film.move(t);
  if(party.walk)return moveWalk(t);
  const q=party;
  q.men.forEach((p,i)=>{
@@ -29,6 +30,7 @@ function moveParty(t){
  });
 }
 function poseParty(p,t,dt){
+ if(party.film)return party.film.pose(p,t,dt);
  if(party.walk)return poseWalk(p,t,dt);
  const q=party,i=q.men.indexOf(p),mouth=p.fig.face.userData.u.uMouth;let P,face=Math.atan2(q.c.x-p.position.x,q.c.z-p.position.z);
  p.joyHands=null;if(i===0&&t>q.close-.3)p.fig.lids=0;
@@ -65,6 +67,7 @@ function poseParty(p,t,dt){
 }
 // The camera: low and close for the man. When his mates come it stays with their heads and hands.
 function filmParty(t){
+ if(party.film)return party.film.look(t);
  if(party.walk)return filmWalk(t);
  const q=party,k=ease(clamp((t-q.close+.35)/.8)),sw=lerp(lerp(-.34,.22,ease(clamp(t/q.close))),-.10*q.side+.05*sin(t*.9),k),R=lerp(lerp(4.6,3.5,ease(clamp(t/1.1))),3.0,k),g=q.meet.map(m=>Math.exp(-(((t-m.at)/.42)**2))),mid=.30*k*q.meet.reduce((a,m,i)=>a+g[i]*Math.sign(m.from),0)/(.25+g.reduce((a,b)=>a+b,0)),X=q.c.x+mid,x=X+sin(sw)*R,z=q.c.z+cos(sw)*R,aim=q.c.z-.1;// a little to the side of the man who is with him
  setCamera(x+.012*sin(t*2.3)*k,lerp(1.05,1.50,k)+.01*sin(t*3.1)*k,z,Math.atan2(X-x,-(aim-z)),portrait?lerp(.40,.37,k):lerp(.40,.34,k),portrait?lerp(lerp(1.05,q.way.zoom,ease(clamp((t-q.run+.35)/.8))),1.12,k):lerp(1.5,1.62,k));
