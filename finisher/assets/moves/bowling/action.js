@@ -24,7 +24,8 @@ const wristKeys2=[[-.6,[0,0]],[-.30,[-.35,0]],[-.10,[-.75,0]],[-.02,[-.45,0]],[.
 function poseBowler(t,dt){
  const st=styleOf(),rel=t-st.release,{body,back:backKeys,front}=st.legs,g0=body[0][0],v=st.v,p=bowler,o=stand();
  const w=ease(clamp((rel-g0+.09)/.16)),u=runRow('U',min(t,st.steps.T/60)),vNow=(runRow('S',t+.02)-runRow('S',t-.02))/.04;
- p.hidden=false;p.position.z=bowlerZ(t);
+ p.hidden=false;p.position.z=bowlerZ(t)+(shot?.noBall&&phase==='replay'?.72:0);// a no ball: in the replay you see the foot over the line
+
  const gone=st.off&&rel>runOff?offWay(rel):null,D=st.off?st.off[0]*st.off[1]:1;
  p.position.x=lerp(laneSide()*1.0,lane(),clamp(t/st.release))+(gone?laneSide()*1.5*ease(clamp(gone.z/D*1.1)):0);// he leaves the pitch: nobody may run on it
  const running=runP(u-st.steps.U.at(-1)+.80+(t>st.steps.T/60?(t-st.steps.T/60)*v/strideLen(v):0),t>st.steps.T/60?v:max(1.2,vNow));

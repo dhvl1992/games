@@ -41,6 +41,9 @@ function tickBatter(t,dt){
  }
  state.last=rel
 }
+// A big swing does not stop dead: a tenth of a second after the ball it begins to run out, slower and slower, and stands still after a second.
+const ownFinish=new Set(['pickup','hook','cut'])// their long finish is in the recording already
+const ringOut=rel=>{const x=rel-.10;return x<=0?rel:.10+.31*(1-(1-clamp(x/.93))**3)}
 // A quick ball gives him less time than his swing likes. He has to do the first part faster.
 const hurry=(s,rel)=>{const T=s.incoming;return T<.62&&rel<-.28?lerp(-.62,-.28,clamp((rel+T)/max(.02,T-.28))):rel}
 function solveBatter(t,dt){
@@ -94,7 +97,7 @@ function solveBatter(t,dt){
   const rows=shotMotion[S3.feet||key],big=s.intent.power===2
   const reference=referenceStroke(key,s.intent)
   const short=reference?0:B.hold?.05:big?0:B.short||0
-  const at=rel>0&&short?short*(1-Math.exp(-rel/short)):rel
+  const soft=drives[reference]?.dead||ownFinish.has(key)?rel:ringOut(rel),at=rel>0&&short?short*(1-Math.exp(-rel/short)):soft
   const k=ease(clamp((rel+.58)/.24)),mv=(a,b)=>mixA(a,b,k)
   // First his feet go to the ball, and the body with them.
   // Move across early enough to reach a wide cut with both gloves. A low
@@ -198,7 +201,7 @@ function solveBatter(t,dt){
    // How far each hand is from its shoulder at the ball: front, back.
    sw.reach=[[m>0?'L':'R',0],[m>0?'R':'L',.125]].map(([k,at])=>{const S=f.shoulder[k].clone();S.x*=m;return s.strike.grip.clone().addScaledVector(s.strike.d,at).distanceTo(S)})
   }
-  const o=bodyAt(rel,at,sw);for(const j of ['hip','hipR','spine','LF','RF','LA','RA','LK','RK'])P[j]=mv(P[j]||o[j],o[j]);
+  const o=bodyAt(soft,at,sw);for(const j of ['hip','hipR','spine','LF','RF','LA','RA','LK','RK'])P[j]=mv(P[j]||o[j],o[j]);
   knees=mixA(knees,o.knees,k);low=o.low||0;P.kick=o.kick;if(low)P.hip=o.hip;
   P.fly=true;
   // A ball only placed: the bat stays low where the shot went. The full swing is for the big ones.
@@ -450,4 +453,7 @@ function poseRunner(t,dt){
  else{P=stand();P.hip=[0,.90,-.04];P.hipR=[.16,0,0];P.spine=[.18,0,0];P.head=[-.02,.12,0];P.LF=[.14,.085,.12];P.RF=[-.14,.085,-.12];P.RH=[-.04,-.44,.28];P.LH=[-.02,-.42,.24]}
  settleP(p,P,face,dt,14);if(!p.hidden)batInHand(p,d);
 }
-function poseUmp(dt){const P=stand();P.LH=[-.15,-.40,-.17];P.RH=[.13,-.42,-.19];P.LE=[.8,-.2,-.5];P.RE=[-.8,-.2,-.5];P.spine=[.10,0,0];P.hip=[0,.94,0];P.head=[.04,0,0];settleP(ump,P,0,dt)}
+function poseUmp(dt){const P=stand();P.LH=[-.15,-.40,-.17];P.RH=[.13,-.42,-.19];P.LE=[.8,-.2,-.5];P.RE=[-.8,-.2,-.5];P.spine=[.10,0,0];P.hip=[0,.94,0];P.head=[.04,0,0]
+ const s=shot,since=s?.decided&&phase!=='ready'?poseTime-s.release:-1,no=s?.noBall?ease(clamp((since-.30)/.35)):0,out=s?.wide?ease(clamp((poseTime-s.contact-.25)/.4)):0,arm=max(no,out)// one arm out: no ball. Both: wide
+ if(arm>0){P.RH=mixA(P.RH,[-.53,.02,.05],arm);P.RE=mixA(P.RE,[-.3,-1,-.2],arm)}if(out>0){P.LH=mixA(P.LH,[.53,.02,.05],out);P.LE=mixA(P.LE,[.3,-1,-.2],out)}
+ settleP(ump,P,0,dt)}

@@ -61,5 +61,8 @@ function takeP(p,a,r){
  }
  const cup=-.65*ease(clamp((r+.32)/.2))*(1-rise)+.25*rise;o.LW=o.RW=[cup,0];// palms open to the ball, then the fingers close on it
  if(h>1.35){o.LE=[.9,-.5,.1];o.RE=[-.9,-.5,.1]}
+ if(a.spill&&r>.12){// it is on the grass: he looks at it, then both hands go to his head
+  const see=ease(clamp((r-.12)/.3)),g=ease(clamp((r-.75)/.4));o.head=mixA(o.head,[.55,0,0],see);o.head=mixA(o.head,[.30,0,0],g);o.LH=mixA(o.LH,[.02,.22,.06],g);o.RH=mixA(o.RH,[-.02,.22,.06],g);o.LE=mixA(o.LE||[.9,-.5,.1],[1,.1,.2],g);o.RE=mixA(o.RE||[-.9,-.5,.1],[-1,.1,.2],g)
+ }
  return o;
 }

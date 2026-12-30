@@ -1,7 +1,8 @@
 "use strict"
 // Re-time only the recorded action. No changes to delivery, score or fielding decisions.
 function feature(s){
- if(s.padHit||s.wide)return ''
+ if(s.noBall)return 'foot'
+ if(s.pardon&&s.wicket||s.padHit||s.wide)return ''
  if(s.wicket==='Bowled')return 'stumps'
  if(s.wicket==='Caught'&&s.fielder&&['leap','dive'].includes(s.act?.kind))return 'hands'
  if(s.saved)return 'hands'
@@ -9,7 +10,7 @@ function feature(s){
     (score+(s.scored?0:s.run)>=target||s.run===6&&(s.exitSpeed>=34||balls<=6)))return 'drive'
  return ''
 }
-const cutLength={stumps:3.12,hands:4.32,drive:3.65}
+const cutLength={foot:2.7,stumps:3.12,hands:4.32,drive:3.65}
 function clearCut(){
  document.body.classList.remove('cinema');muffle(false)
  hitter.fig.face.userData.u.uMouth.value=0
@@ -44,6 +45,10 @@ function filmAction(s,t){
  const m=batSide(),v=new V()
  let pose=s.contact,rest=0,broken=0,focus=hitter.position
  runner.hidden=ump.hidden=bowler.hidden=false
+ if(s.cut==='foot'){// the front foot and the line, slower and slower as it comes down
+  pose=s.release-.36+.30*(1-(1-clamp(t/1.5))**2)+.10*max(0,t-1.5);s.filmBall=null;ball.visible=false
+  hitter.hidden=runner.hidden=ump.hidden=true;s.lens=t;show(pose,0,new V(0,0,-8.8),5,0);return
+ }
  if(s.cut==='stumps'){
   const hit=1.16,k=clamp((t-.64)/.52),pre=min(0,t-.64)*.14
   if(t<.64)incomingPosition(s,max(0,s.incoming+pre),v)
@@ -82,6 +87,7 @@ function filmAction(s,t){
 // Called after IK so the camera follows the actual glove, helmet and chest.
 function directCut(s){
  const t=s.lens,m=batSide(),head=joint(hitter,'head',.12)
+ if(s.cut==='foot'){const k=ease(clamp(t/2.2));lensAt(new V(lane(),.34,-8.62),laneSide()*PI/2*.96,3.4,.42,lerp(1.5,.95,k),lerp(1.7,1.15,k));return}
  if(s.cut==='stumps'){
   if(t<.91)lensAt(new V(.02*m,.79,9.03),m*2.01,4.1,.54,1.96,1.28)
   else if(t<2.02){

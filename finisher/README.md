@@ -95,6 +95,8 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 - Wind moves the landing spot, so aim off against it. It also carries big hits.
 - **Fields:** eight, in `fields` in `js/game.js`, as `[angle, metres]` from the batter. Keep to the rules: 9 men, at most 5 outside the circle, 5 on the leg side, 2 behind square leg.
 - Batters aim for the gaps, and step across if they learn you always bowl wide.
+- Tap much too late and the bowler may step over the line: a no ball. One run, the ball does not count, and the next one is a free hit.
+- Catches can go down. A hard one (a dive, a jump) is dropped more often than an easy one.
 
 ## Players and records
 

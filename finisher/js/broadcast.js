@@ -53,7 +53,8 @@ function directPlay(s,after,at,rest,v){
  const cam=farEnd(s)<0?blendCam(ballCam(s.contact,s),follow,ease(clamp((after-.04)/.32))):after<.34?ballCam(s.contact,s):follow
  const subjects=[v,ahead]
  if(approach>.2&&s.fielder){
-  const p=s.fielder.p.position
+  const p=s.fielder.p.position.clone()
+  if(a?.spill&&rest>0){const h=s.fielder.p.fig.b.hips.matrixWorld.elements,e=ease(clamp(rest/.7));p.x=lerp(p.x,h[12],e);p.z=lerp(p.z,h[14],e);ahead.lerp(v,e)}// after a dropped dive: where he lies now, not where he jumped
   subjects.push(p,p.clone().setY(2))
  }
  const chase=framePlay(cam,subjects,portrait?8:5)
@@ -79,7 +80,7 @@ function runTravel(progress,limit){
 // Cover the two wickets and back up the selected throw.
 function planReturn(s){
  const first=s.act,a=first?.next||first,late=first?.regain||0// late: he had to run after the ball he knocked back
- if(!a||a.lost||s.wicket||s.miss||s.run>=4)return
+ if(!a||a.lost||a.spill||s.wicket||s.miss||s.run>=4)return
  if(!s.run){
   if(a.kind==='pick'||a.kind==='barrier')a.hold=true
   return
