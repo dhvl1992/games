@@ -36,15 +36,17 @@ function thin(geo,cell){
 }
 const cells=[.012,.02,.032,.05],swapped=[],unseen=[],bodies=new Set(players.map(p=>p.fig.root)),inView=new THREE.Frustum(),bodyRoom=new THREE.Sphere(new V(),1.5),viewWay=new THREE.Matrix4()
 function lighten(){
- const points=lightGround?2.8:1.5// how many points of the screen may become one
+ const points=quality>.75?2:2.8// how many points of the screen may become one
  inView.setFromProjectionMatrix(viewWay.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
  for(const p of players){
   const root=p.fig.root;if(!root.visible)continue
   bodyRoom.center.copy(p.position).y+=1
   if(!p.fig.shade&&!inView.intersectsSphere(bodyRoom)){root.visible=false;unseen.push(root);continue}// nobody sees him, nor his shadow
+  if(!lightGround)continue// the full picture keeps every corner
   const size=points*hypot(p.position.x-camera.position.x,p.position.y-camera.position.y,p.position.z-camera.position.z)/(F*D)
   let cell=0;for(const c of cells)if(c<=size*1.3)cell=c
-  if(cell)root.traverseVisible(o=>{if(o.isMesh){const g=thin(o.geometry,cell);if(g!==o.geometry){swapped.push(o,o.geometry);o.geometry=g}}})
+  // Hair lies so close on the head that both stay as they are, until he is really small.
+  if(cell)root.traverseVisible(o=>{if(o.isMesh&&!(cell<.05&&(o===p.fig.hairMesh||o===p.fig.headMesh))){const g=thin(o.geometry,cell);if(g!==o.geometry){swapped.push(o,o.geometry);o.geometry=g}}})
  }
 }
 

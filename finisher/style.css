@@ -117,6 +117,7 @@ dialog .primary{width:100%;margin-top:14px}#again{width:100%;min-height:46px;mar
 #people{width:100%;border-collapse:collapse;font:18px Bar}#people th{position:sticky;top:0;background:#191c23;font:15px Bar;font-weight:400;color:var(--soft);text-align:right;padding:4px 0}#people th:first-child{text-align:left}
 #people td{text-align:right;border-top:1px solid #ffffff17;min-width:40px}#people td:first-child{text-align:left}
 #people input{width:118px;min-height:42px;font:20px Bar;color:var(--white);background:none;border:0;border-bottom:1px solid transparent;border-radius:0;-webkit-user-select:text;user-select:text}#people input:focus{outline:0;border-color:var(--lime)}
+.picks{flex-wrap:wrap}#setup .picks button{flex:1 0 28%}#setup .picks [aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#ffffff1c}#setup .next{margin-top:26px}
 .row{display:flex;gap:8px;margin-top:10px}.row button{flex:1;min-height:46px;border:1.5px solid #ffffff3d;border-radius:12px;font:18px Bar;white-space:nowrap}
 
 #opening{display:none}.loading #opening{display:grid;place-content:center;inset:0;z-index:9;background:#191c23;font:44px Sport}

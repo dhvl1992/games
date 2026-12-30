@@ -163,7 +163,7 @@ function updateChoice(){
  const two=extraBalls[active]
  if(two)two.forEach((e,i)=>{const b=$('extra'+i),on=selection.kind===e.id;b.lastChild.textContent=e.name;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',e.full)})
  $('side').lastChild.textContent=around?'Around':'Over';$('side').setAttribute('aria-label','Bowling '+(around?'around':'over')+' the wicket. Tap to change.')
- placeAim();render()
+ placeAim();freshAim=true// the next picture shows it: one picture for a beat of the screen, however often the finger moves
 }
 $('side').onclick=()=>{if(phase!=='ready'||paused)return
  const was=handX();around=!around;sound('tap')
@@ -178,7 +178,13 @@ function aimAt(x,L){
  const q=project(batSide()*selection.x,0,8.6-selection.L),e=$('spot');e.textContent=(selection.L>9.3&&active?'Bouncer':lengths[lenOf(selection.L)])+' · '+lines[lineOf(selection.x)]
  e.style.left=clamp(q.x,78,W-78)+'px';e.style.top=q.y-58+'px';e.className='show';clearTimeout(spotTimer);spotTimer=setTimeout(()=>e.className='',900)
 }
-let aiming=false
+let aiming=false,freshAim=false,sketched=false
+// On a slow phone the mark follows the finger by itself, drawn over a picture that stands still for a moment.
+function sketchAim(){
+ const p=aimSpot.position,q=project(p.x,.012,p.z),far=project(p.x,.012,p.z+aimSpot.scale.z*.1),flat=abs(far.y-q.y)/(.1*q.s)
+ c.clearRect(0,0,W,H);const disc=(r,fill,line)=>{c.beginPath();c.ellipse(q.x,q.y,r*q.s,r*q.s*flat,0,0,tau);if(fill){c.fillStyle=fill;c.fill()}else{c.strokeStyle=line;c.lineWidth=max(1.2,.032*q.s);c.stroke()}}
+ disc(.15,'#ffffff33');disc(.166,'','#fffffff5');disc(.034,'#c4232f')
+}
 function aimFrom(e,first){const g=groundAt(e.clientX,e.clientY);if(!g)return false;const L=8.6-g.z;if(first&&(abs(g.x)>1.9||L<-1.6||L>11.5))return false;aimAt(batSide()*g.x,L);return true}
 view.addEventListener('pointerdown',e=>{if(phase==='ready'&&!paused&&aimFrom(e,true)){aiming=true;try{view.setPointerCapture(e.pointerId)}catch{}}})
 view.addEventListener('pointermove',e=>{if(aiming)aimFrom(e)})
@@ -196,6 +202,7 @@ for(const i of [0,1])$('extra'+i).onclick=()=>{
 $('speed').oninput=e=>{if(phase==='ready'&&!paused){selection.speed=+e.target.value;updateChoice()}}
 function play(){
  if(phase!=='ready'||paused||mapOpen)return
+ if(sketched||aiming){sketched=aiming=freshAim=false;aimSpot.visible=true;c.clearRect(0,0,W,H)}
  sound('tap')
  shot={release:releaseOf(),contact:releaseOf()+.9,duration:1,batSpeed:20,impact:new V(0,.6,8.6),across:0,offset:0,batter:striker,from:clamp(elapsed/.95),tap:null}
  $('paceBug').hidden=true
@@ -311,7 +318,7 @@ function modal(done){
  $('details').innerHTML=done?'<p>'+line+'</p>'+overRows()+(best>=0?'<button class="best" data-ball="'+best+'"><span>Your best ball</span><b>'+verdict(deliveries[best])+'</b><small>'+deliveries[best].bowler+' to '+deliveries[best].man+(deliveries[best].note?' · '+deliveries[best].note:'')+'</small></button>':'')+'<div class="eyebrow">How well they read you</div>'+report():
  '<p><b>'+max(0,target-score)+' to defend off '+balls+'.</b> '+conditions()+'.</p>'+overRows()+'<details'+(deliveries.length?'':' open')+'><summary>How to play</summary><p><b>Touch the pitch</b> to choose where the ball should land. Pick the movement and pace, then Bowl. <b>Over / Around</b> changes the side of the stumps you bowl from.</p><p><b>Tap again</b> when the bowling hand is in the ring. Early lands too full, late lands too short.</p><p>Watch the batter’s body before you choose. Tap the small ground to set your own field.</p></details>'
  $('resume').textContent=done?'New match':'Resume';$('again').textContent=done?'Play the same match again':'Start a new match'
- if(!done&&playFps)$('details').insertAdjacentHTML('beforeend','<small>Last play · '+playFps+' fps · '+round(quality*100)+'% resolution'+(fullEffects?'':' · Reduced effects')+'</small>')
+ if(!done&&playFps)$('details').insertAdjacentHTML('beforeend','<small>'+pictures[picture].name+' picture · '+playFps+' fps · '+round(quality*100)+'%</small>')
  if(!menu.open)menu.showModal()
 }
 function closeMenu(restart){
@@ -644,7 +651,7 @@ function finishReplay(){
  else advance()
 }
 $('skip').onclick=finishReplay
-let lastTold=0,lastRender=0,evenStep=1/60,owed=0
+let lastTold=0,lastGap=0,lastRender=0,evenStep=1/60,owed=0
 // A screen shows its pictures at an even beat, but the clock is told in uneven bits. Small differences are spread out, so slow motion glides. No time is lost.
 function smoothStep(dt){
  if(dt<=0||dt>.05){owed=0;return dt}
@@ -656,16 +663,21 @@ function frame(now){
  if(document.hidden||paused&&phase!=='choose'||phase==='end')return
  if(phase==='choose'){if(now-lastRender>=30&&!$('menu').open){lastRender=now;coverShot()}return}
  if(now-lastFrame<10)return// a 120 or 144 Hz screen gets every second picture: half the heat. 60 and 90 Hz get them all
- const clock=now,told=clamp((clock-lastFrame)*.001,0,.1);let raw=lastTold=told// the time the screen shows this picture, not the time the work began
+ // One long picture is a hiccup: do not jump. Two in a row are a slow phone: tell the true time, or the match runs in slow motion.
+ const clock=now,gap=(clock-lastFrame)*.001,told=clamp(gap,0,gap>.1&&lastGap>.08?.3:.1);lastGap=gap;let raw=lastTold=told// the time the screen shows this picture, not the time the work began
  if(jolt>.01){
   jolt*=Math.exp(-raw*7.5)
   view.style.transform=calm?'':'translate('+(sin(clock*.09)*7*jolt)+'px,'+(cos(clock*.113)*6*jolt)+'px) scale('+(1+.022*jolt)+')'
  }else if(jolt){jolt=0;view.style.transform=''}
  if(phase==='ready'){
-  if(now-lastRender<28)return
   if(mapOpen){lastFrame=clock;return}
+  const drag=aiming&&lightGround
+  if(drag&&freshAim){freshAim=false;sketched=true;sketchAim()}
+  if(drag&&sketched?now-lastRender<140:now-lastRender<(freshAim?10:28))return
+  if(!drag)sketched=false
+  freshAim=false;aimSpot.visible=!sketched
   tuneQuality((clock-lastFrame)*.001);if(paceWindow.queued>1)applyQuality()// far too slow: do not wait for the next ball
-  lastRender=now;lastFrame=clock;elapsed+=raw;render();c.clearRect(0,0,W,H)
+  lastRender=now;lastFrame=clock;elapsed+=raw;render();if(sketched)sketchAim();else c.clearRect(0,0,W,H)
   if(balls<=6||heat()>.45){pulse-=raw;if(pulse<=0){const near=clamp(1-abs((target-score)/balls-1.6)/2);pulse=1.05-.38*near;heart(.3+.22*heat())}}
   return
  }
@@ -743,9 +755,10 @@ function tuneQuality(dt){
 function applyQuality(){
  const a=paceWindow,step=a.queued
  if(!step)return
+ if(picture!=='auto'){a.queued=0;return}// you chose the picture yourself
  a.queued=a.slow=a.fast=a.crawl=a.frames=a.time=0
  const tier=clamp(renderTier+step,0,renderScales.length-1)
- if(tier!==renderTier){setTier(tier);store.set('finisher.tier',tier)}
+ if(tier!==renderTier){autoTier=tier;setTier(tier);store.set('finisher.tier',tier)}
 }
 function setTier(tier){
  renderTier=tier;fullEffects=tier===0;lightScene(tier>0)
@@ -756,10 +769,20 @@ function setTier(tier){
   sun.shadow.mapSize.set(size,size);sun.shadow.map?.dispose();sun.shadow.map=null
  }
  if(next!==quality){
-  quality=next;D=min(2,devicePixelRatio||1)*quality
+  quality=next;D=min(maxPoints,devicePixelRatio||1)*quality
   gl.setPixelRatio(D)
  }
 }
+// The picture you choose in the settings. Auto begins high and gives way only when the phone cannot keep up.
+const pictures={auto:{name:'Auto'},ultra:{name:'Ultra high',tier:0,points:3},high:{name:'High',tier:0},medium:{name:'Medium',tier:2},low:{name:'Low',tier:5}}
+let picture='auto',autoTier=0
+function setPicture(id){
+ picture=pictures[id]?id:'auto';const p=pictures[picture]
+ Object.assign(paceWindow,{frames:0,time:0,slow:0,fast:0,crawl:0,queued:0})
+ maxPoints=p.points||2;setTier(p.tier??autoTier);resize();freshAim=true
+ for(const b of document.querySelectorAll('[data-picture]'))b.setAttribute('aria-pressed',b.dataset.picture===picture)
+}
+for(const b of document.querySelectorAll('[data-picture]'))b.onclick=()=>{setPicture(b.dataset.picture);store.set('finisher.picture',picture);sound('tap')}
 function coverShot(){
  const t=(performance.now()-cover)*.001,a=sin(t*.16)*.16
  if(!stance)stance={lean:0,depth:0,aggro:.4}
@@ -779,5 +802,5 @@ document.fonts?.load('20px Bar').then(()=>{worn={};dressBatters();dressFielders(
 {let tier=store.get('finisher.tier',null)
  if(tier===null){const x=gl.getContext(),e=x.getExtension('WEBGL_debug_renderer_info'),chip=e?String(x.getParameter(e.UNMASKED_RENDERER_WEBGL)):''
   tier=/Adreno \(TM\) ([345]\d\d|6[01]\d)\b|Mali-(4\d\d|T\d|G3\d|G5[127])\b|PowerVR/.test(chip)?3:0}
- if(tier)setTier(clamp(round(tier),0,renderScales.length-1))}
-resize();reset();document.body.classList.remove('loading');requestAnimationFrame(frame)
+ autoTier=clamp(round(tier)||0,0,renderScales.length-1)}
+setPicture(store.get('finisher.picture','auto'));reset();document.body.classList.remove('loading');requestAnimationFrame(frame)

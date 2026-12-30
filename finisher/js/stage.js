@@ -15,7 +15,7 @@ const villageParts=[];// hidden when the match is in the stadium
 const still=m=>{m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);return m};
 
 // ---------- camera: the game speaks in "where, which way, horizon height, zoom" ----------
-let W,H,D,F,horizon,portrait,yaw=0,quality=1;
+let W,H,D,F,horizon,portrait,yaw=0,quality=1,maxPoints=2;// maxPoints: the most points of the screen for one point of the page
 const point=new V();
 function project(x,y,z){
  point.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);
@@ -79,9 +79,9 @@ function groundAt(px,py){
  return new V(p.x+sin(yaw)*d+cos(yaw)*side,0,p.z-cos(yaw)*d+sin(yaw)*side);
 }
 function resize(){
- W=innerWidth;H=innerHeight;portrait=W/H<=1;D=min(2,devicePixelRatio||1)*quality;
+ W=innerWidth;H=innerHeight;portrait=W/H<=1;D=min(maxPoints,devicePixelRatio||1)*quality;
  gl.setPixelRatio(D);gl.setSize(W,H,false);
- const d=min(2,devicePixelRatio||1);fx.width=W*d;fx.height=H*d;c.setTransform(d,0,0,d,0,0);
+ const d=min(maxPoints,devicePixelRatio||1);fx.width=W*d;fx.height=H*d;c.setTransform(d,0,0,d,0,0);
  if(striker)resetCam();
 }
 function oval(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
