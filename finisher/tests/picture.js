@@ -13,17 +13,24 @@
  check(!fullEffects&&quality===1&&sun.shadow.mapSize.x===1024,'Reduce effects first')
  frames('replay',20,160);applyQuality()
  check(renderTier===1,'A replay lowered live resolution')
+ const shapes=()=>{const l=[];scene.traverse(o=>o.geometry&&l.push(o.geometry.id));return l.join()},own=shapes();drawPicture();check(lightGround&&ground.material===lightMat&&ground.visible&&shapes()===own,'The light picture leaves nothing behind')
  for(let i=0;i<5;i++){
   frames('live',25,52);applyQuality();scales.push(quality)
  }
- check(quality===.60&&realU.uReal.value===0,'Lower bound')
- for(let i=0;i<5;i++){
+ check(quality===.50&&realU.uReal.value===0,'Lower bound')
+ for(let i=0;i<6;i++){
   // One late frame per second should not prevent recovery.
   for(let j=0;j<6;j++){frames('live',60,58);frames('live',30,1)}
   applyQuality();scales.push(quality)
  }
  check(quality===1&&fullEffects&&sun.shadow.mapSize.x===2048&&realU.uReal.value===1,'Full recovery')
  check(view.width===baseWidth&&view.height===baseHeight,'Drawing buffer failed to recover')
+ // A phone that crawls goes down several steps at once, also before the ball, and remembers it.
+ frames('ready',6,14);check(paceWindow.queued===4,'A crawling phone was not noticed');applyQuality();check(renderTier===4&&store.get('finisher.tier')===4,'The step was not remembered')
+ setTier(0);store.set('finisher.tier',0);check(ground.material===groundMat&&quality===1,'Back to the full picture')
+ // What is hidden because nobody can see it comes back after the picture.
+ phase='ready';window.render();{const on=[];scene.traverse(o=>on.push(o.visible));const w=[];drawPicture();scene.traverse(o=>w.push(o.visible));check(on.length===w.length&&on.every((v,i)=>v===w[i]),'Something stayed hidden')}
+ lightScene(true);drawPicture();lightScene(false)
  const render=gl.render,passes=[]
  gl.render=()=>passes.push([!!gl.getRenderTarget(),focusScreen.visible])
  try{
@@ -34,6 +41,8 @@
   check(JSON.stringify(passes)==='[[false,false],[true,false],[false,true],[false,false]]','Only full-quality close-ups get the extra pass')
   check(!focusScreen.visible&&!gl.getRenderTarget()&&camera.layers.mask===1&&gl.shadowMap.autoUpdate&&standU.uSoftSeats.value===0,'Render state leaked')
   frames('live',60,320);applyQuality()
+  // A touch that comes while a slow picture is drawn still counts.
+  phase='live';lastTold=.18;lastFrame=1e6;elapsed=5;shot={decided:false,release:5,tap:null};tapNow(1e6-100);check(shot.tap!==null&&abs(shot.tap-4.95)<.001,'The slow phone lost a touch');lastTold=.016;shot=null
  }finally{gl.render=render;phase=before;freeze=oldFreeze}
  return {scales,passes}
 }

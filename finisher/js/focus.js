@@ -28,7 +28,7 @@ focusScreen.visible=false
 focusScreen.frustumCulled=false
 scene.add(focusScreen)
 const hiddenScenery=[]
-function drawPicture(){
+function paintPicture(){
  const close=phase==='replay'||phase==='joy'||phase==='finale'||phase==='moment'||phase==='choose'
  const eye=camera.position
  if(!close||!fullEffects||eye.y>5||hypot(eye.x,eye.z)>71||F/H<.65){
