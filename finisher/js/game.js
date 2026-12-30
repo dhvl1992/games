@@ -672,7 +672,7 @@ function smoothStep(dt){
 function frame(now){
  requestAnimationFrame(frame)
  if(document.hidden||paused&&phase!=='choose'||phase==='end')return
- if(phase==='choose'){if(now-lastRender>=30&&!$('menu').open){lastRender=now;coverShot()}return}
+ if(phase==='choose'){if((now-lastRender>=30||typeof touring!=='undefined'&&touring)&&!$('menu').open){lastRender=now;coverShot()}return}
  if(now-lastFrame<10)return// a 120 or 144 Hz screen gets every second picture: half the heat. 60 and 90 Hz get them all
  // One long picture is a hiccup: do not jump. Two in a row are a slow phone: tell the true time, or the match runs in slow motion.
  const clock=now,gap=(clock-lastFrame)*.001,told=clamp(gap,0,gap>.1&&lastGap>.08?.3:.1);lastGap=gap;let raw=lastTold=told// the time the screen shows this picture, not the time the work began
@@ -695,7 +695,7 @@ function frame(now){
  tuneQuality((clock-lastFrame)*.001);lastFrame=clock;raw=smoothStep(told)
  if(freeze>0){freeze-=raw;return}
  if(phase==='live'){
-  const tail=shot.appeal?shot.appeal.end:shot.spill?max(1.5,shot.run?3.4-shot.duration:0):shot.relay?shot.relay.finish:shot.wicket==='Bowled'?1.2:shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:shot.act?.after||.95,take:shot.act?.after}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
+  const tail=shot.appeal?shot.appeal.end:shot.spill?max(1.5,shot.run?3.4-shot.duration:0):shot.relay?shot.relay.finish:shot.wicket==='Bowled'?(shot.crushed?1.6:1.2):shot.wicket==='Stumped'?1.5:shot.wicket?({dive:shot.act?.after,leap:shot.act?.after||.95,take:shot.act?.after}[shot.act?.kind]||.75):shot.run>=4?(!compact&&!calm&&feature(shot)?1.1:.3):shot.padHit?.8:shot.miss?max(.12,.75-shot.duration):0// time to see where it went
   const end=shot.contact+shot.duration
   const rel=elapsed-shot.release,nearBat=elapsed>shot.contact-.39&&elapsed<shot.contact+.1
   const tight=shot.relay?.close&&abs(elapsed-end-shot.relay.launch-shot.relay.flight)<.35

@@ -12,7 +12,7 @@
 fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers.get('last-modified'),at=Date.parse(d);if(!r.ok||!at||at<=Date.parse(document.lastModified)+999||performance.now()>9000)return
  if(sessionStorage.getItem('finisher.fresh')===d)return;sessionStorage.setItem('finisher.fresh',d);location.reload()}).catch(()=>{})
 </script>
-<link rel="stylesheet" href="style.css?v=1230-6">
+<link rel="stylesheet" href="style.css?v=1230-13">
 </head>
 <body class="loading">
 <div id="opening" aria-label="Loading">Finisher</div>
@@ -177,7 +177,7 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <script src="assets/moves/batting/swing.js?v=1224-5"></script>
 <script src="assets/moves/batting/contact.js?v=1226-6"></script>
 <script src="assets/moves/batting/legs.js?v=1226-6"></script>
-<script src="assets/moves/batting/batter.js?v=1230-12"></script>
+<script src="assets/moves/batting/batter.js?v=1230-13"></script>
 <script src="assets/gear/ball.js?v=1224-5"></script>
 <script src="assets/gear/stumps-ball.js?v=1228-10"></script>
 <script src="assets/players/materials.js?v=1228-7"></script>
@@ -196,7 +196,7 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <script src="js/show.js?v=1228-12"></script>
 <script src="js/bounce.js?v=1226-12"></script>
 <script src="js/tricks.js?v=1227-7"></script>
-<script src="js/physics.js?v=1230-12"></script>
+<script src="js/physics.js?v=1230-13"></script>
 <script src="js/mind.js?v=1230-2"></script>
 <script src="js/moves-live.js?v=1225-2"></script>
 <script src="js/sync.js?v=1227-7"></script>
@@ -206,11 +206,12 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <script src="js/broadcast.js?v=1230-12"></script>
 <script src="js/cinema.js?v=1230-12"></script>
 <script src="js/drama.js?v=1230-12"></script>
-<script src="js/appeal.js?v=1228-12"></script>
-<script src="js/game.js?v=1230-12"></script>
+<script src="js/appeal.js?v=1230-13"></script>
+<script src="js/game.js?v=1230-13"></script>
 <script src="js/lab.js?v=1224-5"></script>
 <script src="js/bat-lab.js?v=1228-6"></script>
 <script src="js/league.js?v=1230-4"></script>
 <script src="js/draft.js?v=1230-4"></script>
+<script src="js/tour.js?v=1230-13"></script>
 </body>
 </html>
