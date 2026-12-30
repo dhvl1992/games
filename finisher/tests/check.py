@@ -83,7 +83,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('.team[data-team="desad"]').click();press('#go')
     assert page.evaluate("board.stage==='pick'&&board.rival==='desad'&&!board.mine.length&&board.pool.length===5&&board.pool.some(m=>m.id==='dhaval')")
     page.locator('.card').nth(0).click();page.locator('.card').nth(1).click();page.locator('.card').nth(0).click()
-    assert page.evaluate("board.mine.length===1&&board.mine[0]===board.pool[1]") and page.locator('#go').is_disabled()
+    assert page.evaluate("board.mine.length===1&&board.mine[0]===board.pool[1]") and 'the rest' in page.locator('#autoPick').inner_text()
     page.locator('#otherCaptain').click();assert page.evaluate("board.stage==='rival'")
     page.locator('#myTeam').click();assert page.evaluate("board.stage==='team'")
     press('#go');press('#go');page.wait_for_timeout(450);page.locator('#autoPick').click();page.wait_for_function("phase==='ready'")
@@ -122,6 +122,29 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     share = sum(r[0] + r[2] for r in pairs.values()) / sum(r[1] + r[3] for r in pairs.values())
     print('Teams', len(pairs), round(share, 2), flush=True)
     assert len(pairs) == 56 and .38 < share < .62, share
+    # The league, 300 times over: 28 matches, seven for everybody, four go on, one champion, and it always ends.
+    ends = page.evaluate('''()=>{
+      const kept=[cup,playMode,store.get('finisher.titles',0)],all={won:0,final:0,semi:0,out:0}
+      for(let k=0;k<300;k++){
+       const me=cupIds()[k%8],met=[];newCup(me);let n=0
+       while(cupNext()){if(++n>9)throw Error('The league does not end');met.push(cupNext().rival);if(cupNext().rival===me)throw Error('You meet yourself');cupResult(k%3===0?pick(41)-20:k%3===1?-1:9)}
+       const t=cupTable();if(cup.games.length!==28||t.some(r=>r.p!==7)||new Set(met.slice(0,7)).size!==7)throw Error('Fixtures')
+       if(new Set(cup.semis.flatMap(g=>g.slice(0,2))).size!==4||!cup.champion||!cup.final.includes(cup.champion))throw Error('Knockout')
+       if(k%3===2&&cup.champion!==me||k%3===1&&cup.champion===me)throw Error('Wrong champion')
+       all[cup.champion===me?'won':cup.final.includes(me)?'final':cup.semis.some(g=>g.includes(me))?'semi':'out']++
+       cupChampion();cupView()
+      }
+      cup=kept[0];playMode=kept[1];keepCup();store.set('finisher.titles',kept[2]);return all
+    }''')
+    print('League', ends, flush=True)
+    # One tap from the first screen starts a match, and a league match counts once.
+    page.evaluate("()=>{paused=false;$('menu').close();$('dock').inert=false;phase='choose';history=[];reset()}")
+    page.locator('[data-mode="league"]').click();page.wait_for_timeout(450);page.locator('#startCup').click();page.wait_for_timeout(450);page.locator('#autoPick').click()
+    page.wait_for_function("phase==='ready'&&board.cup")
+    page.evaluate("()=>{score=target;balls=2;phase='end';draftOver();modal(true)}")
+    assert page.evaluate("[cup.games.length,$('again').hidden,$('redraft').hidden,cupTable().find(r=>r.id===cup.team).l]") == [4, True, True, 1]
+    page.locator('#resume').click();page.wait_for_function("cupNext().name==='Match 2 of 7'&&board.rival===cupNext().rival")
+    page.locator('[data-mode="quick"]').click();assert page.evaluate("!board.cup&&board.rival!==board.team")
     # The older game carries the fixed balance numbers.
     page.goto(url + '?classic', wait_until='domcontentloaded', timeout=90000)
     page.evaluate("""()=>{
