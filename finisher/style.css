@@ -174,6 +174,10 @@ body.appeal #stamp{top:74%}#stamp.bad b{color:#fff}#stamp.show{visibility:visibl
 #moment{display:none;left:0;right:0;bottom:max(9%,env(safe-area-inset-bottom));text-align:center;pointer-events:none;text-shadow:0 2px 14px #000c}
 .moment #moment{display:block;animation:rise .5s both}#moment b{display:block;font:clamp(44px,12vw,84px)/1 Sport;font-weight:400;color:var(--lime)}#moment span{font:clamp(21px,5.4vw,30px) Bar;color:#fff}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
+/* the highlight film after a match (js/reel.js) */
+#reelView,#reelHint{display:none}.reel>:not(#view,#reelView,#reelHint,dialog){visibility:hidden!important}.reel #reelView{display:block;position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.reel #reelHint{display:block;position:fixed;right:var(--pad);bottom:max(14px,env(safe-area-inset-bottom));font:16px Bar;color:#fffb;text-shadow:var(--shadow);pointer-events:none}
+.reelrow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:10px 0}.reelrow button{min-height:46px;margin:0;border:1.5px solid var(--lime);border-radius:14px;color:var(--lime);font:19px Bar;white-space:nowrap}
 /* the flight round the ground between two overs */
 #brief{transition:opacity .45s}.tour #brief{opacity:0;pointer-events:none;transition:none}body.tour.selecting>#moment{display:block;visibility:visible;animation:rise .6s both}
 .moment #tense{opacity:1}.moment :is(#dock,#wind,#shade,#spot){visibility:hidden}
