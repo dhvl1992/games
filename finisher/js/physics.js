@@ -157,6 +157,8 @@ function decide(fixture=null){
  const pressure=ground.help[active]+air1.help[active]+(dewy()&&active===2?.06:0)
  // How well he guessed. A right guess is a boundary ball, a wrong one is your wicket ball.
  const feet=clamp((1.65-fine),-1,1),guess=.5*max(0,belief.lean*swing)+.5*max(0,belief.depth*feet)+(abs(belief.lean)<.1&&!swing&&!trick.id?.35:0)+tune.again*familiar+(trick.seen>1?.45:0)+(belief.guess?.n===line&&belief.lineSure>.25?.45*belief.lineSure:0)
+ // The spot he waits for (habit, js/mind.js). There: he is ready. Somewhere else: he stands in the wrong place, worst of all across his stumps for a straight one.
+ const spot=belief.spot||{x:0,L:0,sure:0},far=hypot((plan.x-spot.x)/.17,(plan.L-spot.L)/1.3),ready=spot.sure*Math.exp(-.5*far*far),moved=belief.across||0,caught=spot.sure*clamp((far-1.6)/1.6)*(moved&&plan.x<.14?1:.6)
  const early=belief.pace+5*belief.aggro-plan.speed
  // A hitter is through his shot too soon. A patient man waits for the slow ball and puts it away.
  const speedError=early/33*(early>0?.35+.95*belief.aggro:.8)
@@ -171,19 +173,19 @@ function decide(fixture=null){
  // A good ball, let go at the right moment. Fast: no time. Spin: which way? Medium: nothing to hit.
  const good=perfect&&!bad&&!toss&&length>(spin?1.9:4)&&length<(spin?5.6:8)?1:0
  const sting=good*(spin?.12:seam?.10:.13)+(active===2?.22*clamp((plan.speed-132)/22):0)*(1-bad)
- const difficulty=clamp(own.hard+trick.strange+sting-.34*bad*(type==='Destroyer'?1.3:1)+.24*throat-.13*calm3+.42*trap.shock*(type==='Technician'?1.2:type==='Destroyer'?1.15:1)+(type==='Anchor'&&(target-score)/balls>2?.10:0)-(type==='Finisher'&&balls<=6?.12:0)+(wrongFoot?.21:0)+tune.base-level*.025-tune.guess*guess+pressure+.46*surprise+.21*footError+.25*abs(speedError)-.29*familiar-(trick.id?0:.38)*sitting-(toss?.42:0)+(perfect?.05:0)+.26*(1-man.skill))
+ const difficulty=clamp(own.hard+trick.strange+sting-.34*bad*(type==='Destroyer'?1.3:1)+.24*throat-.13*calm3+.42*trap.shock*(type==='Technician'?1.2:type==='Destroyer'?1.15:1)+(type==='Anchor'&&(target-score)/balls>2?.10:0)-(type==='Finisher'&&balls<=6?.12:0)+(wrongFoot?.21:0)+tune.base-level*.025-tune.guess*guess+pressure+.46*surprise+.21*footError+.25*abs(speedError)-.29*familiar-(trick.id?0:.38)*sitting-(toss?.42:0)+(perfect?.05:0)+.26*(1-man.skill)-.12*ready+.20*caught)
  const timing=bell()*tune.noise*(1-.09*calm3)*(type==='Technician'?.88:type==='Innovator'?1.08:1)*(.44+.62*difficulty-.12*familiar)+speedError*.42
  let across=(movement-expectation)*(1-.6*correct)*hands()*(.20+.21*confidence+(wrongFoot?.055:0))*(toss?.4:1)+bell()*tune.noise*(.040+.030*difficulty-.01*familiar+.022*(1-man.skill))
  across+=timing*.025
  // Once he knows you keep going wide he steps across: easier to reach, and he can hit it to the leg side.
- const across1=line===0&&belief.guess?.n===0?clamp((belief.lineSure-.15)*1.7):0
+ const across1=max(line===0&&belief.guess?.n===0?clamp((belief.lineSure-.15)*1.7):0,moved&&Math.random()<.5?.85*moved*Math.exp(-.5*far*far):0)
  const stretch=clamp((impact.x-.36)/.42)*(type==='Finisher'?1.4:1)*(1-.85*across1),jamLen=length>.1&&length<1.5
  let offset=timing*.134+bell()*(.05+.05*footError)+(jamLen&&belief.depth<.35?.06:0)+throat*between(-.03,.19)+(toss?0:clamp((lively-.5*(.63+ground.bounce))*8,-1,1)*.07*(1-correct))
  let miss=abs(across)>.091||offset>.234||offset<-.24||impact.x>.80&&Math.random()<.35+.6*(1-belief.aggro)||impact.x<-.80
  if(!miss&&!toss&&guess<.12){
   // Wrong foot, wrong pace: the bat comes down late on a full straight ball, or is through it too soon.
   const beaten=tune.gate*(footError*.36+abs(speedError)*1.5+surprise*.30)*(1.3-.45*man.skill)*(length<4.4?1.25:.7)*(perfect?1.2:.8)*(1-.8*bad)
-  miss=abs(impact.x)<.3&&Math.random()<beaten+.26*max(0,trick.strange-.1)+.34*trap.shock*(1-.8*bad)
+  miss=abs(impact.x)<.3&&Math.random()<beaten+.10*caught+.26*max(0,trick.strange-.1)+.34*trap.shock*(1-.8*bad)
  }
  // Too high to play: he gets under it. Only a man full of himself takes it on.
  let duck=!fixture&&!toss&&impact.y>1.60&&(impact.y>1.88||Math.random()>.18+.55*belief.aggro+.25*calm3)
@@ -210,7 +212,7 @@ function decide(fixture=null){
  // Nobody blocks a ball at his head: he goes under it.
  if(stroke==='block'&&!fixture&&!toss&&impact.y>1.35){duck=miss=true;edge=false}
  const intent=Object.freeze({shot:stroke,power:mode,angle,charge,side:m,lean:belief.lean,depth:belief.depth,
-  rootX:m*(-.33+belief.lean*.245),rootZ:8.98-belief.depth*.30,meetZ:charge?meet+.38:8.98-belief.depth*.30})
+  rootX:m*(-.33+belief.lean*.245+.13*moved),rootZ:8.98-belief.depth*.30,meetZ:charge?meet+.38:8.98-belief.depth*.30})
  const sweep=shotBook[stroke].knee
  if(!toss&&drives[stroke]){
   // Meet a drive in front of the stride along the actual incoming flight.
