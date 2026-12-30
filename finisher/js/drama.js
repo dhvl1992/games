@@ -63,6 +63,9 @@ function dramaBall(s,t){
  }
  if(s.told)return
  const tell=(...a)=>{s.told=true;stamp(...a)}
+ if(s.noBall){if(t>s.release+.30)tell('No ball!','Over the line','bad');return}
+ if(s.pardon&&s.wicket&&s.wicket!=='Run out'){if(ended>=0){tell('Free hit','He is not out','bad');gasp(.7)}return}
+ if(s.spill){if(ended>=.10){tell('Dropped!',s.batter.name+' is lucky','bad');gasp(.9)}return}
  if(s.wicket==='Bowled'){if(ended>=0){tell('Bowled!',s.batter.name);wicketNoise(.26)}}
  else if(s.wicket==='Stumped'){if(ended>=stumpTime3){tell('Stumped!',s.batter.name);wicketNoise(.26)}}
  else if(s.wicket==='Caught'){const J=s.act?.juggle;if(J&&ended>=0&&!s.gasped){s.gasped=true;gasp(.5+.4*s.heat)}if(ended>=.05+(J?.done||0)){tell('Caught!',s.batter.name);wicketNoise(.10)}}

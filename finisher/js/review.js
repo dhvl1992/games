@@ -2,8 +2,8 @@
 // ---------- every ball remembered: what you tried, what he did, why it worked ----------
 let deliveries=[],startState=null,reading=0,wheel=false
 const shotColour=d=>d.wicket?'#ff6b61':d.runs>=4?'#ffd25e':d.runs?'#8fe3ff':'#ffffff'
-const sign=d=>d.wide?'wd':d.wicket?'W':d.runs||'•'
-const verdict=d=>d.wide?'Wide':d.wicket||['Dot ball','Single','Two','','Four','','Six'][d.runs]
+const sign=d=>d.noBall?'nb':d.wide?'wd':d.wicket?'W':d.runs||'•'
+const verdict=d=>d.noBall?'No ball':d.wide?'Wide':d.wicket||['Dot ball','Single','Two','','Four','','Six'][d.runs]
 // One line after the ball, only when your plan or his reading decided it. Never before the ball.
 function tactic(s){
  if(s.wicket==='Run out')return ['Quick return',1]
@@ -34,7 +34,7 @@ function recordBall(s,note){
   kind:s.trick?.id?extraOf(s.trick.id).full:swingName(batSide()*s.plan.swing),swing:s.plan.swing,len:s.plan.len,length:s.toss?'Full toss':lengths[lenOf(s.length)],speed:round(s.speed*3.6),around:!!s.plan.around,late:!s.didTap?'No tap':s.perfect?'Perfect release':Math.abs(round(s.late))+' ms '+(s.late<0?'early':'late'),
   rpm:round(s.rpm),movement:r(s.curve*s.side),seam:r(s.turn*s.side),contact:s.padHit?'Pad':s.miss?'No bat':s.edge?'Edge':abs(s.offset)>.16?'Off centre':'Blade',
   aim:[r(selection.x),r(8.6-selection.L)],pitch:s.toss?null:[r(batSide()*s.pitch.x),r(s.pitch.z)],path:Array.from({length:n},(_,i)=>{const v=incomingPosition(s,s.incoming*i/(n-1),new V());return [r(batSide()*v.x),r(v.z)]}).concat(s.wicket==='Bowled'?s.path.slice(1).map(v=>[r(batSide()*v.x),r(v.z)]):[]),
-  end:[r(batSide()*end.x),r(end.z)],hit:!s.miss,runs:s.run,wicket:s.wicket,wide:s.wide,why:s.why,note:note?.[0]||'',worth:(s.wicket?10:s.run||s.wide?0:1)+(note?.[1]>0?note[1]*2:0)+(s.wicket==='Bowled'?3:0)+(!s.run&&s.miss&&!s.wide?1:0)+(s.perfect?1:0),field:copy(fields[fieldPick])})
+  end:[r(batSide()*end.x),r(end.z)],hit:!s.miss,runs:s.run+(s.noBall?1:0),wicket:s.wicket,wide:s.wide,noBall:!!s.noBall,why:s.why,note:note?.[0]||'',worth:(s.wicket?10:s.run||s.wide?0:1)+(note?.[1]>0?note[1]*2:0)+(s.wicket==='Bowled'?3:0)+(!s.run&&s.miss&&!s.wide?1:0)+(s.perfect?1:0),field:copy(fields[fieldPick])})
 }
 const bead=(d,on)=>'<button class="bead" data-ball="'+deliveries.indexOf(d)+'" aria-label="'+verdict(d)+'" aria-pressed="'+!!on+'" style="--c:'+shotColour(d)+'">'+sign(d)+'</button>'
 function overRows(current=null){

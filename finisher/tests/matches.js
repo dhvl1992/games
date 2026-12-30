@@ -22,6 +22,7 @@
      kind:index===5&&k%3===2?extraBalls[active][1].id:''}
     shot={release:releaseOf(),batter:striker,auto:bell()*65}
     shot=decide()
+    if(shot.noBall){score+=shot.run+1;continue}
     const {run,wicket,plan,edge,wide,miss}=shot
     if(!Number.isFinite(run+shot.exitSpeed+shot.contact))throw Error(name+' '+j+' '+k)
     deliveries++;if(edge)edges++;if(miss)misses++

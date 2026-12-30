@@ -428,7 +428,32 @@ function decide(fixture=null){
   across,offset,meant:angle,normal,batSpeed,edge,miss,exitSpeed,path,beyond,turns,headings,time,duration,events,
   fielder,pursuit,saved,tipped,catchY,drop,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
  nameShot(done);done.act=planCatch(done)
+ if(!fixture){mayDrop(done);overStep(done)}
  return done
+}
+// ---------- a catch that goes down ----------
+// Decided here, as the ball leaves the bat, by how hard the catch is and by nothing else: not the score, not the over.
+let spillOdds=s=>{const a=s.act,k=a.kind;return a.seat||a.fly||k==='leap'?.34:k==='dive'?.32:s.fielder.p.slot?.24:a.run?.20:s.fielder.p===keeper?.12:s.fielder.p===bowler?.22:.07}
+const luck=(s,k)=>{const x=(abs(s.time)*997.31+abs(s.exitSpeed)*61.7+abs(s.impact.x)*313.3)*k;return x-floor(x)}// this ball's own number from 0 to 1
+function mayDrop(s){
+ const a=s.act;if(s.wicket!=='Caught'||!a||luck(s,1)>=spillOdds(s))return
+ s.wicket='';s.spill=true;a.out=false;a.spill=true;a.juggle=null;if(a.kind==='take')a.after=undefined
+ // A high ball gives them time to cross. After a quick one nobody moves.
+ s.run=s.time>1.7&&score+1<=target?1:0
+ s.why='Dropped by '+(s.fielder.p===keeper?'the keeper':s.fielder.p===bowler?'the bowler':s.fielder.p.slot||fieldName(s.fielder.p.a).toLowerCase())
+ // It pops out of his hands, a little forward and to one side, and rolls away from him.
+ const e=s.path.at(-1),w=s.path.at(-3)||s.impact,d=hypot(e.x-w.x,e.z-w.z)||1,side=luck(s,7)<.5?-1:1,x=(e.x-w.x)/d,z=(e.z-w.z)/d,go=a.kind==='take'?-.7:1.1
+ s.beyond=goOn(e,new V(x*go+z*side*.8,a.kind==='dive'?.9:1.5,z*go-x*side*.8),{x:0,z:0},false,4)
+}
+// ---------- no ball ----------
+// Now and then he starts his run a little too far forward and lands just over the line (see poseBowler). Nothing else changes, and nobody is told before.
+// After it comes a free hit: then only a run out counts.
+let freeHit=false,stepsOver=.04
+function overStep(s){
+ s.over=shot?.over||0;s.noBall=s.over>0
+ s.pardon=s.noBall||freeHit
+ if(s.noBall&&s.wide){s.wide=false;s.run=0}
+ if(s.noBall&&s.why&&!s.run)s.why='His foot was over the line'
 }
 let ballTurn=null// how the ball has turned over since it was hit
 function sample(s,time,out){

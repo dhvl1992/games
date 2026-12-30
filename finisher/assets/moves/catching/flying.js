@@ -46,8 +46,9 @@ function flyP(a,r){
  if(rise>0){// up on his knees, and the ball goes up
   const s2=stand(),Z=hz-.02;s2.rel=false;s2.fly=true;s2.hip=[0,.56,Z];s2.hipR=[.10,0,0];s2.spine=[-.10,0,0];s2.head=[-.22,0,0];s2.LF=[.15,.11,Z-.44];s2.RF=[-.15,.11,Z-.44];s2.LA=[1.25,.1];s2.RA=[1.25,-.1];
   s2.LK=[.2,-.8,1];s2.RK=[-.2,-.8,1];s2.LH=[.40,.92,Z+.20];s2.RH=[-.22,1.62,Z+.06];s2.LW=s2.RW=[.3,0];s2.LE=[.8,-.5,-.3];s2.RE=[-1,-.5,0];
+  if(a.spill){s2.spine=[.24,0,0];s2.head=[.50,0,0];s2.LH=[.19,.60,Z+.30];s2.RH=[-.19,.60,Z+.30];s2.RE=[-.8,-.5,-.3]}// it went down: hands on his thighs, head low
   // Through all fours: he pushes the ground away first.
-  const m=stand();m.rel=false;m.fly=true;m.hip=[0,.56,Z-.04];m.hipR=[1.12,0,0];m.spine=[.10,0,0];m.head=[.45,0,0];m.LF=[.14,.11,Z-.50];m.RF=[-.14,.11,Z-.50];m.LA=[1.3,.05];m.RA=[1.3,-.05];m.LK=[.1,-.8,1];m.RK=[-.1,-.8,1];m.LH=[.20,.09,Z+.52];m.RH=[-.09,.40,Z+.36];m.LE=[.8,-.5,-.3];m.RE=[-1,-1,-1];m.LW=m.RW=[0,0];
+  const m=stand();m.rel=false;m.fly=true;m.hip=[0,.56,Z-.04];m.hipR=[1.12,0,0];m.spine=[.10,0,0];m.head=[.45,0,0];m.LF=[.14,.11,Z-.50];m.RF=[-.14,.11,Z-.50];m.LA=[1.3,.05];m.RA=[1.3,-.05];m.LK=[.1,-.8,1];m.RK=[-.1,-.8,1];m.LH=[.20,.09,Z+.52];m.RH=a.spill?[-.20,.09,Z+.52]:[-.09,.40,Z+.36];m.LE=[.8,-.5,-.3];m.RE=[-1,-1,-1];m.LW=m.RW=[0,0];
   const w=mixP(mixP(o,m,up),s2,stand2);w.RH=[w.RH[0]-.04*sin(PI*stand2),w.RH[1],w.RH[2]+.26*sin(PI*stand2)];w.rel=false;w.fly=true;return w;
  }
  return o;
@@ -71,7 +72,8 @@ function fallP(a,r,v){
  // Both hands go up to it.
  if(r<u+.08){o.LH=mixA(o.LH,[.045,o.RH[1]-.01,o.RH[2]],both);o.RH=mixA(o.RH,[-.045,o.RH[1],o.RH[2]],both);o.LE=mixA(o.LE,[.8,-.3,.1],both);o.LW=mixA([...o.LW],[...o.RW],both)}
  if(r<u*.75)return o;
- const [hy,hz,q,sp,hd,ly,lz,la,ry,rz,ra,lx,lh,lw,rx,rh,rw]=track(fallK,max(0,r-u)),D=a.back,f=fromKey([hy,hz+D,q,sp,0,hd, ly,lz+D,la, ry,rz+D,ra, lx,lh,lw+D, rx,rh,rw+D]);
+ const [hy,hz,q,sp,hd,ly,lz,la,ry,rz,ra,lx,lh,lw,rx,rh,rw]=(k=>{if(a.spill){const g=ease(clamp((r-u-.25)/.5));k=[...k];k[15]=lerp(k[15],-.42,g);k[16]=lerp(k[16],.08,g);k[17]=lerp(k[17],-1.10,g)}return k})(track(fallK,max(0,r-u))),D=a.back,// nothing in his hand: it falls on the grass
+  f=fromKey([hy,hz+D,q,sp,0,hd, ly,lz+D,la, ry,rz+D,ra, lx,lh,lw+D, rx,rh,rw+D]);
  const low=ease(clamp((r-u-.2)/.2));f.LK=mixA([.22,.05,1],[.25,1,.35],low);f.RK=mixA([-.22,.05,1],[-.25,1,.35],low);f.LE=mixA([.7,-.4,-.4],[.8,.1,.6],low);f.RE=mixA([-.7,-.4,-.4],[-.9,-.2,.3],low);f.LW=[.1,0];f.RW=[.35,0];
  const w=mixP(o,f,ease(clamp((r-u*.75)/(u*.25+.05))));w.rel=false;w.fly=true;return w;
 }

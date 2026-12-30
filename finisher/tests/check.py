@@ -173,14 +173,35 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.evaluate("()=>{const kept=JSON.stringify(cup.kits);for(const k of shirts){dealKits(k.name);const l=Object.values(cup.kits).map(n=>shirts.find(s=>s.name===n));if(new Set(l).size!==8||l.slice(1).some(o=>apart(o.shirt,k.shirt)<.7))return false}cup.kits=JSON.parse(kept);keepCup();return true}")
     page.locator('#resume').click();page.wait_for_function("cupNext().name==='Match 2 of 7'&&kits.bowl.name==='Violet'&&kits.bat.name===cup.kits[board.rival]&&board.rival===cupNext().rival")
     page.locator('[data-mode="quick"]').click();assert page.evaluate("!board.cup&&board.rival!==board.team")
+    # No ball, free hit, dropped catch, and the second after the result: played in the real loop.
+    late = page.evaluate('''()=>{const R=Math.random,raf=window.requestAnimationFrame,draw=gl.render,kept=[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed];let n=1,T=performance.now()+1e4;gl.render=()=>{};window.requestAnimationFrame=()=>0;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
+      const men=[striker,partner,...bench].map(b=>({r:0,b:0,...b})),out={noBall:0,pardoned:0,free:0,drops:0,back:0,wide:0},bad=[],odds=spillOdds
+      $('menu').close?.();paused=false
+      for(let j=0;j<150&&(out.noBall<4||out.drops<3||out.wide<4||!out.pardoned);j++){n=40+j*57;stepsOver=j%4===1?1:0;spillOdds=j<60?odds:()=>1// from ball 60 every catch goes down, so the rules of a drop are always tried
+       striker={...men[0]};partner={...men[1]};bench=men.slice(2).map(b=>({...b}));outs=2;balls=16;score=target-45;active=j%3;history=[{result:0,len:1,line:1,speed:120,bowler:1,swing:1}];deliveries=[];feed=[];freeHit=false;phase='ready';next();phase='ready'
+       const slow=j%2;selection={x:j%5?.1:1.02,L:3+j%4,speed:current().stock,swing:1,kind:''};updateChoice();play();lastFrame=T;let tapped=false,last=-9,end=0
+       for(let k=0;k<900;k++){T+=33;if(!slow&&!tapped&&phase==='live'&&elapsed>=shot.release-tapLead-.02){tapped=true;tapNow(T-20)}
+        const s=shot,was=phase;frame(T)
+        if(shot?.decided&&keeper.act&&(phase==='live'||phase==='result')){if(keeper.clock<last-.02)out.back++;last=keeper.clock}
+        if(was==='live'&&phase!=='live'){const s=shot;if(!s.scored&&phase==='joy'&&s.pardon&&s.wicket!=='Run out')bad.push(['joy',j])}
+        if(phase==='ready'&&k>60||phase==='choose'||phase==='end')break;if(phase==='moment')endMoment();if((phase==='joy'||phase==='replay')&&elapsed>.5)tapNow(T)}
+       const s=deliveries.at(-1),got=score-(target-45);if(!s){bad.push(['not played',j,phase]);continue}
+       if(!!s.noBall!==(j%4===1))bad.push(['over the line',j]);if(s.noBall){out.noBall++;if(balls!==16||got<1||!freeHit||feed.at(-1)!=='nb')bad.push(['no ball',j,balls,got,freeHit]);if(outs>2&&!deliveries.at(-1).wicket)bad.push(['out off a no ball',j]);if(/not out/.test(s.why)||outs===2)out.pardoned++}
+       else if(s.wide){out.wide++;if(balls!==16||got!==1)bad.push(['wide',j,balls,got])}
+       else if(/^Dropped/.test(s.why)){out.drops++;if(outs!==2||balls!==15)bad.push(['drop',j,outs,balls])}
+      }
+      Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed]=kept;freeHit=false;endParty();phase='choose';shot=null;$('result').className='';spillOdds=odds;stepsOver=.04;return {out,bad}}''')
+    print('Late', json.dumps(late), flush=True)
+    assert not late['bad'] and late['out']['noBall'] and late['out']['drops'] and late['out']['wide'], late
+    assert late['out']['back'] == 0, late
     # A fast ball swings so far that you see it, the way you chose, more under clouds; the spot you aim at stays the spot; no crowd of wides.
     swing = page.evaluate('''()=>{const out={},R=Math.random,kept=[weather,active,surfaceType,wind.x,wind.z,shot,{...selection}];let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
-      active=2;surfaceType=0;wind.x=wind.z=0
+      active=2;surfaceType=0;wind.x=wind.z=0;const man=bowlers[2],who=attack[2].who;bowlers[2]=attack[2].who={...man,arm:1,craft:''};around=false
       for(const sky of [0,1])for(const w of [-1,0,1]){weather=sky;let off=0,wide=0,miss=0
        for(let i=0;i<120;i++){balls=12;history=[];shot=null;stance=readBatter();commit();selection={x:.12,L:5.4,speed:140,swing:w,kind:''};shot={release:releaseOf(),batter:striker,auto:0};const s=shot=decide(),m=batSide(),o=incomingPosition(s,0,new V()).clone(),a=incomingPosition(s,.02,new V()).clone(),e=incomingPosition(s,s.first,new V()).clone()
         off+=(e.x-o.x-(a.x-o.x)/(a.z-o.z)*(e.z-o.z))*m/120;miss+=(e.x*m-.12)/120;wide+=s.wide?1:0}
        out[sky+' '+w]=[+off.toFixed(3),+miss.toFixed(3),wide]}
-      Math.random=R;[weather,active,surfaceType,wind.x,wind.z,shot]=kept;selection=kept[6];return out}''')
+      bowlers[2]=man;attack[2].who=who;Math.random=R;[weather,active,surfaceType,wind.x,wind.z,shot]=kept;selection=kept[6];return out}''')
     print('Swing', swing, flush=True)
     assert swing['0 1'][0] > .2 and swing['0 -1'][0] < -.12 and abs(swing['0 0'][0]) < .08, swing
     assert swing['1 1'][0] > swing['0 1'][0] + .05 and swing['1 -1'][0] < swing['0 -1'][0] - .05, swing

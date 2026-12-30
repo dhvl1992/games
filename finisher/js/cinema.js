@@ -1,7 +1,7 @@
 "use strict"
 // Re-time only the recorded action. No changes to delivery, score or fielding decisions.
 function feature(s){
- if(s.padHit||s.wide)return ''
+ if(s.pardon&&s.wicket||s.padHit||s.wide)return ''
  if(s.wicket==='Bowled')return 'stumps'
  if(s.wicket==='Caught'&&s.fielder&&['leap','dive'].includes(s.act?.kind))return 'hands'
  if(s.saved)return 'hands'
