@@ -213,7 +213,8 @@ function say(text,cls,ms){
 }
 function tapNow(stamp=performance.now()){
  if(phase==='live'&&!shot.decided){
-  const at=min(shot.release,elapsed+min(.04,max(0,stamp-lastFrame)*.001*slowTap))
+  const late=(stamp-lastFrame)*.001,slow=lastTold>.034// slow phone: count from the moment the finger came down
+  const at=min(shot.release,elapsed+clamp(late,slow?-.16:0,slow?.10:.08)*slowTap)
   if(shot.tap===null&&at>=shot.release-.62){shot.tap=at;sound('tap')}
   return true
  }
@@ -643,7 +644,7 @@ function finishReplay(){
  else advance()
 }
 $('skip').onclick=finishReplay
-let lastRender=0,evenStep=1/60,owed=0
+let lastTold=0,lastRender=0,evenStep=1/60,owed=0
 // A screen shows its pictures at an even beat, but the clock is told in uneven bits. Small differences are spread out, so slow motion glides. No time is lost.
 function smoothStep(dt){
  if(dt<=0||dt>.05){owed=0;return dt}
@@ -655,7 +656,7 @@ function frame(now){
  if(document.hidden||paused&&phase!=='choose'||phase==='end')return
  if(phase==='choose'){if(now-lastRender>=30&&!$('menu').open){lastRender=now;coverShot()}return}
  if(now-lastFrame<10)return// a 120 or 144 Hz screen gets every second picture: half the heat. 60 and 90 Hz get them all
- const clock=now,told=clamp((clock-lastFrame)*.001,0,.1);let raw=told// the time the screen shows this picture, not the time the work began
+ const clock=now,told=clamp((clock-lastFrame)*.001,0,.1);let raw=lastTold=told// the time the screen shows this picture, not the time the work began
  if(jolt>.01){
   jolt*=Math.exp(-raw*7.5)
   view.style.transform=calm?'':'translate('+(sin(clock*.09)*7*jolt)+'px,'+(cos(clock*.113)*6*jolt)+'px) scale('+(1+.022*jolt)+')'
@@ -663,6 +664,7 @@ function frame(now){
  if(phase==='ready'){
   if(now-lastRender<28)return
   if(mapOpen){lastFrame=clock;return}
+  tuneQuality((clock-lastFrame)*.001);if(paceWindow.queued>1)applyQuality()// far too slow: do not wait for the next ball
   lastRender=now;lastFrame=clock;elapsed+=raw;render();c.clearRect(0,0,W,H)
   if(balls<=6||heat()>.45){pulse-=raw;if(pulse<=0){const near=clamp(1-abs((target-score)/balls-1.6)/2);pulse=1.05-.38*near;heart(.3+.22*heat())}}
   return
@@ -678,7 +680,8 @@ function frame(now){
   // Never let one long frame jump past a moment the eye must see.
   const key=[shot.release,shot.contact-.2,shot.contact,shot.contact+.08,end].find(v=>v>elapsed)
   elapsed=min(elapsed+raw*slow,key??Infinity)
-  if(!shot.decided&&elapsed>=shot.release)letGo()
+  // On a slow phone a touch is told only after the picture is done: wait one picture for it before the ball goes.
+  if(!shot.decided&&elapsed>=shot.release){if(told>.034&&shot.tap===null&&!shot.waited){shot.waited=true;elapsed=shot.release-1e-4}else letGo()}
   flight(elapsed);dramaRunUp(shot,elapsed);if(shot.decided)dramaBall(shot,elapsed)
   if(shot.decided&&elapsed>=shot.contact+shot.duration+tail){
    if(!compact&&!calm&&feature(shot)){settle();startReplay()}
@@ -709,26 +712,30 @@ $('flightSpeed').onclick=()=>{realSpeed=!realSpeed;store.set('finisher.pace',rea
 updateBroadcast()
 // Sample active play in one-second windows. A brief stall or a slow replay
 // shouldn't soften the next delivery. The 30 fps menus are never samples.
-const renderScales=[1,1,.90,.80,.70,.60]
+const renderScales=[1,1,.90,.80,.70,.60,.50]
 let renderTier=0,fullEffects=true,playFps=0
-const paceWindow={frames:0,time:0,slow:0,fast:0,film:false,queued:0}
+const paceWindow={frames:0,time:0,slow:0,fast:0,crawl:0,film:false,queued:0}
 function tuneQuality(dt){
  const a=paceWindow,film=phase==='replay'||phase==='joy'||phase==='finale'||phase==='moment'
- if(dt<=0||dt>.25||freeze>0||(!film&&phase!=='live'&&phase!=='result'))return
- if(film!==a.film){a.film=film;a.frames=a.time=0}
+ if(dt<=0||dt>.6||freeze>0||(!film&&phase!=='live'&&phase!=='result'&&phase!=='ready'))return
+ if(phase!==a.phase){if(film!==a.film||phase==='ready'||a.phase==='ready')a.frames=a.time=0;a.film=film;a.phase=phase}
  a.time+=dt;a.frames++
  if(a.time<1)return
  const fps=a.frames/a.time
  a.frames=a.time=0
+ // Two such seconds in a row are no hiccup: the phone cannot draw this. Go down several steps at once.
+ a.crawl=fps<18?a.crawl+1:0
+ if(a.crawl>=2){a.queued=fps<10?4:3;a.crawl=0;return}
+ if(phase==='ready')return// before the ball the game draws only 30 pictures anyway
  if(film){
   // If a close-up struggles, skip the extra effects from the next ball.
-  if(fps<36&&fullEffects)a.queued=1
+  if(fps<36&&fullEffects&&!a.queued)a.queued=1
   return
  }
  playFps=round(fps)
  a.slow=fps<36?a.slow+1:0
  a.fast=fps>=48?a.fast+1:0
- if(a.slow>=2)a.queued=1
+ if(a.slow>=2)a.queued=max(a.queued,1)
  else if(a.fast>=5&&a.queued===0)a.queued=-1
 }
 // Only resize between balls. Trial a higher setting after sustained recovery,
@@ -736,10 +743,12 @@ function tuneQuality(dt){
 function applyQuality(){
  const a=paceWindow,step=a.queued
  if(!step)return
- a.queued=a.slow=a.fast=a.frames=a.time=0
+ a.queued=a.slow=a.fast=a.crawl=a.frames=a.time=0
  const tier=clamp(renderTier+step,0,renderScales.length-1)
- if(tier===renderTier)return
- renderTier=tier;fullEffects=tier===0
+ if(tier!==renderTier){setTier(tier);store.set('finisher.tier',tier)}
+}
+function setTier(tier){
+ renderTier=tier;fullEffects=tier===0;lightScene(tier>0)
  const next=renderScales[tier]
  realU.uReal.value=next>.70?1:0
  const size=fullEffects?2048:1024
@@ -766,4 +775,9 @@ function coverShot(){
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
 addEventListener('resize',()=>{resize();render();if(mapOpen)drawMap()})
 document.fonts?.load('20px Bar').then(()=>{worn={};dressBatters();dressFielders()})
+// Begin where this phone was happy last time. The first time, a small graphics chip begins lower; if it copes, the picture gets better by itself.
+{let tier=store.get('finisher.tier',null)
+ if(tier===null){const x=gl.getContext(),e=x.getExtension('WEBGL_debug_renderer_info'),chip=e?String(x.getParameter(e.UNMASKED_RENDERER_WEBGL)):''
+  tier=/Adreno \(TM\) ([345]\d\d|6[01]\d)\b|Mali-(4\d\d|T\d|G3\d|G5[127])\b|PowerVR/.test(chip)?3:0}
+ if(tier)setTier(clamp(round(tier),0,renderScales.length-1))}
 resize();reset();document.body.classList.remove('loading');requestAnimationFrame(frame)
