@@ -131,15 +131,22 @@ function runsFor(inHand){
 }
 function drawDraft(){
  const team=teamOf(store.get('finisher.team',''))
- board={you:people[0],team:team?.id||teams[0].id,rival:'',his:[],pool:[],mine:[],done:false,quick:false,stage:team?'rival':'team'}
- board.rival=newRival()
+ board={you:people[0],team:team?.id||teams[0].id,rival:'',his:[],pool:[],mine:[],done:false,quick:false,cup:false,stage:team?'rival':'team'}
+ toRivals()
+}
+// The first screen has two sides: a quick match against anybody, or the league (js/league.js), which says who is next.
+function toRivals(){
+ const b=board,next=playMode==='league'?cupNext():null
+ if(next){b.team=cup.team;b.rival=next.rival;if(b.stage==='team')b.stage='rival'}
+ else if(!b.rival||b.rival===b.team||b.cup)b.rival=newRival()
+ b.cup=!!next
 }
 // Somebody else than last time.
 let lastRival=''
 function newRival(){const o=teams.filter(t=>t.id!==board.team&&t.id!==lastRival&&teamMen(t).length>2);return o[pick(o.length)].id}
 // You have said whom you play: his best three for the day, and your own people with you among them.
 function meetThem(){
- const b=board;lastRival=b.rival;b.stage='pick';b.mine=[]
+ const b=board;if(!b.cup)lastRival=b.rival;b.stage='pick';b.mine=[]
  b.his=teamMen(teamOf(b.rival)).map(m=>[Math.random(),m]).sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>x[1])
  b.pool=[...teamMen(teamOf(b.team)),abilities(b.you)].sort((x,y)=>y.kind-x.kind)
 }
@@ -176,13 +183,15 @@ const pitchLine=()=>'<div class="facts">'+icon.pitch+pitches[surfaceType].name+'
 function showDraft(){
  const b=board,mine=teamOf(b.team),his=teamOf(b.rival)
  captains={bat:()=>teamOf(board.rival),bowl:()=>teamOf(board.team)}
- document.body.classList.toggle('teams',b.stage!=='pick')
+ document.body.classList.toggle('teams',b.stage!=='pick');document.body.classList.toggle('incup',playMode==='league')
  if(b.stage==='team'){
   $('situation').textContent='Your team';$('sides').innerHTML=''
   draftBox.innerHTML='<div id="teams">'+teams.map(t=>teamCard(t,t===mine,t.word)).join('')+'</div><button id="go" class="primary">Lead '+mine.name+'</button>'
  }else if(b.stage==='rival'){
-  $('situation').textContent='Play against';$('sides').innerHTML='<button id="myTeam">'+mine.name+'</button>'
-  draftBox.innerHTML=pitchLine()+'</div><div id="teams">'+teams.filter(t=>t!==mine).map(t=>{const r=between2(b.team,t.id);return teamCard(t,t===his,r?.p?'You '+recordOf(b.team,t.id):t.word,!r?.p||r.w===r.l?'':r.w>r.l?'up':'down')}).join('')+'</div><button id="go" class="primary">Play '+his.name+'</button>'
+  $('situation').innerHTML='<span class="tabs">'+[['quick','Quick match'],['league','League']].map(([v,w])=>'<button data-mode="'+v+'" aria-pressed="'+(playMode===v)+'">'+w+'</button>').join('')+'</span>'
+  if(playMode==='league'){showCup();return}
+  $('sides').innerHTML='<button id="myTeam">'+mine.name+'</button>'
+  draftBox.innerHTML=pitchLine()+'</div><div id="teams">'+teams.filter(t=>t!==mine).map(t=>{const r=between2(b.team,t.id);return teamCard(t,t===his,r?.p?'You '+recordOf(b.team,t.id):t.word,!r?.p||r.w===r.l?'':r.w>r.l?'up':'down')}).join('')+'</div>'+twoWays('Play '+his.name)
  }else{
   const n=b.mine.length
   $('situation').innerHTML='Defend <em>'+(target-score)+'</em> off <em>'+balls+'</em>'
@@ -191,7 +200,21 @@ function showDraft(){
    +'<div class="pickhead"><b>Pick 3 bowlers</b><span>'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span></div>'
    +'<div id="cards" class="'+(b.pool.length<5?'four':b.pool.length>6?'many':'')+'">'+b.pool.map((m,i)=>cardOf(m,i,b.mine.includes(m)?'mine':'','<span class="kind" title="'+kindName[m.kind]+'">'+kindIcon[m.kind]+'</span>')).join('')+'</div>'
    // A tap picks him, another tap puts him back. Nothing is final until you press the button.
-   +(n===3?'<button id="go" class="primary">Play</button>':n?'<button id="go" class="primary" disabled>Pick '+(3-n)+' more</button>':'<button id="autoPick" class="primary">Auto-pick &amp; play <svg viewBox="0 0 24 24"><path stroke-width="2.6" d="M3 12h17M14 6l6 6-6 6"/></svg></button>')
+   +(n===3?'<button id="go" class="primary">Play</button>':'<button id="autoPick" class="primary">'+(n?'Auto-pick the rest':'Auto-pick')+' &amp; play <svg viewBox="0 0 24 24"><path stroke-width="2.6" d="M3 12h17M14 6l6 6-6 6"/></svg></button>')
+ }
+}
+// Straight into the match, or choose your three first.
+const twoWays=play=>'<button id="autoPick" class="primary">'+play+'<small>bowlers picked for you</small></button><button id="go" class="second">Pick my bowlers</button>'
+function showCup(){
+ const b=board,next=cupNext(),mine=teamOf(cup&&!cup.champion?cup.team:b.team)
+ if(next){
+  $('sides').innerHTML='<b>'+mine.name+'</b><i>v</i><b>'+teamOf(b.rival).name+'</b>'
+  draftBox.innerHTML=pitchLine()+'<i>•</i>'+next.name+'</div>'+cupView()+twoWays('Play '+teamOf(b.rival).name)
+ }else{
+  const n=+store.get('finisher.titles',0)||0
+  $('sides').innerHTML='<button id="myTeam">'+mine.name+'</button>'
+  draftBox.innerHTML=(cup?.champion?cupChampion()+cupTree():'<ol class="plan"><li><b>7 matches</b>one against every team</li><li><b>Semi-finals</b>the best 4 go through</li><li><b>Final</b>one champion</li></ol>')
+   +(n?'<p class="titles">Leagues won: '+n+'</p>':'')+'<button id="startCup" class="primary">'+(cup?'New league':'Start the league')+'</button>'
  }
 }
 // Between the overs: who bowls next?
@@ -203,7 +226,7 @@ function pickMan(m){const l=board.mine,i=l.indexOf(m);if(i>=0)l.splice(i,1);else
 function autoPlay(){const b=board;b.quick=true;while(b.mine.length<3)b.mine.push(myBest());startDraftMatch()}
 function onward(){
  const b=board
- if(b.stage==='team'){store.set('finisher.team',b.team);b.stage='rival';if(b.rival===b.team)b.rival=newRival()}
+ if(b.stage==='team'){store.set('finisher.team',b.team);b.stage='rival';toRivals()}
  else if(b.stage==='rival')meetThem()
  else{if(b.mine.length===3)startDraftMatch();return}
  showDraft()
@@ -223,7 +246,8 @@ draftBox.addEventListener('click',e=>{
  if(!b||b.disabled||b.getAttribute('aria-disabled')||paused||!board||phase!=='choose')return
  // The buttons share one place: a double tap on one must not press the next one.
  const now=performance.now()
- if(b.id==='go'||b.id==='autoPick'){if(now-wentAt<400)return;wentAt=now;sound('tap');b.id==='go'?onward():autoPlay()}
+ if(b.id==='go'||b.id==='autoPick'){if(now-wentAt<400)return;wentAt=now;sound('tap');if(b.id==='go')onward();else{if(board.stage==='rival')meetThem();autoPlay()}}
+ else if(b.id==='startCup'){if(now-wentAt<400)return;wentAt=now;sound('tap');newCup(board.team);toRivals();showDraft()}
  else if(b.dataset.team){sound('tap');board[board.stage]=b.dataset.team;showDraft()}
  else if(b.dataset.i!=null){if(board.done)pickBowler(+b.dataset.i);else{sound('tap');pickMan(board.pool[b.dataset.i])}}
 })
@@ -305,6 +329,7 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
  })(updateChoice)
  recordBall=(old=>function(s,note){old(s,note);const d=deliveries.at(-1);if(d&&s.trap?.shock>=.6&&!s.wide&&(s.wicket||s.miss||s.edge||s.mistimed))d.set=1})(recordBall)
  restoreStart=(old=>function(){old();squad=startState.squad;board={...startState.board,done:true};manNo=-1})(restoreStart)
+ $('situation').addEventListener('click',e=>{const m=e.target.closest('[data-mode]')?.dataset.mode;if(!m||m===playMode||paused||board.done)return;playMode=m;if(m==='quick')board.team=teamOf(store.get('finisher.team',''))?.id||board.team;sound('tap');toRivals();showDraft()})
  // Your team's name takes you to the teams, the rival's name to the rivals.
  $('sides').addEventListener('click',e=>{const b=e.target.closest('button:not(:disabled)');if(!b||paused||board.done)return;board.stage=b.id==='myTeam'?'team':'rival';board.mine=[];sound('tap');showDraft()})
  const plus=document.createElement('button');plus.id='plus';plus.textContent='+ New player';$('scroll').after(plus);plus.onclick=newPlayer
@@ -312,13 +337,15 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
  const redo=document.createElement('button');redo.id='redraft';redo.textContent='Pick again';$('again').before(redo)
  redo.onclick=()=>{if(phase!=='end')return;redraft=true;$('menu').close();paused=false;if(!muted)audioCtx?.resume();$('dock').inert=false;reset();sync()}
  modal=(old=>function(done){
-  old(done);redo.hidden=!done;$('menu').classList.toggle('done',!!done);if(!done)return
+  old(done);redo.hidden=!done;$('menu').classList.toggle('done',!!done);$('again').hidden=!!board?.cup;if(!done)return
+  if(board.cup)redo.hidden=true
   const win=score<target-1,tie=score===target-1,g=gained||{list:[],was:0},a=levelOf(g.was),z=levelOf(diary.xp),news=opens.filter(o=>o[0]>a.n&&o[0]<=z.n),up=rankAt(z.n)>rankAt(a.n)
   $('label').textContent='';$('again').textContent='Same teams'
   $('details').innerHTML='<p>'+(tie?'Both made '+score:(win?'Won by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):'Lost by '+(10-outs)+' wicket'+(outs===9?'':'s')))+'</p>'
    +'<div class="earned"><strong>+'+g.list.reduce((s,x)=>s+x[1],0)+' XP</strong>'+g.list.map(x=>'<span>'+x[0]+'</span>').join('')+'</div><div class="bar">'+levelBar(z)+'</div>'
    +(up?'<div class="news"><small>New rank</small><b>'+ranks[rankAt(z.n)][1]+'</b></div>':'')+news.map(o=>'<div class="news"><small>Open now</small><b>'+o[1]+'</b></div>').join('')
-   +whoBeatsWho()+'<details><summary>Ball by ball</summary>'+overRows()+'</details>'
+   +(board.cup?cupNews():whoBeatsWho())+'<details><summary>Ball by ball</summary>'+overRows()+'</details>'
+  if(board.cup)$('resume').textContent=cup.champion?'See the champions':cup.final?'To the final':cup.semis?'To the semi-final':'Next match'
   const u=$('details').querySelector('.bar u');if(z.n===a.n){u.style.width=round(100*a.xp/a.need)+'%';requestAnimationFrame(()=>requestAnimationFrame(()=>u.style.width=round(100*z.xp/z.need)+'%'))}
   gained=null
  })(modal)
@@ -334,6 +361,8 @@ function drawDraftMatch(){
  // A street match is short: few wickets left. The sides get longer as you rise.
  const inHand=[[3,3,4,4],[3,4,4,5],[4,4,5,5],[4,5,5,6],[4,5,6,6],[4,5,6,7]][rankAt(myLevel())][pick(4)];outs=10-inHand;target=148+pick(66);score=opening=target-runsFor(inHand);drawDraft()
 }
+// After a league match: how you stand, or how it ended.
+const cupNews=()=>cup.champion?'<div class="news"><small>League champions</small><b>'+teamOf(cup.champion).name+'</b></div>':(cup.final||cup.semis?'<div class="news"><small>You are in the</small><b>'+(cup.final?'Final':'Semi-final')+'</b></div>':'')+(cup.final?cupTree():cupRows())
 // Your team against each one it has met, and its best bowler.
 function whoBeatsWho(){
  const met=teams.map(t=>[t,between2(board.team,t.id)]).filter(x=>x[1]?.p),sum=k=>met.reduce((s,x)=>s+x[1][k],0);if(!met.length)return ''
@@ -347,7 +376,7 @@ function draftOver(){
  gained={was:diary.xp,list:countXP()};mine.xp+=gained.list.reduce((s,x)=>s+x[1],0)
  r.p++;mine.games++;diary.games++;diary.at=Date.now()
  if(!tie){won?r.w++:r.l++;diary.streak=won?max(1,diary.streak+1):min(-1,diary.streak-1);diary.offset=clamp(diary.offset+(won?-1:1)*(diary.games<7?2:.5),-16,30)}
- diary.save()
+ diary.save();if(board.cup&&cupNext())cupResult(marginOf())
 }
 // Last of all, when every file is here: look what the other phone did.
 if(!/[?&]batlab\b/.test(location.search))sync()
