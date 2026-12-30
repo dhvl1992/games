@@ -72,6 +72,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     print('Pace', json.dumps(pace), flush=True)
     for hz, most in {'30': 30, '60': 60, '90': 90, '120': 60, '144': 72}.items():
         assert abs(pace[hz]['drawn'] - most) <= 1.5 and abs(pace[hz]['time'] - 1) < .02, pace
+    assert abs(pace['6']['time'] - 1) < .05, ('A slow phone plays in slow motion', pace['6'])
     # The match people play: pick, bowl one ball, finish, and join the save of a second phone.
     page.goto(url, wait_until='domcontentloaded', timeout=90000)
     # First visit: your team, then a rival, then three of your own. A tap can always be taken back, and a double tap never skips a step.

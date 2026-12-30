@@ -27,10 +27,19 @@
  check(view.width===baseWidth&&view.height===baseHeight,'Drawing buffer failed to recover')
  // A phone that crawls goes down several steps at once, also before the ball, and remembers it.
  frames('ready',6,14);check(paceWindow.queued===4,'A crawling phone was not noticed');applyQuality();check(renderTier===4&&store.get('finisher.tier')===4,'The step was not remembered')
- setTier(0);store.set('finisher.tier',0);check(ground.material===groundMat&&quality===1,'Back to the full picture')
+ autoTier=0;setTier(0);store.set('finisher.tier',0);check(ground.material===groundMat&&quality===1,'Back to the full picture')
  // What is hidden because nobody can see it comes back after the picture.
  phase='ready';window.render();{const on=[];scene.traverse(o=>on.push(o.visible));const w=[];drawPicture();scene.traverse(o=>w.push(o.visible));check(on.length===w.length&&on.every((v,i)=>v===w[i]),'Something stayed hidden')}
  lightScene(true);drawPicture();lightScene(false)
+ // The picture you choose stays, whatever the phone does. Auto goes back to what suits the phone.
+ const chosen={};for(const id of ['ultra','high','medium','low']){setPicture(id);const w=renderTier;frames('live',8,40);applyQuality();check(renderTier===w,'The chosen picture was changed');chosen[id]=[renderTier,maxPoints,lightGround]}
+ check(JSON.stringify(chosen)==='{"ultra":[0,3,false],"high":[0,2,false],"medium":[2,2,true],"low":[5,2,true]}','The pictures are mixed up')
+ setPicture('auto');check(renderTier===0&&quality===1,'Auto')
+ // However often the finger moves, the ground is drawn once for a beat of the screen. On a slow phone only the mark moves in between.
+ {const real=gl.render,raf=window.requestAnimationFrame,was=paused,kept={...selection};let n=0,t=2e7;gl.render=()=>{n++};window.requestAnimationFrame=()=>0;paused=false;phase='ready';selection.L=5;camera.rotation.set(0,0,0);resetCam()
+  const drag=()=>{n=0;aiming=true;lastRender=lastFrame=t;for(let k=0;k<30;k++){for(let j=0;j<4;j++)aimAt(.1+k*.01,4);t+=16.7;frame(t)}return n}
+  try{lightScene(false);const full=drag();lightScene(true);paintGround();const light=drag();check(full===30&&light>=3&&light<=4,'Drawn while dragging: '+full+' and '+light);check(!aimSpot.visible,'Two marks');aiming=false;t+=40;frame(t);check(aimSpot.visible,'The mark did not come back');scales.push({drag:[full,light]})}
+  finally{lightScene(false);gl.render=real;window.requestAnimationFrame=raf;paused=was;aiming=false;Object.assign(selection,kept)}}
  const render=gl.render,passes=[]
  gl.render=()=>passes.push([!!gl.getRenderTarget(),focusScreen.visible])
  try{
