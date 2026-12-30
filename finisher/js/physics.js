@@ -103,6 +103,26 @@ function touchLeg(s,ballAt,from,until){
  shot=was.shot;hitter.moving=was.moving;hitter.face=was.face;hitter.position.copy(was.at);f.lastArm=was.arm;f.hold=was.hold;if(was.fix)f.batFix.copy(was.fix)
  return hit
 }
+// ---------- wides, as in twenty-over cricket (law 22) ----------
+// Judged where the ball crosses the batting line. x: from middle stump, off side positive. stood: where he stands, and guard is his normal place.
+// Off side: past the short white line on the pitch (89 cm). If he steps across, he reaches further, and the line goes with him.
+// Leg side: only behind his legs, where they are now and where they are in his normal stance, and not for a ball that is just a little behind them (a real umpire is stricter). Between his legs and the stumps it is never a wide.
+// Too high: over his head when he stands up straight.
+const guard=-.33,wideOf={off:.89,leg:-.80,high:1.95}
+// first: where it was a moment earlier, level with his bat. A ball that swings away only after him is given to the bowler.
+function wideCall(x,y,stood,legs,first=x){
+ if(y>wideOf.high)return 'Over his head'
+ if(x>wideOf.off+max(0,stood-guard))return 'Too far outside off'
+ return max(x,first)+radius<min(wideOf.leg,legs())?'Down the leg side':''
+}
+// How far to the leg side his legs reach at this moment.
+function legEdge(s,q){
+ const f=hitter.fig,was={shot,moving:hitter.moving,face:hitter.face,at:hitter.position.clone(),arm:f.lastArm,hold:f.hold,fix:f.batFix?.clone()};let least=9
+ shot=s;hitter.moving=false;const t=s.contact+q;stepOut(s,t);solveBatter(t,0);f.root.updateMatrixWorld(true)
+ for(const n of ['shL','shR','ftL','ftR'])least=min(least,s.side*(f.root.position.x+f.b[n].position.x)-.09)
+ shot=was.shot;hitter.moving=was.moving;hitter.face=was.face;hitter.position.copy(was.at);f.lastArm=was.arm;f.hold=was.hold;if(was.fix)f.batFix.copy(was.fix)
+ return least
+}
 function decide(fixture=null){
  const plan={kind:'',...selection,line:lineOf(selection.x),len:lenOf(selection.L),bowler:active,around,name:striker.name}
  const trick=trickOf(plan),asked=plan.speed;plan.speed=round(plan.speed+trick.pace)
@@ -196,7 +216,7 @@ function decide(fixture=null){
  const across1=max(line===0&&belief.guess?.n===0?clamp((belief.lineSure-.15)*1.7):0,moved&&Math.random()<.5?.85*moved*Math.exp(-.5*far*far):0)
  const stretch=clamp((impact.x-.36)/.42)*(type==='Finisher'?1.4:1)*(1-.85*across1),jamLen=length>.1&&length<1.5
  let offset=timing*.134+bell()*(.05+.05*footError)+(jamLen&&belief.depth<.35?.06:0)+throat*between(-.03,.19)+(toss?0:clamp((lively-.5*(.63+ground.bounce))*8,-1,1)*.07*(1-correct))
- let miss=abs(across)>.091||offset>.234||offset<-.24||impact.x>.80&&Math.random()<.35+.6*(1-belief.aggro)||impact.x<-.80
+ let miss=abs(across)>.091||offset>.234||offset<-.24||impact.x>.80+max(0,belief.lean*.245+.13*moved)&&Math.random()<.35+.6*(1-belief.aggro)||impact.x<-.80
  if(!miss&&!toss&&guess<.12){
   // Wrong foot, wrong pace: the bat comes down late on a full straight ball, or is through it too soon.
   const beaten=tune.gate*(footError*.36+abs(speedError)*1.5+surprise*.30)*(1.3-.45*man.skill)*(length<4.4?1.25:.7)*(perfect?1.2:.8)*(1-.8*bad)
@@ -299,7 +319,8 @@ function decide(fixture=null){
  const stump=predict(stumpTime)
  // Far from the stumps and he lets it go: no shot at all.
  const leave=miss&&!duck&&!toss&&!charge&&(impact.x>.50||impact.x<-.62)
- const leg=miss&&!duck&&abs(impact.x)<.8?touchLeg({intent,charge,leave,shot:stroke,strike,scale,...incomingData,side:m,batter:striker,type,decided:true,miss,edge:false,offset,across,batSpeed,contact,release,duration:1,run:0,wicket:'',impact:new V(m*impact.x,impact.y,impact.z),vin},predict,-min(.045,toss?1:.7*(incoming-first)),stumpTime):null
+ const seen={intent,charge,leave,shot:stroke,strike,scale,...incomingData,side:m,batter:striker,type,decided:true,miss,edge:false,offset,across,batSpeed,contact,release,duration:1,run:0,wicket:'',impact:new V(m*impact.x,impact.y,impact.z),vin}
+ const leg=miss&&!duck&&abs(impact.x)<.8?touchLeg(seen,predict,-min(.045,toss?1:.7*(incoming-first)),stumpTime):null
  const padHit=!!leg,pad=predict(leg?leg.q:stumpTime),footX=leg?leg.x:0
  let padTime=.004
  // The front pad can be ahead of the bat: then the ball stops there, a moment earlier.
@@ -414,8 +435,10 @@ function decide(fixture=null){
  }
  if(!why){run=miss?0:2;why=miss?'Through to the keeper':'Back for the second'}
  if(run===2&&score===target-1){run=1;why='The winning single'}
- const wide=miss&&!padHit&&!wicket&&(impact.x>.80||impact.x<-.80||impact.y>2.12)
- if(wide){run=1;why=impact.y>2.12?'Over his head':impact.x>0?'Too far outside off':'Down the leg side'}
+ const passing=(8.84-impact.z)/vin.z,at=predict(passing),wideWhy=miss&&!padHit&&!wicket?wideCall(at.x,at.y,m*intent.rootX,()=>legEdge(seen,passing),impact.x):'',wide=!!wideWhy
+ if(wide){run=1;why=wideWhy}
+ // A fast yorker that he does not get his bat to: on his toes, or under his bat. Only how it looks (see solveBatter).
+ const crushed=!spin&&speed>33&&length>=.12&&length<1.65&&miss&&!wide&&!duck&&!leave&&!charge&&(padHit?pad.y<.36:wicket==='Bowled'||abs(at.x-m*intent.rootX)<.42)
  if(charge&&miss&&!wicket&&!padHit&&!duck&&fielder?.p===keeper){wicket='Stumped';why='A long way down the pitch'}
  if(leave&&!wide&&!padHit)why='Left alone'
  // Real time, always: past the bat, off the stumps, along the ground. Only a ball that rolls for very long is hurried a little.
@@ -426,7 +449,7 @@ function decide(fixture=null){
  if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path,...(beyond||[])]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
  const done={intent,strike,scale,trick,trap,fly,type,bad,throat,duck,leave,charge,keep,nerveThen:calm3,breakPost:clamp(round(stump.x/.114),-1,1),...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
   across,offset,meant:angle,normal,batSpeed,edge,miss,exitSpeed,path,beyond,turns,headings,time,duration,events,
-  fielder,pursuit,saved,tipped,catchY,drop,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
+  fielder,pursuit,saved,tipped,crushed,catchY,drop,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
  nameShot(done);done.act=planCatch(done)
  if(!fixture){mayDrop(done);overStep(done)}
  return done

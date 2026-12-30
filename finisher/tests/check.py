@@ -194,6 +194,17 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     print('Late', json.dumps(late), flush=True)
     assert not late['bad'] and late['out']['noBall'] and late['out']['drops'] and late['out']['wide'], late
     assert late['out']['back'] == 0, late
+    # Wides (law 22): the off-side line goes with a batter who steps across; between his legs and the stumps it is never a wide; over his head it is.
+    wides = page.evaluate("""()=>{const on=()=>-.48,moved=()=>-.05,away=()=>-.80;return [
+      wideCall(.86,.5,guard,on),wideCall(.95,.5,guard,on),wideCall(.95,.5,-.10,on),wideCall(1.20,.5,-.10,on),wideCall(.95,.5,-.60,on),
+      wideCall(-.30,.4,guard,on),wideCall(-.86,.4,guard,on),wideCall(-.30,.4,0,moved),wideCall(-.60,.4,-.60,away),wideCall(-.90,.4,-.60,away),
+      wideCall(0,1.8,guard,on),wideCall(0,2.1,guard,on)].map(w=>w.split(' ')[0])}""")
+    assert wides == ['', 'Too', '', 'Too', 'Too', '', 'Down', '', '', 'Down', '', 'Over'], wides
+    # Between two overs the camera flies round the ground. It never goes under the grass, and a tap ends it.
+    tour = page.evaluate("""()=>{const kept=[phase,history,balls,compact],o=performance.now;phase='choose';compact=false;history=Array(6).fill({result:0,line:1,len:1});let low=9;
+      for(let i=0;i<3;i++){startTour();if(!touring)return 'none';for(let k=0;k<=1;k+=.1)for(const v of touring.way(k)){if(!Number.isFinite(v))return 'number'}for(let k=0;k<=1;k+=.1)low=min(low,touring.way(k)[1]);endTour()}
+      startTour();touring.at-=1000;dispatchEvent(new PointerEvent('pointerdown'));const open=!!touring||document.body.classList.contains('tour');endTour();[phase,history,balls,compact]=kept;return [low>2,open]}""")
+    assert tour == [True, False], tour
     # A fast ball swings so far that you see it, the way you chose, more under clouds; the spot you aim at stays the spot; no crowd of wides.
     swing = page.evaluate('''()=>{const out={},R=Math.random,kept=[weather,active,surfaceType,wind.x,wind.z,shot,{...selection}];let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
       active=2;surfaceType=0;wind.x=wind.z=0;const man=bowlers[2],who=attack[2].who;bowlers[2]=attack[2].who={...man,arm:1,craft:''};around=false

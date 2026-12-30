@@ -224,10 +224,26 @@ function solveBatter(t,dt){
   // After a six he holds the pose, then a short nod.   Caught: he watches it into the hands, and his head drops.   Hit on the pad: he looks up the pitch at the umpire.
   if(s.run===6)P.head[0]+=.20*sin(PI*clamp((rel-1.05)/.4))
   if(s.wicket==='Caught'){const g=ease(clamp((rel-s.duration-.12)/.4));P.head=mixA(P.head,[.62,P.head[1]*.6,0],g);P.spine[0]+=.14*g}
-  if(s.padHit)eye([.02,1.42,0],ease(clamp((rel-s.duration-.10)/.25)));
+  if(s.padHit&&!s.crushed)eye([.02,1.42,0],ease(clamp((rel-s.duration-.10)/.25)));
+  // A yorker on his toes, or under his bat: the bat is jammed down late, the front foot jumps away, he folds up, hops on the other leg, and leans on his bat.
+  if(s.crushed){
+   const heard=max(.03,min(.09,s.duration)),q=rel-heard
+   if(bat.at>heard)bat.at=heard+.04*(1-Math.exp(-(bat.at-heard)/.04))
+   bat.down=ease(clamp((q-.02)/.50))
+   if(q>0){
+    const fold=ease(clamp(q/.36)),land=ease(clamp((q-1.02)/.36)),up=fold*(1-land),hop=(a,h)=>h*sin(PI*clamp((q-a)/.27)),rise=hop(.26,.11)+hop(.62,.075),late2=ease(clamp((q-1.25)/.7))
+    P.kick={by:up,foot:[.05,-.02,-.30],toe:1.15,over:[.03,.06]};P.kick.foot[1]=.36+rise
+    const near=ease(clamp((q-.04)/.26)),gap=max(0,P.LF[0]-P.RF[0]-.34)*.72;// the back foot comes in under him
+    P.RF=[P.RF[0]+gap*near+.05*ease(clamp((q-.62)/.27)),.085+rise+.05*sin(PI*near),P.RF[2]+.07*fold]
+    P.LF=mixA(P.LF,[P.RF[0]+.36,.085,P.RF[2]+.03],ease(clamp(q/.5)))
+    P.hipR=mixA(P.hipR,[lerp(.70,.46,late2),.28,-.06],fold);P.spine=mixA(P.spine,[lerp(.68,.50,late2),.06,0],fold)
+    P.head=mixA(P.head,[lerp(.34,.10,late2),lerp(.25,s.wicket==='Bowled'?-.95:.55,late2),0],fold);P.neck=mixA(P.neck,[0,0,0],fold)
+    P.RA=mixA(P.RA,[.25*clamp(rise*14),.25],fold);knees=mixA(knees,[24,30],fold)
+   }
+  }
   // Bowled: the bat drops, he looks back, then down.
-  const g=s.wicket==='Bowled'||s.wicket==='Stumped'?ease(clamp((rel-s.duration-.16)/.60)):0;
-  if(s.wicket==='Bowled'||s.wicket==='Stumped'){// he hears it: the swing dies out, the hands come down, and the body turns after them
+  const g=s.crushed?0:s.wicket==='Bowled'||s.wicket==='Stumped'?ease(clamp((rel-s.duration-.16)/.60)):0;
+  if(!s.crushed&&(s.wicket==='Bowled'||s.wicket==='Stumped')){// he hears it: the swing dies out, the hands come down, and the body turns after them
    const heard=max(.06,s.duration);if(bat.at>heard)bat.at=heard+.05*(1-Math.exp(-(bat.at-heard)/.05));bat.down=ease(clamp((rel-heard-.03)/.55))}
   if(g){const g2=ease(clamp((rel-s.duration-.75)/.6));P.hip=mixA(P.hip,[.12,.90,-.02],g);P.hipR=mixA(P.hipR,[.14,.45,0],g);P.spine=mixA(P.spine,[.34,-.2+.25*g2,0],g);P.head=mixA(P.head,[lerp(.35,.62,g2),lerp(-1.05,.30,g2),0],g);P.RA=mixA(P.RA,[0,.1],g);P.RF[1]=lerp(P.RF[1],.085,g);knees=mixA(knees,[15,16],g)}
  }

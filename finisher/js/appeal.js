@@ -13,7 +13,8 @@ const closeCall=s=>!!s.wicket||s.why!=='Bat first, then pad'&&s.pitched&&abs(s.s
 function planAppeal(s){
  if(!s.padHit)return
  const big=closeCall(s),near=[...field].filter(f=>f.slot||hypot(f.position.x,f.position.z-9)<17)
- s.appeal={big,...appealWay[compact?'compact':big?'big':'small'],men:[bowler,keeper,...(big?near:[])]}
+ const way=appealWay[compact?'compact':big?'big':'small'],wait=s.crushed&&!compact?.75:0// a yorker on his toes: first you see him hop
+ s.appeal={big,close:.40+wait,cut:way.cut+wait,call:way.call+wait,end:way.end+wait,men:[bowler,keeper,...(big?near:[])]}
 }
 // At once to the answer. The answer itself is never skipped.
 function hurryAppeal(s){
@@ -38,8 +39,8 @@ function appealScene(s,t){
   const k=ease(clamp((t-a.cut)/(a.end-a.cut))),u=ump.position,z=u.z+7.5,x=u.x+.9
   bowler.hidden=runner.hidden=hitter.hidden=true;showBall(null);landMark.visible=false
   setCamera(x,1.62,z,Math.atan2(u.x-x,z-u.z),portrait?.44:.46,lerp(portrait?3.5:4.3,portrait?3.8:4.7,k))
- }else if(!compact&&t>=.40){// he turns, and the picture goes close: the bowler in front, the batter and the keeper above him, as on television
-  const k=ease(clamp((t-.40)/(a.cut-.40))),b=bowler.position,x=b.x*.55,z=b.z-lerp(5.3,4.7,k),y=2.95
+ }else if(!compact&&t>=a.close){// he turns, and the picture goes close: the bowler in front, the batter and the keeper above him, as on television
+  const k=ease(clamp((t-a.close)/(a.cut-a.close))),b=bowler.position,x=b.x*.55,z=b.z-lerp(5.3,4.7,k),y=2.95
   ump.hidden=runner.hidden=true;landMark.visible=false
   setCamera(x,y,z,PI-Math.atan2(b.x*.72-x,b.z-z),portrait?.235:.20,portrait?1.40:1.36)
  }
