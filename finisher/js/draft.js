@@ -139,7 +139,7 @@ function toRivals(){
  const b=board,next=playMode==='league'?cupNext():null
  if(next){b.team=cup.team;b.rival=next.rival;if(b.stage==='team')b.stage='rival'}
  else if(!b.rival||b.rival===b.team||b.cup)b.rival=newRival()
- b.cup=!!next
+ b.cup=!!next;wearKits()
 }
 // Somebody else than last time.
 let lastRival=''
@@ -206,15 +206,17 @@ function showDraft(){
 // Straight into the match, or choose your three first.
 const twoWays=play=>'<button id="autoPick" class="primary">'+play+'<small>bowlers picked for you</small></button><button id="go" class="second">Pick my bowlers</button>'
 function showCup(){
- const b=board,next=cupNext(),mine=teamOf(cup&&!cup.champion?cup.team:b.team)
- if(next){
-  $('sides').innerHTML='<b>'+mine.name+'</b><i>v</i><b>'+teamOf(b.rival).name+'</b>'
+ const b=board,next=cupNext(),mine=teamOf(cup&&!cup.champion?cup.team:b.team),dressed=next&&shirtOf(cup.team)
+ if(dressed){
+  $('sides').innerHTML=shirtIcon(kits.bowl)+'<b>'+mine.name+'</b><i>v</i><b>'+teamOf(b.rival).name+'</b>'+shirtIcon(kits.bat)
   draftBox.innerHTML=pitchLine()+'<i>•</i>'+next.name+'</div>'+cupView()+twoWays('Play '+teamOf(b.rival).name)
- }else{
+ }else if(cup?.champion&&!cupAgain){
   const n=+store.get('finisher.titles',0)||0
-  $('sides').innerHTML='<button id="myTeam">'+mine.name+'</button>'
-  draftBox.innerHTML=(cup?.champion?cupChampion()+cupTree():'<ol class="plan"><li><b>7 matches</b>one against every team</li><li><b>Semi-finals</b>the best 4 go through</li><li><b>Final</b>one champion</li></ol>')
-   +(n?'<p class="titles">Leagues won: '+n+'</p>':'')+'<button id="startCup" class="primary">'+(cup?'New league':'Start the league')+'</button>'
+  $('sides').innerHTML='<b>'+mine.name+'</b>'
+  draftBox.innerHTML=cupChampion()+cupTree()+(n?'<p class="titles">Leagues won: '+n+'</p>':'')+'<button id="againCup" class="primary">New league</button>'
+ }else{// your kit for the whole league. A league from before there were kits asks once, too.
+  $('sides').innerHTML=next?'<b>'+mine.name+'</b>':'<button id="myTeam">'+mine.name+'</button>'
+  draftBox.innerHTML='<p class="plan">'+(next?'Choose your kit for this league':'7 matches  •  semi-finals  •  final')+'</p>'+kitRack()+'<button id="startCup" class="primary">'+(next?'Wear this kit':'Start the league')+'</button>'
  }
 }
 // Between the overs: who bowls next?
@@ -247,7 +249,9 @@ draftBox.addEventListener('click',e=>{
  // The buttons share one place: a double tap on one must not press the next one.
  const now=performance.now()
  if(b.id==='go'||b.id==='autoPick'){if(now-wentAt<400)return;wentAt=now;sound('tap');if(b.id==='go')onward();else{if(board.stage==='rival')meetThem();autoPlay()}}
- else if(b.id==='startCup'){if(now-wentAt<400)return;wentAt=now;sound('tap');newCup(board.team);toRivals();showDraft()}
+ else if(b.dataset.shirt){cupShirt=b.dataset.shirt;sound('tap');draftBox.querySelectorAll('[data-shirt]').forEach(q=>q.setAttribute('aria-pressed',q===b))}
+ else if(b.id==='againCup'){if(now-wentAt<400)return;wentAt=now;sound('tap');cupAgain=true;showDraft()}
+ else if(b.id==='startCup'){if(now-wentAt<400)return;wentAt=now;sound('tap');cupAgain=false;cupNext()?dealKits(cupShirt):newCup(board.team);toRivals();showDraft()}
  else if(b.dataset.team){sound('tap');board[board.stage]=b.dataset.team;showDraft()}
  else if(b.dataset.i!=null){if(board.done)pickBowler(+b.dataset.i);else{sound('tap');pickMan(board.pool[b.dataset.i])}}
 })
@@ -357,7 +361,7 @@ function drawDraftMatch(){
   redraft=false;const s=copy(startState);({kits,surfaceType,weather,dayTime,venue,wind,opening,target,outs}=s);score=opening
   board={...s.board,stage:'pick',mine:[],done:false,quick:false};return
  }
- redraft=false;drawSides();drawKits();drawConditions();attack.forEach((a,i)=>a.who=bowlers[i]);[striker,partner]=batters.map(m=>({...m,r:0,b:0}));bench=batters.slice(2)
+ redraft=false;drawSides();drawKits();drawnKits=kits;drawConditions();attack.forEach((a,i)=>a.who=bowlers[i]);[striker,partner]=batters.map(m=>({...m,r:0,b:0}));bench=batters.slice(2)
  // A street match is short: few wickets left. The sides get longer as you rise.
  const inHand=[[3,3,4,4],[3,4,4,5],[4,4,5,5],[4,5,5,6],[4,5,6,6],[4,5,6,7]][rankAt(myLevel())][pick(4)];outs=10-inHand;target=148+pick(66);score=opening=target-runsFor(inHand);drawDraft()
 }
