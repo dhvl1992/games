@@ -53,8 +53,6 @@ function tapError(){
 // arc (bow 2) from his hand to the bat: it leaves the hand on one side, turns over and goes on the other way. Drift of a spinner comes late (bow 2.65).
 const airWay=(s,f)=>lerp(s.origin.x,s.base,f)+s.curve*f**s.bow,airSpeed=(s,f)=>s.base-s.origin.x+s.bow*s.curve*f**(s.bow-1)
 // How far a fast ball on a sunny day ends from where it was going when it left his hand, in metres. The sky says how much more (bend in conditions.js); a slower ball and a swing bowler get more too.
-// How much further it is to one side at the stumps than where it landed.
-const swingLate=w=>.27*swingAir*skies[weather].bend*w*(w>0&&handX()*batSide()<0?.42:1)
 const swingAir=.95,swingMost=1.6
 function incomingPosition(s,u,out){
  ballTurn=null

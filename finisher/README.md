@@ -97,7 +97,7 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 - Batters aim for the gaps, and step across if they learn you always bowl wide.
 - Wides follow the real twenty-over rules (`wideCall` in `js/physics.js`): the off-side line moves with a batter who steps across, a ball between his legs and the stumps is never a wide, a ball over his head is.
 - Between two overs the camera flies round the ground (`js/tour.js`). A tap skips it.
-- Now and then the bowler lands just over the line: a no ball. One run, the ball does not count, and the next one is a free hit.
+- Now and then the bowler lands just over the line: a no ball. One run, the ball does not count, and the next one is a free hit. No balls and dropped catches get a slow replay.
 - Catches can go down. A hard one (a dive, a jump) is dropped more often than an easy one.
 
 ## Players and records
