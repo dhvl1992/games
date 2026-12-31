@@ -270,6 +270,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     for name, want in {'table win': 'none', 'table loss': 'none', 'semi lost': 'lost', 'semi won': 'none', 'final lost': 'lost', 'final won': 'won'}.items():
         assert films[name][:5] == [want, 'end', True, True, True], (name, films[name])
     assert films['final tied'][:5] == ['won' if films['final tied'][5] else 'lost', 'end', True, True, True], films['final tied']
+    # The Test match: plans take wickets, the same ball for ever does not.
+    test = page.evaluate('()=>(' + script('day5.js') + ')(16)')
+    print('Test', json.dumps(test), flush=True)
+    rate = lambda r: r['balls'] / max(1, r['wickets'])
+    assert test['saved'] and 18 < rate(test['quick']) < 48 and 20 < rate(test['full']) < 60, test
+    assert rate(test['same']) > 1.8 * rate(test['quick']) and test['quick']['lost'] <= 3, test
+    assert test['quick']['behind'] + test['full']['behind'] > .2 * (test['quick']['wickets'] + test['full']['wickets']), test
     # The older game carries the fixed balance numbers.
     page.goto(url + '?classic', wait_until='domcontentloaded', timeout=90000)
     page.evaluate("""()=>{

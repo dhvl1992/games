@@ -262,3 +262,13 @@ body:not(.picking) #rank{display:none}.drafting:not(.ownfield) #fieldset{visibil
 @media(max-height:610px){.champ{padding-top:54px}.champ .trio{height:68px}.champ b{font-size:26px}.titles{display:none}.tree{margin:6px 0}}
 @media(max-width:379px){dialog .cup b{font-size:15.5px}dialog .cup .kit{margin-right:3px}}@media(orientation:landscape) and (max-height:560px){.cup b{font-size:17px}.cup .kit{width:15px;height:15px;margin-right:4px}}
 .cupfilm :is(header,#sub,#odds,#dock,#film,#wind,#paceBug){visibility:hidden}
+
+/* Test match */
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 10px}.sizes button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:16px 4px 12px;border-radius:14px;background:linear-gradient(#22345f,#131f40);border:2px solid #ffffff1c;color:#fff;font:19px/1.35 Bar;touch-action:manipulation}.sizes b{font:28px/1 Sport;font-weight:400}.sizes em{font-style:normal;color:var(--lime);font-size:24px}.sizes small{font:15px/1.15 Bar;color:var(--soft);min-height:35px;display:grid;place-items:center}.sizes .sure{border-color:var(--lime)}
+#day5on{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;margin-top:12px}#day5on small{font:15px/1 Bar;opacity:.78;margin-top:3px}
+#cards.five{grid-template-columns:repeat(6,1fr)}#cards.five .card{grid-column:span 2;height:clamp(104px,19dvh,160px)}#cards.five .card:nth-child(4){grid-column:2/span 2}
+.fit{position:absolute;left:34px;right:8px;top:12px;height:7px;border-radius:4px;background:#0009;overflow:hidden}.fit i{display:block;height:100%;background:#7ef0ab;border-radius:4px}.figs{position:absolute;right:6px;top:23px;font:16px/1 Bar;text-shadow:0 1px 3px #000}
+.change #bowler{border-bottom:2px dashed var(--lime);pointer-events:auto;cursor:pointer}.change #bowler:after{content:" ⇄";color:var(--lime)}
+.bowled div{grid-template-columns:1fr auto!important}
+.day5 #overs{white-space:nowrap;font-size:14px}.day5 header{gap:8px}
+.day5 #chase{font-size:15px;white-space:nowrap}.day5 #chase b{font-size:26px}.day5 #score{gap:6px}.day5 #batKit{display:none}

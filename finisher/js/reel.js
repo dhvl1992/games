@@ -19,20 +19,21 @@ function reelKind(s){
  if(s.saved&&s.act)return ['hands',10,s.tipped?'What a save!':'Saved!']
  if(s.spill&&s.act)return ['hands',6,'Dropped!']
  if(!s.miss&&!s.edge&&s.run===6)return ['bat',8,'Six!']
- if(!s.miss&&!s.edge&&s.run===4)return ['bat',4,'Four!']
+ if(!s.miss&&!s.edge&&s.run===4)return ['bat',day5?2:4,'Four!']
+ if(day5&&s.miss&&!s.leave&&!s.duck&&!s.wide&&!s.padHit&&nearStumps(s))return ['bat',3,'Beaten!']
  return null
 }
 settle=(old=>function(){
  const s=shot;if(!s||s.scored||!s.decided||!s.path){old();return}
- const kind=reelKind(s),still=kind&&{active,who:attack.map(a=>a.who),bowlers:bowlers.slice(),around,striker:{...striker},partner:{...partner},field:field.map(p=>[p.base.clone(),p.slot,p.a]),over:(20-oversLeft+floor(history.length/6))+'.'+(history.length%6+1)}
+ const kind=reelKind(s),still=kind&&{active,who:attack.map(a=>a.who),bowlers:bowlers.slice(),around,striker:{...striker},partner:{...partner},field:field.map(p=>[p.base.clone(),p.slot,p.a]),over:(dayOvers-oversLeft+floor(history.length/6))+'.'+(history.length%6+1)}
  old()
  if(!kind)return
  const last=score>=target||!balls||outs===10
- moments.push({s,kind:kind[0],word:kind[2],still,no:moments.at(-1)?.no+1||1,worth:kind[1]+(18-balls)/7+(last?6:0)})
- // Only the best eight are kept.
- if(moments.length>8)moments.splice(moments.indexOf(moments.reduce((a,b)=>b.worth<a.worth?b:a)),1)
+ moments.push({s,kind:kind[0],word:kind[2],still,no:moments.at(-1)?.no+1||1,worth:kind[1]+(day5?0:(18-balls)/7)+(last?6:0)})
+ // Only the best eight are kept. A Test has a longer film.
+ if(moments.length>(day5?14:8))moments.splice(moments.indexOf(moments.reduce((a,b)=>b.worth<a.worth?b:a)),1)
 })(settle)
-const bestMoments=()=>moments.slice().sort((a,b)=>b.worth-a.worth).slice(0,5).sort((a,b)=>a.no-b.no)
+const bestMoments=()=>moments.slice().sort((a,b)=>b.worth-a.worth).slice(0,day5?10:5).sort((a,b)=>a.no-b.no)
 function forgetReel(){moments=[];reelSeen=false;reelFile=null}
 reset=(old=>function(again){if(making)making.stop();if(reel)endReel(true);forgetReel();old(again)})(reset)
 
@@ -154,7 +155,7 @@ function reelWords(m,t){
 }
 function reelLast(t){
  paintReel(.30*(1-clamp(t/.5)),.8*Math.exp(-t*8),(w,h,u)=>{
-  const win=score<target-1,tie=score===target-1,line=tie?'Match tied':(win?bowlingSide()+' win by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):battingSide()+' win by '+(10-outs)+' wicket'+(outs===9?'':'s')),a=slam(t-.04),b=slam(t-beatLen*3.5,1.5)
+  const win=wonIt(),tie=tiedIt(),line=tie?'Match tied':timeUp()?'Match drawn':(win?bowlingSide()+' win by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):battingSide()+' win by '+(10-outs)+' wicket'+(outs===9?'':'s')),a=slam(t-.04),b=slam(t-beatLen*3.5,1.5)
   if(a)reelText(line,w/2,h*.44,min(u*.10,1.75*u/line.length)*a,'Bar','#fff')
   if(b)reelText('Finisher',w/2,h*.51,u*.19*b,'Sport','#ffd25e')
   const dark=clamp((t-reelEnd+.45)/.45);if(dark){rc.fillStyle='rgba(6,9,18,'+dark+')';rc.fillRect(0,0,w,h)}

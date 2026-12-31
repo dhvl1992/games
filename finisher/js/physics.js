@@ -1,4 +1,5 @@
 "use strict";
+let day5=null// the Test match (js/day5.js), or null in every other match
 const radius=.036,gravity=9.81,dt=1/120,rope=68.75
 const lines=['outside off','off','middle','leg'],lengths=['Yorker','Full','Good','Short']
 const lengthZ=[.72,3.25,5.95,8.85]
@@ -121,6 +122,8 @@ function legEdge(s,q){
  shot=was.shot;hitter.moving=was.moving;hitter.face=was.face;hitter.position.copy(was.at);f.lastArm=was.arm;f.hold=was.hold;if(was.fix)f.batFix.copy(was.fix)
  return least
 }
+// Where a man stands, in words. In a Test the men close in have names of their own.
+const postOf=p=>{const d=day5?hypot(p.base.x,p.base.z-9):99;return (d>40?fieldName(p.a):p.a>95&&p.a<125&&d<23?'gully':spotName(p.a,d)).toLowerCase()}
 function decide(fixture=null){
  const plan={kind:'',...selection,line:lineOf(selection.x),len:lenOf(selection.L),bowler:active,around,name:striker.name}
  const trick=trickOf(plan),asked=plan.speed;plan.speed=round(plan.speed+trick.pace)
@@ -132,7 +135,7 @@ function decide(fixture=null){
  const slip0=clamp((abs(late)-38)/115,0,1.25)*Math.sign(late),perfect=!slip0
  const same=history.length&&history.at(-1).bowler===active&&!!history.at(-1).around===around&&history.at(-1).swing===swing&&history.at(-1).line===line&&history.at(-1).len===len&&abs(history.at(-1).speed-plan.speed)<=8
  const familiar=(same?min(1,(belief.repeated-.65)*.40):0)*(level<0?max(.15,1+level/16):1)
- const spin=active===0,seam=active===1,ground=pitches[surfaceType],air1=skies[weather],wet=slippery()
+ const spin=active===0,seam=active===1,ground=day5?wornPitch():pitches[surfaceType],air1=skies[weather],wet=slippery()
  const m=batSide(),blow=m*wind.x
  const release=releaseOf(),origin=shot.handAtRelease?.clone()||new V(handX(),spin?2.07:2.18,-9.34)
  origin.x*=m
@@ -166,7 +169,7 @@ function decide(fixture=null){
  // Work back from the spot: where must the ball be heading so that it lands there?
  const reachK=clamp(first/incoming),land=plan.x+bell()*accuracy+blow*(spin?.020:.013)// the wind is yours to allow for
  // For a short ball he comes in closer to the stumps, or every one of them would slip down the leg side.
- const bow=active===2&&swing&&!trick.straight?2:2.65
+ const bow=active===2&&swing&&!trick.straight?own.bow||2:2.65
  const base=toss?land:clamp(lerp(origin.x+(land-origin.x-curve*reachK**bow)/reachK,land-curve*reachK**(bow-1),.45*clamp((length-5)/4)),-1.9-abs(curve),2+abs(curve))
  const incomingData={rpm,seamTilt,speed,origin,first,last,incoming,way,base,curve,felt,bow,turn,skid}
  const pitch=incomingPosition(incomingData,first,new V())
@@ -206,9 +209,9 @@ function decide(fixture=null){
  // A good ball, let go at the right moment. Fast: no time. Spin: which way? Medium: nothing to hit.
  const good=perfect&&!bad&&!toss&&length>(spin?1.9:4)&&length<(spin?5.6:8)?1:0
  const sting=good*roles[active].good+(active===2?.22*clamp((plan.speed-132)/22):0)*(1-bad)
- const difficulty=clamp(own.hard+trick.strange+sting-.34*bad*(type==='Destroyer'?1.3:1)+.24*throat-.13*calm3+.42*trap.shock*(type==='Technician'?1.2:type==='Destroyer'?1.15:1)+(type==='Anchor'&&(target-score)/balls>2?.10:0)-(type==='Finisher'&&balls<=6?.12:0)+(wrongFoot?.21:0)+tune.base-level*.025-tune.guess*guess+pressure+.46*surprise+.21*footError+.25*abs(speedError)-.29*familiar-(trick.id?0:.38)*sitting-(toss?.42:0)+(perfect?.05:0)+.26*(1-man.skill)-.12*ready+.20*caught)
+ const difficulty=clamp(own.hard+trick.strange+sting-.34*bad*(type==='Destroyer'?1.3:1)+.24*throat-.13*calm3+.42*trap.shock*(type==='Technician'?1.2:type==='Destroyer'?1.15:1)+(type==='Anchor'&&(target-score)/balls>2?.10:0)-(type==='Finisher'&&balls<=6?.12:0)+(wrongFoot?.21:0)+tune.base-level*.025-tune.guess*guess+pressure+.46*surprise+.21*footError+.25*abs(speedError)-.29*familiar-(trick.id?0:.38)*sitting-(toss?.42:0)+(perfect?day5?.16:.05:0)+.26*(1-man.skill)-.12*ready+.20*caught)
  const timing=bell()*tune.noise*(1-.09*calm3)*(type==='Technician'?.88:type==='Innovator'?1.08:1)*(.44+.62*difficulty-.12*familiar)+speedError*.42
- let across=(movement-expectation)*(1-.6*correct)*hands()*(.20+.21*confidence+(wrongFoot?.055:0))*(toss?.4:1)+bell()*tune.noise*(.040+.030*difficulty-.01*familiar+.022*(1-man.skill))
+ let across=(movement-expectation)*(1-.6*correct)*hands()*(.20+.21*confidence+(wrongFoot?.055:0))*(toss?.4:1)*(day5?1.3:1)+bell()*tune.noise*(.040+.030*difficulty-.01*familiar+.022*(1-man.skill))
  across+=timing*.025
  // Once he knows you keep going wide he steps across: easier to reach, and he can hit it to the leg side.
  const across1=max(line===0&&belief.guess?.n===0?clamp((belief.lineSure-.15)*1.7):0,moved&&Math.random()<.5?.85*moved*Math.exp(-.5*far*far):0)
@@ -217,17 +220,19 @@ function decide(fixture=null){
  let miss=abs(across)>.091||offset>.234||offset<-.24||impact.x>.80+max(0,belief.lean*.245+.13*moved)&&Math.random()<.35+.6*(1-belief.aggro)||impact.x<-.80
  if(!miss&&!toss&&guess<.12){
   // Wrong foot, wrong pace: the bat comes down late on a full straight ball, or is through it too soon.
-  const beaten=tune.gate*(footError*.36+abs(speedError)*1.5+surprise*.30)*(1.3-.45*man.skill)*(length<4.4?1.25:.7)*(perfect?1.2:.8)*(1-.8*bad)
-  miss=abs(impact.x)<.3&&Math.random()<beaten+.10*caught+.26*max(0,trick.strange-.1)+.34*trap.shock*(1-.8*bad)
+  const beaten=tune.gate*(footError*.36+abs(speedError)*1.5+surprise*.30)*(1.3-.45*man.skill)*(length<4.4?1.25:.7)*(perfect?1.2:.8)*(1-.8*bad)+(day5?.22*clamp((expectation-movement)/.16)*(1.3-.45*man.skill):0)// in a Test the one that comes back into him gets through
+  miss=abs(impact.x)<.3&&Math.random()<beaten*(own.sees??1)+.10*caught+.26*max(0,trick.strange-.1)+.34*trap.shock*(1-.8*bad)
  }
  // Too high to play: he gets under it. Only a man full of himself takes it on.
  let duck=!fixture&&!toss&&impact.y>1.60&&(impact.y>1.88||Math.random()>.18+.55*belief.aggro+.25*calm3)
  if(duck)miss=true
- const wideEdge=.054+.008*min(0,calm3)-(type==='Anchor'?-.006:0)// a shaken man plays with hard hands
+ const wideEdge=.054+.008*min(0,calm3)-(type==='Anchor'?-.006:0)-(day5?length<2.2?-.022:[.004,.018,.023][active]:0)// a shaken man plays with hard hands
  let edge=!miss&&abs(across)>wideEdge
  // Select a shot with the chase, field and anticipated line in mind.
- const required=(target-score)/balls
  const ballLine=lerp(impact.x,impact.x-movement+expectation,.51)
+ // In a Test he may lift his bat and let it go. He judges where he thinks it is going, and he can be wrong.
+ const judged=!!day5&&!fixture&&!toss&&!duck&&!charge&&leavesIt(ballLine,length,impact.y,spin)
+ if(judged){miss=true;edge=false}
  const natural=(length>7?(ballLine>.16?84:-76):clamp(ballLine*183-tune.work*clamp((.13-ballLine)/.1),-64,70))-across1*(Math.random()<.65?115:0)
  let mode=belief.aggro>.56?2:belief.aggro>.2?1:0
  if((bad>.4||trick.id==='flight')&&belief.aggro>.14&&mode<2&&Math.random()<.45+.5*bad)mode=2
@@ -280,9 +285,10 @@ function decide(fixture=null){
  if(drives[stroke]?.dead){
   // A defence kills the ball: the hands are ahead of the blade, so the face
   // looks down at the pitch, and they give way a little as the ball arrives.
-  const down=((stroke==='block'?35+18*smooth(.95,1.45,impact.y):17+19*clamp((impact.y-.14)/.20))+between(-2,2))*rad,flat=hypot(normal.x,normal.z)
+  // In a Test he can be deceived even in defence: off the bat and the pad it pops up for the men close in.
+  const pop=day5&&Math.random()<popUp(fooled,spin,throat)?between(26,44):0,down=pop?-pop*rad:((stroke==='block'?35+18*smooth(.95,1.45,impact.y):17+19*clamp((impact.y-.14)/.20))+between(-2,2))*rad,flat=hypot(normal.x,normal.z)
   normal.set(normal.x/flat*cos(down),-sin(down),normal.z/flat*cos(down))
-  idealSpeed=between(4,6.5)
+  idealSpeed=pop?between(5.5,7.5):between(4,6.5)
  }
  let batSpeed=vin.dot(normal)+(idealSpeed-vin.dot(normal))/1.255
  batSpeed*=1-.22*difficulty-(jam?(mode===2?.36:.16):0)
@@ -307,8 +313,8 @@ function decide(fixture=null){
    // Thin edges preserve more forward momentum. Thicker ones deflect across the cordon.
    const thickness=clamp(1-(abs(across)-wideEdge)/radius)
    const tangent=clamp(.95-.30*thickness-.09*abs(offset)/.24,.55,.95)
-   const glance=Math.sign(across)*(.07+.42*thickness)+normal.x*.10
-   velocity.set(vin.x*.5+vin.z*glance,vin.y*.46+normal.y*5+offset*8,vin.z*tangent)
+   const glance=Math.sign(across)*((day5?.115:.07)+.42*thickness)+normal.x*.10
+   velocity.set(vin.x*.5+vin.z*glance,vin.y*.46+normal.y*5+offset*8+(day5&&length>2.2?1.1:0),vin.z*tangent)
   }
  }
  // Check pad impact before the stumps. He always plays a shot.
@@ -316,7 +322,7 @@ function decide(fixture=null){
  const predict=t=>impact.clone().addScaledVector(vin,t).add(new V(0,-gravity*t*t/2,0))
  const stump=predict(stumpTime)
  // Far from the stumps and he lets it go: no shot at all.
- const leave=miss&&!duck&&!toss&&!charge&&(impact.x>.50||impact.x<-.62)
+ const leave=judged||miss&&!duck&&!toss&&!charge&&(impact.x>.50||impact.x<-.62)
  const seen={intent,charge,leave,shot:stroke,strike,scale,...incomingData,side:m,batter:striker,type,decided:true,miss,edge:false,offset,across,batSpeed,contact,release,duration:1,run:0,wicket:'',impact:new V(m*impact.x,impact.y,impact.z),vin}
  const leg=miss&&!duck&&abs(impact.x)<.8?touchLeg(seen,predict,-min(.045,toss?1:.7*(incoming-first)),stumpTime):null
  const padHit=!!leg,pad=predict(leg?leg.q:stumpTime),footX=leg?leg.x:0
@@ -324,7 +330,7 @@ function decide(fixture=null){
  // The front pad can be ahead of the bat: then the ball stops there, a moment earlier.
  if(leg?.q<=0){meetInFront(incomingData,impact,vin,(.004-leg.q)*vin.z);incoming=incomingData.incoming;contact=release+incoming*scale}
  else if(leg)padTime=max(.004,leg.q)
- const pitched=toss||pitch.x>=-.114,inLine=abs(pad.x)<=.114,hitting=abs(stump.x)<=.15&&stump.y<=.747&&stump.y>=0
+ const pitched=toss||pitch.x>=-.114,inLine=abs(pad.x)<=.114||judged&&pad.x>0,hitting=abs(stump.x)<=.15&&stump.y<=.747&&stump.y>=0
  // Only a true centre strike gets the extra carry.
  if(!miss&&!edge&&solid>.80)velocity.multiplyScalar(1+.06*clamp((solid-.80)/.15))
  let exitSpeed=velocity.length()
@@ -406,10 +412,11 @@ function decide(fixture=null){
   }
   let best=Infinity,candidate=null
   for(let f of runners){
-   if(f.p===keeper&&miss&&m*v.x>slipX-.7)continue
+   if(f.p===keeper&&miss&&m*v.x>slipX+(day5?.9:-.7)||day5&&miss&&f.p.slot&&m*v.x<slipX+.9)continue// past the bat it is the keeper's ball
    let gap=hypot(m*v.x-f.start.x,v.z-f.start.z)
    let reach=runReach(time)*(f.p===bowler?.75:1)+(f.p===keeper?.92:f.p.slot?.98:.83)
    if(f.p.slot)reach+=kz>12?.95:-.12
+   else if(day5&&hypot(f.start.x,f.start.z-9)<8.5)reach*=clamp((23-velocity.length())/11,.10,1)// close to the bat: no time for a hard one
    if(f.p===keeper)reach+=miss?.95+2.4*time:kz<12?-.32:1.35// his arms, and his feet if the bat never touched it
    if(gap-reach<best){best=gap-reach;candidate=f}
   }
@@ -417,7 +424,7 @@ function decide(fixture=null){
   if(bounces&&v.y<.5&&best<(lastGap?.gap??(crunch()?2:1.7))&&hypot(v.x,v.z)>rope-15&&hypot(v.x,v.z)<rope-.35&&field.includes(candidate.p)&&!candidate.p.slot)lastGap={gap:best,i,f:candidate}
   if(best<=0&&v.y<(candidate.p.slot||candidate.p===keeper?2.5:2.04)){
    fielder=candidate;catchY=v.y
-   let where=fielder.p===keeper?'the keeper':fielder.p===bowler?'the bowler':fielder.p.slot||fieldName(fielder.p.a).toLowerCase()
+   let where=fielder.p===keeper?'the keeper':fielder.p===bowler?'the bowler':fielder.p.slot||postOf(fielder.p)
    if(miss)why=duck?'He had to duck':'Past the bat'
    else if(!bounces){wicket='Caught';why=(edge?'Edged to ':'Taken by ')+where}
    else{
@@ -461,7 +468,7 @@ function mayDrop(s){
  s.wicket='';s.spill=true;a.out=false;a.spill=true;a.juggle=null;if(a.kind==='take')a.after=undefined
  // A high ball gives them time to cross. After a quick one nobody moves.
  s.run=s.time>1.7&&score+1<=target?1:0
- s.why='Dropped by '+(s.fielder.p===keeper?'the keeper':s.fielder.p===bowler?'the bowler':s.fielder.p.slot||fieldName(s.fielder.p.a).toLowerCase())
+ s.why='Dropped by '+(s.fielder.p===keeper?'the keeper':s.fielder.p===bowler?'the bowler':s.fielder.p.slot||postOf(s.fielder.p))
  // It pops out of his hands, a little forward and to one side, and rolls away from him.
  const e=s.path.at(-1),w=s.path.at(-3)||s.impact,d=hypot(e.x-w.x,e.z-w.z)||1,side=luck(s,7)<.5?-1:1,x=(e.x-w.x)/d,z=(e.z-w.z)/d,go=a.kind==='take'?-.7:1.1
  s.beyond=goOn(e,new V(x*go+z*side*.8,a.kind==='dive'?.9:1.5,z*go-x*side*.8),{x:0,z:0},false,4)

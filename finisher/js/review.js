@@ -30,7 +30,7 @@ function tactic(s){
 }
 function recordBall(s,note){
  const end=s.path.at(-1),r=v=>+v.toFixed(2),n=40
- deliveries.push({over:21-oversLeft+floor(history.length/6),ball:history.length%6+1,id:striker.id,man:striker.name,bat:striker.bat,who:current().who.id,bowler:current().who.name,
+ deliveries.push({over:dayOvers+1-oversLeft+floor(history.length/6),ball:history.length%6+1,id:striker.id,man:striker.name,bat:striker.bat,who:current().who.id,bowler:current().who.name,
   kind:s.trick?.id?extraOf(s.trick.id).full:swingName(batSide()*s.plan.swing),swing:s.plan.swing,len:s.plan.len,length:s.toss?'Full toss':lengths[lenOf(s.length)],speed:round(s.speed*3.6),around:!!s.plan.around,late:!s.didTap?'No tap':s.perfect?'Perfect release':Math.abs(round(s.late))+' ms '+(s.late<0?'early':'late'),
   rpm:round(s.rpm),movement:r(s.curve*s.side),seam:r(s.turn*s.side),contact:s.padHit?'Pad':s.miss?'No bat':s.edge?'Edge':abs(s.offset)>.16?'Off centre':'Blade',
   aim:[r(selection.x),r(8.6-selection.L)],pitch:s.toss?null:[r(batSide()*s.pitch.x),r(s.pitch.z)],path:Array.from({length:n},(_,i)=>{const v=incomingPosition(s,s.incoming*i/(n-1),new V());return [r(batSide()*v.x),r(v.z)]}).concat(s.wicket==='Bowled'?s.path.slice(1).map(v=>[r(batSide()*v.x),r(v.z)]):[]),
