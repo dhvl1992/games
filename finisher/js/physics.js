@@ -235,7 +235,7 @@ function decide(fixture=null){
  if(judged){miss=true;edge=false}
  const natural=(length>7?(ballLine>.16?84:-76):clamp(ballLine*183-tune.work*clamp((.13-ballLine)/.1),-64,70))-across1*(Math.random()<.65?115:0)
  let mode=belief.aggro>.56?2:belief.aggro>.2?1:0
- if((bad>.4||trick.id==='flight')&&belief.aggro>.14&&mode<2&&Math.random()<.45+.5*bad)mode=2
+ if((bad>.4||trick.id==='flight')&&belief.aggro>.14&&mode<2&&Math.random()<.45+.5*bad)mode=day5&&belief.aggro<.42?1:2// in a Test he puts the bad ball away along the ground
  if(charge)mode=2
  const jam=length>=.12&&length<1.65&&belief.depth<.35
  let angle=natural,top=-Infinity

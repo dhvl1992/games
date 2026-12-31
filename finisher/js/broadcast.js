@@ -94,7 +94,7 @@ function planReturn(s){
  const strideTime=2.80+(slippery()?.08:0)
  s.attempts=s.run
  // Now and then they hesitate over the call. Then a good throw has a real chance.
- const setOff=.36+(Math.random()<.3?.15+.5*Math.random():0)
+ const setOff=.36+(!day5&&Math.random()<.3?.15+.5*Math.random():0)
  const reserve=(preferred,to)=>{
   const p=preferred&&!used.has(preferred)?preferred:field.filter(f=>!used.has(f)).sort((l,r)=>l.position.distanceToSquared(to)-r.position.distanceToSquared(to))[0]
   used.add(p)
@@ -126,7 +126,7 @@ function planReturn(s){
  // Close to the stumps with one of them struggling: he throws at the stumps himself.
  const near=a.end.distanceTo(new V(0,0,end*10.06)),direct=abs(chosen.margin)<.42&&near<34&&near>4&&Math.random()<.6
  const finish=max(launch+flight+(direct?.75:.52),setOff+s.run*strideTime-s.time+.12)
- s.relay={direct,strideTime,setOff,close:abs(chosen.margin)<.52,end,receiver:cover.p,runner:chosen.runner,roles:[...options.map(o=>o.cover),backup],flight,launch,finish}
+ s.relay={margin:chosen.margin,direct,strideTime,setOff,close:abs(chosen.margin)<.52,end,receiver:cover.p,runner:chosen.runner,roles:[...options.map(o=>o.cover),backup],flight,launch,finish}
 }
 function coverWickets(s,at,rest){coverRoles(s,at,rest);keepApart(s,rest)}
 // ---------- nobody walks through anything ----------

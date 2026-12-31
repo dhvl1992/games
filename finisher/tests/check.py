@@ -274,8 +274,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     test = page.evaluate('()=>(' + script('day5.js') + ')(16)')
     print('Test', json.dumps(test), flush=True)
     rate = lambda r: r['balls'] / max(1, r['wickets'])
-    assert test['saved'] and 18 < rate(test['quick']) < 48 and 20 < rate(test['full']) < 60, test
-    assert rate(test['same']) > 1.8 * rate(test['quick']) and test['quick']['lost'] <= 3, test
+    assert test['saved'] and 20 < rate(test['quick']) < 65 and 28 < rate(test['full']) < 90, test
+    assert rate(test['same']) > 1.5 * rate(test['quick']) and not any(test[k]['runouts'] for k in ('quick', 'same', 'full')) and test['quick']['lost'] <= 3, test
     assert test['quick']['behind'] + test['full']['behind'] > .2 * (test['quick']['wickets'] + test['full']['wickets']), test
     # The older game carries the fixed balance numbers.
     page.goto(url + '?classic', wait_until='domcontentloaded', timeout=90000)
