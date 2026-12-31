@@ -190,7 +190,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
        else if(s.wide){out.wide++;if(balls!==16||got!==1)bad.push(['wide',j,balls,got])}
        else if(/^Dropped/.test(s.why)){out.drops++;if(outs!==2||balls!==15)bad.push(['drop',j,outs,balls])}
       }
-      Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed]=kept;freeHit=false;endParty();phase='choose';shot=null;$('result').className='';spillOdds=odds;stepsOver=.04;return {out,bad}}''')
+      Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed]=kept;freeHit=false;endParty();phase='choose';shot=null;$('result').className='';spillOdds=odds;stepsOver=0;return {out,bad}}''')
     print('Late', json.dumps(late), flush=True)
     assert not late['bad'] and late['out']['noBall'] and late['out']['drops'] and late['out']['wide'], late
     assert late['out']['back'] == 0, late
@@ -211,6 +211,18 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       for(let i=0;i<3;i++){startTour();if(!touring)return 'none';for(let k=0;k<=1;k+=.1)for(const v of touring.way(k)){if(!Number.isFinite(v))return 'number'}for(let k=0;k<=1;k+=.1)low=min(low,touring.way(k)[1]);endTour()}
       startTour();touring.at-=1000;dispatchEvent(new PointerEvent('pointerdown'));const open=!!touring||document.body.classList.contains('tour');endTour();[phase,history,balls,compact]=kept;return [low>2,open]}""")
     assert tour == [True, False], tour
+    # Replays: every kind of look plays to its end, the camera stays above the ground, and the match goes on. No ball ends in a no ball.
+    looks = page.evaluate("""()=>{const R=Math.random,raf=window.requestAnimationFrame,draw=gl.render,quiet=muted,small=compact,kept=[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,{...selection},excite,seenBalls,tally,freeHit],o=performance.now;let n=5,T=o.call(performance)+2e5;gl.render=()=>{};window.requestAnimationFrame=()=>0;performance.now=()=>T;muted=true;compact=false;paused=false;freeHit=false
+      const men=[striker,partner,...bench].map(b=>({r:0,b:0,...b})),bad=[],seen={},shown={},longest={};$('menu').close?.();const own=[draftOver,modal,keepResult,records];draftOver=keepResult=()=>{};modal=()=>{};Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
+      for(let j=0;j<260&&bad.length<4;j++){n=90+j*91;striker={...men[0]};partner={...men[1]};bench=men.slice(2).map(b=>({...b}));outs=j%17===5?9:3;balls=j%23===7?1:15;score=target-40;deliveries=[];active=j%3;history=[{result:0,len:1,line:1,speed:120,bowler:1,swing:1}];feed=[];phase='ready';next();selection={x:(j%7)*.1-.2,L:.4+j%9,speed:current().stock,swing:j%3-1,kind:active===2&&j%4===1?'bouncer':''};
+       play();if(shot.over)bad.push(['no ball',j]);let s=shot,k=0,ran=0
+       for(;k<1500&&!['ready','choose','end'].includes(phase);k++){T+=33;if(!s.decided&&elapsed>=s.release-tapLead)tapNow(T);try{frame(T)}catch(e){bad.push([j,e.message]);break}if(shot?.decided)s=shot
+        const f=s.film?.look?.view,p=camera.position;if(phase==='replay'){ran+=.033;if(f)seen[f]=1;if(![p.x,p.y,p.z,camera.rotation.y,F].every(Number.isFinite)||p.y<.1||p.y>30)bad.push(['camera',f,j,p.y])}}
+       const kind=s.wicket||(s.run>=4?String(s.run):s.leave?'leave':s.miss?'miss':'other');if(k>=1500)bad.push(['stuck',j,phase,kind]);if(ran){shown[kind]=(shown[kind]||0)+1;longest[kind]=Math.max(longest[kind]||0,+ran.toFixed(1))}
+       if(document.body.classList.contains('cinema')&&phase!=='end')bad.push(['bars left',j]);if(phase==='end')endParty()}
+      [draftOver,modal,keepResult,records]=own;Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;delete performance.now;muted=quiet;compact=small;resetPlayers();[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,selection,excite,seenBalls,tally,freeHit]=kept;endParty();forgetReel();document.body.classList.remove('replaying','joy','live','cinema');phase='choose';shot=null;arrange();return {seen:Object.keys(seen).sort(),shown,longest,bad:bad.slice(0,5)}}""")
+    print('Looks', json.dumps(looks), flush=True)
+    assert not looks['bad'] and {'bat', 'rope', 'seam', 'crease'} <= set(looks['seen']) and max(looks['longest'].values()) < 11, looks
     # The highlight film: it keeps the best balls as numbers, plays them on its own clock to the end, puts everything back, and the next match forgets them.
     film = page.evaluate("""()=>{const R=Math.random,raf=window.requestAnimationFrame,draw=gl.render,quiet=muted,kept=[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,{...selection}],o=performance.now;let n=5,T=o.call(performance)+1e5;gl.render=()=>{};window.requestAnimationFrame=()=>0;performance.now=()=>T;muted=true;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
       const men=[striker,partner,...bench].map(b=>({r:0,b:0,...b})),bad=[];forgetReel();paused=false;freeHit=false;stepsOver=0;$('menu').close?.()
@@ -219,7 +231,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       const list=moments.length,who=[active,striker,bowlers];phase='end';score=target-9;const began=startReel(false,true);let frames=0,k=0
       for(;reel&&k<2000;k++){T+=40;try{frame(T)}catch(e){bad.push(e.message);endReel()}const p=camera.position;if(reel&&reel.begun){frames++;if(![p.x,p.y,p.z,camera.rotation.y,F].every(Number.isFinite)||p.y<.1)bad.push(['camera',reel.i,p.y])}}
       const back=active===who[0]&&striker===who[1]&&bowlers===who[2]&&phase==='end'&&!document.body.classList.contains('reel')&&camera.rotation.z===0
-      $('menu').close();paused=false;forgetReel();const gone=!moments.length&&!startReel();phase='choose';shot=null;Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;delete performance.now;muted=quiet;stepsOver=.04;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,selection]=kept;arrange();return {list,began,frames,back,gone,bad:bad.slice(0,4)}}""")
+      $('menu').close();paused=false;forgetReel();const gone=!moments.length&&!startReel();phase='choose';shot=null;Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;delete performance.now;muted=quiet;stepsOver=0;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,selection]=kept;arrange();return {list,began,frames,back,gone,bad:bad.slice(0,4)}}""")
     print('Reel', film, flush=True)
     assert film['list'] >= 3 and film['began'] and film['frames'] > 300 and film['back'] and film['gone'] and not film['bad'], film
     # The same file written from single pictures and sounds: it plays, with its true length. (The whole film takes minutes without a graphics chip.)

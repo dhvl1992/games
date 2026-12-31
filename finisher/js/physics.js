@@ -476,7 +476,7 @@ function mayDrop(s){
 // ---------- no ball ----------
 // Now and then he starts his run a little too far forward and lands just over the line (see poseBowler). Nothing else changes, and nobody is told before.
 // After it comes a free hit: then only a run out counts.
-let freeHit=false,stepsOver=.04
+let freeHit=false,stepsOver=0// how often he lands over the line. Off for now: see LATER.md
 function overStep(s){
  s.over=shot?.over||0;s.noBall=s.over>0
  s.pardon=s.noBall||freeHit
