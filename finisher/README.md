@@ -100,7 +100,7 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 - **Test match**: they bat for a draw, you have to take the wickets left. `edge`, `temper` and `craft` in `js/day5.js` set the contest. A few lines in `js/physics.js` ask `day5`: the leave, the bat-pad catch, wider edges, no free hit. In every other match `day5` is null and nothing changes.
 - After a match the best balls are played again as a short film, cut to our own music (`js/reel.js`; the music is made by `assets/sounds/make/reel.py`). Only the numbers of those balls are kept, until the next match. "Save video" makes a video file behind the screen, picture by picture, while you carry on; nothing is sent anywhere. (`js/mp4.js` writes the file. An older browser films the reel while it plays.)
 - Between two overs the camera flies round the ground (`js/tour.js`). A tap skips it.
-- Now and then the bowler lands just over the line: a no ball. One run, the ball does not count, and the next one is a free hit. No balls and dropped catches get a slow replay.
+- No balls are off for now (`stepsOver` in `js/physics.js`, why: `LATER.md`). When on, the bowler lands just over the line: one run, the ball does not count, and the next one is a free hit. No balls and dropped catches get a slow replay.
 - Catches can go down. A hard one (a dive, a jump) is dropped more often than an easy one.
 
 ## Players and records

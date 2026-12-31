@@ -190,7 +190,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
        else if(s.wide){out.wide++;if(balls!==16||got!==1)bad.push(['wide',j,balls,got])}
        else if(/^Dropped/.test(s.why)){out.drops++;if(outs!==2||balls!==15)bad.push(['drop',j,outs,balls])}
       }
-      Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed]=kept;freeHit=false;endParty();phase='choose';shot=null;$('result').className='';spillOdds=odds;stepsOver=.04;return {out,bad}}''')
+      Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed]=kept;freeHit=false;endParty();phase='choose';shot=null;$('result').className='';spillOdds=odds;stepsOver=0;return {out,bad}}''')
     print('Late', json.dumps(late), flush=True)
     assert not late['bad'] and late['out']['noBall'] and late['out']['drops'] and late['out']['wide'], late
     assert late['out']['back'] == 0, late
@@ -219,7 +219,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       const list=moments.length,who=[active,striker,bowlers];phase='end';score=target-9;const began=startReel(false,true);let frames=0,k=0
       for(;reel&&k<2000;k++){T+=40;try{frame(T)}catch(e){bad.push(e.message);endReel()}const p=camera.position;if(reel&&reel.begun){frames++;if(![p.x,p.y,p.z,camera.rotation.y,F].every(Number.isFinite)||p.y<.1)bad.push(['camera',reel.i,p.y])}}
       const back=active===who[0]&&striker===who[1]&&bowlers===who[2]&&phase==='end'&&!document.body.classList.contains('reel')&&camera.rotation.z===0
-      $('menu').close();paused=false;forgetReel();const gone=!moments.length&&!startReel();phase='choose';shot=null;Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;delete performance.now;muted=quiet;stepsOver=.04;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,selection]=kept;arrange();return {list,began,frames,back,gone,bad:bad.slice(0,4)}}""")
+      $('menu').close();paused=false;forgetReel();const gone=!moments.length&&!startReel();phase='choose';shot=null;Math.random=R;gl.render=draw;window.requestAnimationFrame=raf;delete performance.now;muted=quiet;stepsOver=0;[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed,stance,around,selection]=kept;arrange();return {list,began,frames,back,gone,bad:bad.slice(0,4)}}""")
     print('Reel', film, flush=True)
     assert film['list'] >= 3 and film['began'] and film['frames'] > 300 and film['back'] and film['gone'] and not film['bad'], film
     # The same file written from single pictures and sounds: it plays, with its true length. (The whole film takes minutes without a graphics chip.)
