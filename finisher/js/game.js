@@ -13,8 +13,11 @@ const attack=[
  {name:'Fast',low:133,high:154,stock:144,run:12.6,num:18}
 ]
 let target,surfaceType,weather,remaining,active,overStart,opening
-const oversLeft=3,pick=n=>floor(Math.random()*n)
+let oversLeft=3,dayOvers=20// overs still to bowl when you come in, and in the whole innings
+const pick=n=>floor(Math.random()*n)
 const current=()=>attack[active]
+// How it ended. In a Test you have to take the wickets: if the overs run out first, nobody wins.
+const timeUp=()=>!!day5&&outs<10&&score<target,wonIt=()=>score<target-1&&!timeUp(),tiedIt=()=>score===target-1&&!timeUp()
 const conditions=()=>pitches[surfaceType].name+' pitch · '+skies[weather].name+' · '+times[dayTime].name+' · '+grounds[venue].name
 let score,outs,balls,striker,partner,history,stance,phase,shot,paused=false,elapsed=0,muted=false,lastFrame=0
 let cover=0,facing=1// which hand the last batter used
@@ -32,7 +35,7 @@ function fieldName(a){
 function arrange(jump=true){
  const plan=fields[fieldPick],m=batSide()
  field.forEach((p,i)=>{
-  if(i<plan.slips){p.slot=['first slip','second slip'][i];p.base=new V(m*slipSpots()[i][0],0,slipSpots()[i][1]);p.a=175}
+  if(i<plan.slips){p.slot=['first slip','second slip','third slip','fourth slip'][i];p.base=new V(m*slipSpots()[i][0],0,slipSpots()[i][1]);p.a=175}
   else{const [a,d]=plan.at[i-plan.slips];p.slot=null;p.a=a;p.base=pos(m*a,d)}
   if(jump)p.position.copy(p.base)
  })
@@ -89,8 +92,8 @@ function choose(){
  $('gear').hidden=$('reroll').hidden=!!history.length
  cover=performance.now();ambience('menu');crowd(true);$('target').textContent=score+'/'+outs+'  ·  Target '+target+'  ·  '+(10-outs)+' wicket'+(outs===9?'':'s')+' left'
  showConditions()
- $('overNum').textContent='Over '+(21-oversLeft+history.length/6)+' of 20'
- $('summary').textContent=history.length?current().who.name+'  •  '+figures(deliveries.filter(d=>d.over===20-oversLeft+history.length/6)):''
+ $('overNum').textContent='Over '+(dayOvers+1-oversLeft+history.length/6)+' of '+dayOvers
+ $('summary').textContent=history.length?current().who.name+'  •  '+figures(deliveries.filter(d=>d.over===dayOvers-oversLeft+history.length/6)):''
  for(let [i,b] of Array.from($('options').children).entries()){
   let lock=active===i,quota=remaining[i],a=attack[i]
   b.disabled=(lock||!quota)&&remaining.some((q,j)=>q&&j!==active)||!quota
@@ -145,10 +148,10 @@ function next(){
  hud();updateChoice();ambience('think');if(freeHit)stamp('Free hit','Only a run out counts','bad')
 }
 function hud(){
- $('total').textContent=score+'/'+outs;$('overs').textContent=(20-oversLeft+floor(history.length/6))+'.'+(history.length%6)
+ $('total').textContent=score+'/'+outs;$('overs').textContent=(dayOvers-oversLeft+floor(history.length/6))+'.'+(history.length%6)
  const closed=!balls||outs>=10||score>=target
  $('chase').hidden=closed;$('verdict').hidden=!closed
- $('verdict').textContent=outs>=10?'All out':score>=target?'Target reached':score===target-1?'Match tied':'Innings over'
+ $('verdict').textContent=outs>=10?'All out':score>=target?'Target reached':timeUp()?'Match drawn':score===target-1?'Match tied':'Innings over'
  $('need').textContent=max(0,target-score);$('left').textContent=balls
  for(let [id,b] of [['striker',striker],['partner',partner]])$(id).innerHTML=b.name+(id==='striker'?'*<i class="nerve" role="img" aria-label="Confidence '+round(nerveOf(b)*100)+' percent" style="--n:'+nerveOf(b).toFixed(2)+'"></i>':'')+' <b>'+b.r+'</b> <small>'+b.b+'</small>'
  $('batKit').innerHTML=shirtIcon(kits.bat)
@@ -259,7 +262,7 @@ function settle(){
  recordBall(shot,note);shot.wicket=fell
  $('paceBug').hidden=true
  if(phase==='live')shot.shownTo=max(0,elapsed-shot.contact-shot.duration)// the result goes on from here. Starting again at the catch showed the keeper gathering it twice
- phase='result';elapsed=0;score+=run+(shot.noBall?1:0);freeHit=shot.noBall||freeHit&&shot.wide
+ phase='result';elapsed=0;score+=run+(shot.noBall?1:0);freeHit=!day5&&(shot.noBall||freeHit&&shot.wide)// no free hit in a Test
  // Only balls bowled in the game count for a person, not the score he started with.
  const me=card.bowl[current().who.id]||=[0,0,0],him=card.bat[striker.id]||=[0,0,0]
  me[1]+=run+(shot.noBall?1:0);if(shot.noBall)him[0]+=run;if(!dead){me[0]++;him[0]+=run;him[1]++}if(wicket){
@@ -295,10 +298,10 @@ function settle(){
  if(!wicket&&run<4)sound('clap')
  if(run>=4||wicket)excite=1
  if(!balls||outs===10||score>=target){
-  records=[...records,history].slice(-40);if(score!==target-1)adjust(score<target-1)
+  if(!day5){records=[...records,history].slice(-40);if(score!==target-1)adjust(score<target-1)}
   if(drafting)draftOver()
   else try{localStorage.setItem('finisher.streak',streak);localStorage.setItem('finisher.level',level)}catch{}
-  keepResult(score<target-1?1:score===target-1?.5:0,card)
+  keepResult(wonIt()?1:score>=target?0:.5,card)
   try{localStorage.setItem(recordsKey,JSON.stringify(records))}catch{}
  }
 }
@@ -313,11 +316,11 @@ function report(){
  return out+'<p>'+(best?best.text:h.length<25?'They need a few more overs to learn your habits.':'No clear habit. You are hard to read.')+'</p>'
 }
 function modal(done){
- paused=true;if(done)ambience('menu');else audioCtx?.suspend();const menu=$('menu'),win=score<target-1,tie=score===target-1
+ paused=true;if(done)ambience('menu');else audioCtx?.suspend();const menu=$('menu'),win=wonIt(),tie=tiedIt(),level2=timeUp()
  $('label').textContent=done?battingSide()+'  '+score+'/'+outs+'  ·  Target '+target:bowlingSide()+' bowling'
- menu.querySelector('h1').textContent=done?(tie?'Match tied':win?'You held them':battingSide()+' win'):'Time out'
+ menu.querySelector('h1').textContent=done?(tie?'Match tied':level2?'Match drawn':win?'You held them':battingSide()+' win'):'Time out'
  let n=win?target-1-score:10-outs,unit=win?'run':'wicket'
- const line=tie?'Both sides finished on '+score+'.':(win?bowlingSide():battingSide())+' win by '+n+' '+unit+(n===1?'':'s')+'.'
+ const line=tie?'Both sides finished on '+score+'.':level2?battingSide()+' held on.':(win?bowlingSide():battingSide())+' win by '+n+' '+unit+(n===1?'':'s')+'.'
  const best=bestBall()
  $('details').innerHTML=done?'<p>'+line+'</p>'+overRows()+(best>=0?'<button class="best" data-ball="'+best+'"><span>Your best ball</span><b>'+verdict(deliveries[best])+'</b><small>'+deliveries[best].bowler+' to '+deliveries[best].man+(deliveries[best].note?' · '+deliveries[best].note:'')+'</small></button>':'')+'<div class="eyebrow">How well they read you</div>'+report():
  '<p><b>'+max(0,target-score)+' to defend off '+balls+'.</b> '+conditions()+'.</p>'+overRows()+'<details'+(deliveries.length?'':' open')+'><summary>How to play</summary><p><b>Touch the pitch</b> to choose where the ball should land. Pick the movement and pace, then Bowl. <b>Over / Around</b> changes the side of the stumps you bowl from.</p><p><b>Tap again</b> when the bowling hand is in the ring. Early lands too full, late lands too short.</p><p>Watch the batter’s body before you choose. Tap the small ground to set your own field.</p></details>'
@@ -531,10 +534,10 @@ function celebrate(t){
 }
 // The last picture of the match belongs to the winners.
 function startFinale(){
- const win=score<target-1,tight=!balls&&(win?target-1-score<=3:true)
+ const win=wonIt(),held=timeUp(),tight=!balls&&(win?target-1-score<=3:true)
  clearStamp();phase='finale';elapsed=0;resetPlayers();aimSpot.visible=landMark.visible=false;shot=null;excite=1
  document.body.classList.remove('replaying','live');document.body.classList.add('joy');view.style.transform=''
- $('result').innerHTML='<b>'+(win?tight?'You held your nerve!':outs===10?'All out!':'You won it!':balls<=1?'So close':battingSide()+' win')+'</b><span>'+(win?'Won by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):(10-outs)+' wicket'+(outs===9?'':'s')+' left')+'</span><em></em>';$('result').className='show'
+ $('result').innerHTML='<b>'+(win?tight?'You held your nerve!':outs===10?'All out!':'You won it!':held?'Match drawn':balls<=1?'So close':battingSide()+' win')+'</b><span>'+(win?'Won by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):(10-outs)+' wicket'+(outs===9?'':'s')+' left')+'</span><em></em>';$('result').className='show'
  if(win)sound('roar');else sound('cheer',.7)
  if(win){// the whole team walks to the crowd
   c.clearRect(0,0,W,H);drawBeam(null);pitchMark.visible=false
@@ -562,7 +565,7 @@ function afterJoy(){
  if(shot.padHit||shot.replayed||compact)advance();else startReplay()
 }
 function advance(){
- if(!balls||outs===10||score>=target){if(score===target-1){if(startCupFilm())return;phase='end';document.body.classList.remove('replaying','joy','final');view.style.transform='';modal(true)}else startFinale()}
+ if(!balls||outs===10||score>=target){if(tiedIt()){if(startCupFilm())return;phase='end';document.body.classList.remove('replaying','joy','final');view.style.transform='';modal(true)}else startFinale()}
  else if(balls%6===0&&!shot.wide&&!shot.noBall)choose()
  else{next();startMoment()}
 }

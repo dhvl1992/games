@@ -15,9 +15,9 @@ const tourWays=[
  k=>{const a=touring.from-.42*(k-.5),r=lerp(78,62,ease(k)),b=a+PI;return [sin(a)*r,lerp(29,18,ease(k)),cos(a)*r,sin(b)*lerp(76,40,k),lerp(9,4,k),cos(b)*lerp(76,40,k),portrait?.62:.95]}
 ]
 function startTour(){
- if(!history.length||calm||compact||phase!=='choose')return
+ if(!history.length||calm||compact||phase!=='choose'||day5&&history.length%60)return
  touring={at:performance.now(),way:tourWays[tourTurn++%tourWays.length],from:bestSide[venue][tourTurn%3]+PI}
- $('moment').innerHTML='<b></b><span></span>';$('moment').firstChild.textContent=grounds[venue].name;$('moment').lastChild.textContent='End of over '+(20-oversLeft+floor(history.length/6))
+ $('moment').innerHTML='<b></b><span></span>';$('moment').firstChild.textContent=grounds[venue].name;$('moment').lastChild.textContent='End of over '+(dayOvers-oversLeft+floor(history.length/6))
  document.body.classList.add('tour')
 }
 function endTour(){

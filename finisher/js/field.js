@@ -14,14 +14,14 @@ const fields=[
 ]
 let mapOpen=false,draft=null,draftPick=1,held=-1,heldAt=null,mapS=1,mapX=0,mapY=0
 const mapCam=new THREE.PerspectiveCamera(20,1,1,900)
-const copy=o=>JSON.parse(JSON.stringify(o)),mineKey='finisher.field'
-try{const f=JSON.parse(localStorage.getItem(mineKey));if(f&&[0,1,2].includes(f.slips)&&Array.isArray(f.at)&&f.at.length===9-f.slips&&f.at.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))fields.push({name:'My field',slips:f.slips,at:f.at})}catch{}
+const copy=o=>JSON.parse(JSON.stringify(o)),mineKey=()=>day5?'finisher.field5':'finisher.field'
+try{const f=JSON.parse(localStorage.getItem('finisher.field'));if(f&&[0,1,2].includes(f.slips)&&Array.isArray(f.at)&&f.at.length===9-f.slips&&f.at.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))fields.push({name:'My field',slips:f.slips,at:f.at})}catch{}
 // Where the keeper stands: fifteen metres back to the fast man, ten to the medium pacer, right up behind the stumps to a spinner.
 // First slip stands two metres wide of him and a metre deeper, so that the keeper can dive across in front of him. Second slip is level with the keeper.
-const keeperAt=[[.17,10.74],[.34,20.4],[.42,25]],slipsAt=[[[1.75,12.3],[3.35,11.7]],[[2.30,21.4],[3.95,20.5]],[[2.40,26.0],[4.05,25.1]]]
+const keeperAt=[[.17,10.74],[.34,20.4],[.42,25]],slipsAt=[[[1.75,12.3],[3.35,11.7],[4.9,11.0],[6.4,10.2]],[[2.30,21.4],[3.95,20.5],[5.6,19.6],[7.2,18.6]],[[2.40,26.0],[4.05,25.1],[5.7,24.2],[7.35,23.2]]]
 // He moves over for the angle: a ball slanted in from wide of the stumps goes on slanting past the bat.
 const keeperSpot=()=>{const [x,z]=keeperAt[active]||keeperAt[2],angle=laneSide()*batSide();return [x-angle*([.10,.55,.85][active]||0),z]}
-const slipSpots=()=>{const k=keeperSpot()[0];return (slipsAt[active]||slipsAt[2]).map(([x,z],i)=>[max(x,k+[1.55,1.95,1.95][active]+1.65*i),z])}
+const slipSpots=()=>{const k=keeperSpot()[0];return (slipsAt[active]||slipsAt[2]).map(([x,z],i)=>[max(x,k+[1.55,1.95,1.95][active]+1.65*i),z])}// a third and a fourth slip only in a Test
 const placeKeeper=()=>{const [x,z]=keeperSpot();keeper.position.set(x*batSide(),0,z)}
 const menOf=plan=>[...slipSpots().slice(0,plan.slips),...plan.at.map(([a,d])=>{const p=pos(a,d);return [p.x,p.z]})]
 const toScreen=(x,z)=>[mapX-batSide()*x*mapS,mapY-z*mapS]
@@ -40,8 +40,9 @@ function broken(plan,k=-1){
   if(hypot(x-keeperSpot()[0],z-keeperSpot()[1])<2.6)return 'The keeper is there'
   if(men.some(([X,Z],i)=>i!==k&&hypot(X-x,Z-z)<3))return 'Two men in one place'
  }
- if(men.filter(([x,z])=>hypot(x,max(0,abs(z)-10.06))>27.5).length>5)return 'Only 5 men outside the circle'
- if(men.filter(([x])=>x<0).length>5)return 'Only 5 men on the leg side'
+ // A Test has no circle, and only one of the rules for the leg side.
+ if(!day5&&men.filter(([x,z])=>hypot(x,max(0,abs(z)-10.06))>27.5).length>5)return 'Only 5 men outside the circle'
+ if(!day5&&men.filter(([x])=>x<0).length>5)return 'Only 5 men on the leg side'
  if(men.filter(([x,z])=>x<0&&z>9).length>2)return 'Only 2 men behind him on the leg side'
  return ''
 }
@@ -53,7 +54,7 @@ function openField(){
 function closeFields(){if(!mapOpen)return;mapOpen=false;document.body.classList.remove('mapping');resetPlayers();resetCam();render()}
 function useField(){
  if(!mapOpen)return
- if(draft.name==='My field'){const i=fields.findIndex(f=>f.name==='My field');if(i<0)fields.push(draft);else fields[i]=draft;fieldPick=fields.findIndex(f=>f.name==='My field');try{localStorage.setItem(mineKey,JSON.stringify({slips:draft.slips,at:draft.at}))}catch{}}
+ if(draft.name==='My field'){const i=fields.findIndex(f=>f.name==='My field');if(i<0)fields.push(draft);else fields[i]=draft;fieldPick=fields.findIndex(f=>f.name==='My field');try{localStorage.setItem(mineKey(),JSON.stringify({slips:draft.slips,at:draft.at}))}catch{}}
  else fieldPick=draftPick
  arrange();sound('tap');closeFields()
 }

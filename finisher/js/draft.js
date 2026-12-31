@@ -49,7 +49,7 @@ const teamOf=id=>teams.find(t=>t.id===id)
 const lastWas=n=>history.length%6&&history.at(-1)?.result===n
 const crafts={// what the words on the card do, ball by ball
  yorker:p=>p.len<=0?{acc:.5,hard:.10}:p.kind==='slower'?{hard:-.22}:{hard:-.02},
- wild:()=>(target-score)<=balls||balls<=6?{pace:5,acc:2,hard:-.07}:{pace:5,hard:.13},
+ wild:()=>(day5?outs===9:(target-score)<=balls)||balls<=6?{pace:5,acc:2,hard:-.07}:{pace:5,hard:.13},
  swing:()=>({mov:1.4,acc:1.7,hard:.02}),
  slow:p=>p.kind==='slower'?{hard:.24}:{hard:0},
  death:()=>balls<=6?{hard:.25,acc:.55}:{hard:-.01},
@@ -107,7 +107,7 @@ const myLevel=()=>levelOf(diary.xp).n,rankAt=n=>ranks.filter(r=>n>=r[0]).length-
 const sharp=()=>[0,2,4,6,8,10][rankAt(myLevel())]
 const levelBar=(l=levelOf(diary.xp))=>'<b>LV '+l.n+'</b><i><u style="width:'+round(100*l.xp/l.need)+'%"></u></i><small>'+l.xp+'/'+l.need+'</small>'
 function countXP(){
- const w=deliveries.filter(d=>d.wicket&&d.wicket!=='Run out').length,dots=deliveries.filter(d=>!d.wicket&&!d.wide&&!d.runs).length,tricks=deliveries.filter(d=>d.set).length,won=score<target-1
+ const w=deliveries.filter(d=>d.wicket&&d.wicket!=='Run out').length,dots=deliveries.filter(d=>!d.wicket&&!d.wide&&!d.runs).length,tricks=deliveries.filter(d=>d.set).length,won=wonIt()
  return [[w,'wicket','wickets',pay.wicket],[tricks,'set-up','set-ups',pay.trick],[dots,'dot','dots',pay.dot],won?[1,'Win','Win',pay.win]:[1,'Played','Played',pay.played]].filter(x=>x[0]).map(([n,one,many,p])=>[(one==='Win'||one==='Played'?'':n+' ')+(n===1?one:many),n*p])
 }
 
@@ -183,13 +183,14 @@ const pitchLine=()=>'<div class="facts">'+icon.pitch+pitches[surfaceType].name+'
 function showDraft(){
  const b=board,mine=teamOf(b.team),his=teamOf(b.rival)
  captains={bat:()=>teamOf(board.rival),bowl:()=>teamOf(board.team)}
- document.body.classList.toggle('teams',b.stage!=='pick');document.body.classList.toggle('incup',playMode==='league')
+ document.body.classList.toggle('teams',b.stage!=='pick');document.body.classList.toggle('incup',playMode!=='quick')
  if(b.stage==='team'){
   $('situation').textContent='Your team';$('sides').innerHTML=''
   draftBox.innerHTML='<div id="teams">'+teams.map(t=>teamCard(t,t===mine,t.word)).join('')+'</div><button id="go" class="primary">Lead '+mine.name+'</button>'
  }else if(b.stage==='rival'){
-  $('situation').innerHTML='<span class="tabs">'+[['quick','Quick match'],['league','League']].map(([v,w])=>'<button data-mode="'+v+'" aria-pressed="'+(playMode===v)+'">'+w+'</button>').join('')+'</span>'
+  $('situation').innerHTML='<span class="tabs">'+[['quick','Quick'],['league','League'],['test','Test']].map(([v,w])=>'<button data-mode="'+v+'" aria-pressed="'+(playMode===v)+'">'+w+'</button>').join('')+'</span>'
   if(playMode==='league'){showCup();return}
+  if(playMode==='test'){showTest();return}
   $('sides').innerHTML='<button id="myTeam">'+mine.name+'</button>'
   draftBox.innerHTML=pitchLine()+'</div><div id="teams">'+teams.filter(t=>t!==mine).map(t=>{const r=between2(b.team,t.id);return teamCard(t,t===his,r?.p?'You '+recordOf(b.team,t.id):t.word,!r?.p||r.w===r.l?'':r.w>r.l?'up':'down')}).join('')+'</div>'+twoWays('Play '+his.name)
  }else{
@@ -221,7 +222,7 @@ function showCup(){
 }
 // Between the overs: who bowls next?
 function showSpell(){
- draftBox.innerHTML='<div class="pickhead"><b>'+(history.length?'Who bowls?':'Who bowls first?')+'</b><span class="left">Over '+(21-oversLeft+history.length/6)+' of 20</span></div><div id="cards" class="three">'
+ draftBox.innerHTML='<div class="pickhead"><b>'+(history.length?'Who bowls?':'Who bowls first?')+'</b><span class="left">Over '+(dayOvers+1-oversLeft+history.length/6)+' of '+dayOvers+'</span></div><div id="cards" class="three">'
   +squad.map((m,i)=>{const q=remaining[i],rest=manNo===i&&remaining.some((q,j)=>q&&j!==manNo);return cardOf(m,i,!q||rest?'rest':'','<span class="overs">'+[0,1].map(k=>'<i class="'+(k<q?'on':'')+'"></i>').join('')+'</span>')}).join('')+'</div>'
 }
 function pickMan(m){const l=board.mine,i=l.indexOf(m);if(i>=0)l.splice(i,1);else{if(l.length===3)l.pop();l.push(m)}showDraft()}
@@ -327,8 +328,8 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
  // Controls that are not open yet are not there. A man's own special ball always is.
  updateChoice=(old=>function(){
   const n=myLevel(),own=current()?.who?.craft
-  extraBalls[active]?.forEach((e,i)=>{const soft=['slower','flight'].includes(e.id);$('extra'+i).hidden=!(n>=(soft?3:4)||own==='mystery'||own==='slow'&&e.id==='slower')})
-  document.body.classList.toggle('ownfield',n>=2);$('shots').style.gridTemplateColumns='repeat('+(3+[0,1].filter(i=>!$('extra'+i).hidden).length)+',1fr)'
+  extraBalls[active]?.forEach((e,i)=>{const soft=['slower','flight'].includes(e.id);$('extra'+i).hidden=!(day5||n>=(soft?3:4)||own==='mystery'||own==='slow'&&e.id==='slower')})
+  document.body.classList.toggle('ownfield',!!day5||n>=2);$('shots').style.gridTemplateColumns='repeat('+(3+[0,1].filter(i=>!$('extra'+i).hidden).length)+',1fr)'
   old()
  })(updateChoice)
  recordBall=(old=>function(s,note){old(s,note);const d=deliveries.at(-1);if(d&&s.trap?.shock>=.6&&!s.wide&&(s.wicket||s.miss||s.edge||s.mistimed))d.set=1})(recordBall)
@@ -343,12 +344,12 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
  modal=(old=>function(done){
   old(done);redo.hidden=!done;$('menu').classList.toggle('done',!!done);$('again').hidden=!!board?.cup;if(!done)return
   if(board.cup)redo.hidden=true
-  const win=score<target-1,tie=score===target-1,g=gained||{list:[],was:0},a=levelOf(g.was),z=levelOf(diary.xp),news=opens.filter(o=>o[0]>a.n&&o[0]<=z.n),up=rankAt(z.n)>rankAt(a.n)
+  const win=wonIt(),tie=tiedIt(),g=gained||{list:[],was:0},a=levelOf(g.was),z=levelOf(diary.xp),news=opens.filter(o=>o[0]>a.n&&o[0]<=z.n),up=rankAt(z.n)>rankAt(a.n)
   $('label').textContent='';$('again').textContent='Same teams'
-  $('details').innerHTML='<p>'+(tie?'Both made '+score:(win?'Won by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):'Lost by '+(10-outs)+' wicket'+(outs===9?'':'s')))+'</p>'
+  $('details').innerHTML='<p>'+(tie?'Both made '+score:timeUp()?battingSide()+' held on, '+score+'/'+outs:(win?'Won by '+(target-1-score)+' run'+(target-1-score===1?'':'s'):'Lost by '+(10-outs)+' wicket'+(outs===9?'':'s')))+'</p>'
    +'<div class="earned"><strong>+'+g.list.reduce((s,x)=>s+x[1],0)+' XP</strong>'+g.list.map(x=>'<span>'+x[0]+'</span>').join('')+'</div><div class="bar">'+levelBar(z)+'</div>'
    +(up?'<div class="news"><small>New rank</small><b>'+ranks[rankAt(z.n)][1]+'</b></div>':'')+news.map(o=>'<div class="news"><small>Open now</small><b>'+o[1]+'</b></div>').join('')
-   +(board.cup?cupNews():whoBeatsWho())+'<details><summary>Ball by ball</summary>'+overRows()+'</details>'
+   +(day5?testRecord():board.cup?cupNews():whoBeatsWho())+'<details><summary>Ball by ball</summary>'+overRows()+'</details>'
   if(board.cup)$('resume').textContent=cup.champion?'See the champions':cup.final?'To the final':cup.semis?'To the semi-final':'Next match'
   const u=$('details').querySelector('.bar u');if(z.n===a.n){u.style.width=round(100*a.xp/a.need)+'%';requestAnimationFrame(()=>requestAnimationFrame(()=>u.style.width=round(100*z.xp/z.need)+'%'))}
   gained=null
