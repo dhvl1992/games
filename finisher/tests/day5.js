@@ -3,7 +3,7 @@
 (matches=12)=>{
  const random=Math.random,quiet=muted,mode=playMode,keep=[localStorage.getItem('finisher.day5.v1'),localStorage.getItem('finisher.day5.results')],was=JSON.stringify([fields,wideOf,times.map(t=>t.way)]),out={}
  muted=true;$('menu').close?.();paused=false;reset()
- const play=(size,same,N)=>{const r={won:0,drawn:0,lost:0,wickets:0,balls:0,runs:0,behind:0}
+ const play=(size,same,N)=>{const r={won:0,drawn:0,lost:0,wickets:0,balls:0,runs:0,behind:0,runouts:0}
   for(let j=0;j<N;j++){let n=6001+j*77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
    newMind();seenBalls=[];startDay5(size)
    const all=[...squad,...batters,keeperMan,spareMan].map(m=>m.id);if(new Set(all).size!==18||squad.length!==5||batters.length!==11||bench.length!==9-outs)throw Error('Teams '+all)
@@ -14,7 +14,8 @@
     const q=(history.length+j)%9,fast=active===2;let x,L,swing=pick(3)-1,kind=''
     if(same){x=.1;L=5.9;swing=1}else if(!active){x=between(.02,.3);L=between(3,5.2)}else if(q<5){x=between(.05,.25);L=between(5,7)}else if(q<7){x=.05;L=8.6;kind=fast?'bouncer':''}else{x=.08;L=q===7?1:3.4;swing=-1}
     if(fast&&!kind&&!same)x-=.17*swing
-    selection={x,L,speed:current().stock,swing,kind};shot={release:releaseOf(),batter:striker,auto:bell()*50};stance=readBatter();commit();shot=decide();const s=shot
+    selection={x,L,speed:current().stock,swing,kind};shot={release:releaseOf(),batter:striker,auto:bell()*50};stance=readBatter();commit();shot=decide();planReturn(shot);const s=shot
+    if(s.relay){const q=s.relay,g=runTravel((s.time+q.launch+q.flight+(q.direct?0:.18)-q.setOff)/q.strideTime,s.attempts),z=q.runner===hitter?8.98-18.28*g:-9.3+18.46*g;if((q.direct||q.close)&&q.end*z<8.84)r.runouts++}
     if(!Number.isFinite(s.run+s.contact+s.exitSpeed))throw Error('Numbers')
     if(s.leave&&s.wicket==='Caught')throw Error('Caught off a leave')
     nerveAfter(s,striker);score+=s.run+(s.noBall?1:0);const fell=s.pardon?'':s.wicket

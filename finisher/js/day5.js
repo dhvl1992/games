@@ -57,13 +57,22 @@ readBatter=(old=>function(){
  if(rate<4.2&&left>3||rate<3)push+=.09// the runs are there: he looks for them
  if(balls<=60&&rate>5.5||left<=2&&rate>3.5)push-=.07// only the clock matters now
  push+=min(.22,max(0,quietFor()-7)*(quick?.022:.009))// you keep him quiet, and he gets itchy
+ // Wickets have just gone down: heads down, no risks.
+ const fell=history.slice(-36).filter(h=>h.result==='W').length;push-=.05*min(2,fell)
  const tail=partner.type==='Tailender'&&striker.type!=='Tailender',o=history.length%6
  if(tail&&o>=4)push+=.14// the set man wants the strike for the next over
  s.aggro=clamp(push-.045+bell()*.21+.10*steady(),balls>60?.15:.02,1)
  s.panic=s.panic&&(quick||striker.type==='Tailender')&&Math.random()<.4;if(s.panic)s.aggro=.8
- s.itch=s.itch&&s.aggro>.5;s.wait=t.wait*(1-.35*clamp((.5-nerveOf(striker))/.4))
+ s.itch=s.itch&&s.aggro>.5;s.wait=min(.94,t.wait*(1-.35*clamp((.5-nerveOf(striker))/.4))*(1+.10*min(2,fell)))
  return s
 })(readBatter)
+// Beaten? He taps the pitch and starts again. It takes much more to break a man here.
+shake=(old=>(man,by)=>old(man,day5&&by<0?by*.5:by))(shake)
+// Nobody gives his wicket away for a run here. If the throw could be close, they do not go.
+planReturn=(old=>function(s){
+ old(s);if(!day5)return
+ while(s.relay&&s.run>0&&s.relay.margin>-.45){s.run--;s.relay=null;s.attempts=0;if(!s.run)s.why='No run there';old(s)}
+})(planReturn)
 // Does he let it go? line: where he thinks it will pass him, off side plus.
 function leavesIt(line,length,height,spin){
  const seen=line+bell()*.05,on=stance.aggro>.56?.1:stance.aggro>.2?.6:1
