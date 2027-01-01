@@ -289,13 +289,16 @@ function decide(fixture=null){
  const slip=.52
  let normal=desired.clone().multiplyScalar(desiredSpeed).addScaledVector(vin,-slip).normalize()
  let idealSpeed=desiredSpeed*desired.dot(normal)
+ let pop=0
  if(drives[stroke]?.dead){
   // A defence kills the ball: the hands are ahead of the blade, so the face
   // looks down at the pitch, and they give way a little as the ball arrives.
   // In a Test he can be deceived even in defence: off the bat and the pad it pops up for the men close in.
-  const pop=day5&&Math.random()<popUp(fooled,spin,throat)?between(26,44):0,down=pop?-pop*rad:((stroke==='block'?35+18*smooth(.95,1.45,impact.y):17+19*clamp((impact.y-.14)/.20))+between(-2,2))*rad,flat=hypot(normal.x,normal.z)
+  // The bat itself is held as always: only the ball goes up (see below), or his hands would have to go through his body.
+  if(day5&&Math.random()<popUp(fooled,spin,throat))pop=between(26,44)
+  const down=((stroke==='block'?35+18*smooth(.95,1.45,impact.y):17+19*clamp((impact.y-.14)/.20))+between(-2,2))*rad,flat=hypot(normal.x,normal.z)
   normal.set(normal.x/flat*cos(down),-sin(down),normal.z/flat*cos(down))
-  idealSpeed=pop?between(5.5,7.5):between(4,6.5)
+  idealSpeed=between(4,6.5)
  }
  let batSpeed=vin.dot(normal)+(idealSpeed-vin.dot(normal))/1.255
  batSpeed*=1-.22*difficulty-(jam?(mode===2?.36:.16):0)
@@ -316,12 +319,13 @@ function decide(fixture=null){
   let impulse=transfer*relative
   velocity.multiplyScalar(slip).addScaledVector(normal,impulse+(1-slip)*vin.dot(normal))
   if(drives[stroke]?.dead)velocity.multiplyScalar(.62)// soft hands take the rest out of it
+  if(pop){const up=clamp(pop+between(-6,38),22,82)*rad,go=between(4.1,7),flat=max(.01,hypot(velocity.x,velocity.z));velocity.set(velocity.x/flat*cos(up)*go,sin(up)*go,velocity.z/flat*cos(up)*go)}
   if(edge){
    // Thin edges preserve more forward momentum. Thicker ones deflect across the cordon.
    const thickness=clamp(1-(abs(across)-wideEdge)/radius)
    const tangent=clamp(.95-.30*thickness-.09*abs(offset)/.24,.55,.95)
    const glance=Math.sign(across)*((day5?.115:.07)+.42*thickness)+normal.x*.10
-   velocity.set(vin.x*.5+vin.z*glance,vin.y*.46+normal.y*5+offset*8+(day5&&length>2.2?1.1:0),vin.z*tangent)
+   velocity.set(vin.x*.5+vin.z*glance,vin.y*.46+(pop?sin(pop*rad):normal.y)*5+offset*8+(day5&&length>2.2?1.1:0),vin.z*tangent)
   }
  }
  // Check pad impact before the stumps. He always plays a shot.
