@@ -15,7 +15,7 @@ const lineOf=x=>x>.42?0:x>.075?1:x>-.085?2:3,lenOf=L=>L<2?0:L<4.6?1:L<7.4?2:3
 // The same length on a smooth 0-3 scale, so a spot between two lengths plays between them.
 function lenScale(L){if(L<=lengthZ[0])return 0;for(let i=0;i<3;i++)if(L<lengthZ[i+1])return i+(L-lengthZ[i])/(lengthZ[i+1]-lengthZ[i]);return 3}
 // w is the way it moves on the ground. Swing is named for the batter, spin for the bowler's arm.
-const swingName=w=>active===1?(armOf()>0?['Off-cutter','Seam up','Leg-cutter']:['Leg-cutter','Seam up','Off-cutter'])[w+1]:active===0?(armOf()>0?['Off break','Arm ball','Leg break']:['Wrist spin','Arm ball','Orthodox'])[w+1]:w*batSide()>0?'Outswing':w?'Inswing':'Straight'
+const swingName=w=>active===1?(armOf()>0?['Off-cutter','Seam up','Leg-cutter']:['Leg-cutter','Seam up','Off-cutter'])[w+1]:active===0?(armOf()>0?[wristSpin()?'Googly':'Off break','Arm ball','Leg break']:['Wrist spin','Arm ball','Orthodox'])[w+1]:w*batSide()>0?'Outswing':w?'Inswing':'Straight'
 const between=(a,b)=>a+(b-a)*Math.random(),bell=()=>Math.random()+Math.random()+Math.random()-1.5
 const wrap=a=>((a+540)%360)-180
 const pos=(a,d,y=0)=>new V(sin(a*rad)*d,y,9-cos(a*rad)*d)

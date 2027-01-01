@@ -64,6 +64,25 @@ const crafts={// what the words on the card do, ball by ball
  pitch:()=>['Dry','Dusty'].includes(pitches[surfaceType].name)?{hard:.17}:{hard:-.02},
  bait:()=>['Destroyer','Finisher'].includes(striker.type)?{hard:.17}:{hard:-.01}
 }
+// The balls each kind of man has: which way it moves, and his special ones. The first special is his from the start, the second opens later.
+const ballsOf={
+ yorker:[['Straight','Inswing'],['yorker','slower']],
+ wild:[['Straight','Outswing'],['bouncer','yorker']],
+ swing:[['Outswing','Straight','Inswing'],['yorker','bouncer']],
+ slow:[['Straight','Outswing'],['slower','slowbouncer']],
+ death:[['Straight','Inswing'],['slower','yorker']],
+ tight:[['Off-cutter','Seam up','Leg-cutter'],['cross','yorker']],
+ cutter:[['Off-cutter','Seam up','Leg-cutter'],['slower','cross']],
+ length:[['Seam up','Leg-cutter'],['cross','slower']],
+ mood:[['Seam up','Off-cutter'],['slower','yorker']],
+ fresh:[['Seam up','Leg-cutter'],['yorker','slower']],
+ turn:[['Leg break','Googly'],['top','flight']],
+ flat:[['Off break','Arm ball'],['flight','top']],
+ mystery:[['Off break','Arm ball','Leg break'],['top','flight']],
+ pitch:[['Off break','Arm ball'],['top','flight']],
+ bait:[['Leg break','Arm ball'],['flight','top']]
+}
+const namesOfBalls=tag=>{const [ways,own]=ballsOf[tag];return [...ways,...own.map(id=>extraOf(id).name)]}
 const batsAs={// [word on the card, skill, power, type, harder for spin / medium / fast bowlers to bowl to]
  hitter:['Big hitter',.82,1,'Destroyer',[0,0,0]],solid:['Hard to get out',1,.74,'Anchor',[0,0,0]],finisher:['Finisher',.90,.92,'Finisher',[0,0,0]],
  spin:['Loves spin',.90,.88,'Technician',[.12,.02,-.06]],pace:['Loves pace',.90,.88,'Technician',[-.06,.02,.12]]
@@ -98,7 +117,7 @@ function takeDiary(o){
 const pay={wicket:12,trick:6,dot:2,win:25,played:5}
 const ranks=[[1,'Street Captain'],[5,'Club Captain'],[10,'District Captain'],[20,'State Captain'],[30,'International Captain'],[50,'Legend']]
 const opens=[// what opens at which level
- [2,'Set your own field'],[3,'Slower ball, flight'],[4,'Bouncer, cross seam, top spin'],
+ [2,'Set your own field'],[3,'A second special ball for every bowler'],
  [10,'Batters bluff more'],[20,'Longer batting sides'],[30,'Sharper batters'],[50,'The best there are']]
 const needFor=n=>50+15*(n-1)// XP from level n to n+1
 function levelOf(xp){let n=1;while(n<50&&xp>=needFor(n)){xp-=needFor(n);n++}return {n,xp,need:needFor(n)}}
@@ -259,7 +278,7 @@ draftBox.addEventListener('click',e=>{
 function openSheet(html){sheet.innerHTML=html;if(!sheet.open)sheet.showModal();document.activeElement?.blur()}
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('.shut'))sheet.close()})
 function about(m){
- openSheet('<div class="who">'+face(m)+'<div><h1>'+m.name+'</h1><p>'+(m.arm<0?'Left-arm · ':'')+kindName[m.kind]+' · '+m.word+'</p></div></div><p class="plus">'+m.good+'</p><p class="minus">'+m.bad+'</p><p class="bats">Batting: '+batsAs[m.bats][0].toLowerCase()+'</p><button class="primary shut">OK</button>')
+ openSheet('<div class="who">'+face(m)+'<div><h1>'+m.name+'</h1><p>'+(m.arm<0?'Left-arm · ':'')+kindName[m.kind]+' · '+m.word+'</p></div></div><p class="plus">'+m.good+'</p><p class="minus">'+m.bad+'</p><p class="bats">Bowls: '+namesOfBalls(m.craft).join(' · ')+'</p><p class="bats">Batting: '+batsAs[m.bats][0].toLowerCase()+'</p><button class="primary shut">OK</button>')
 }
 // The ladder: where you are and what comes next.
 levelBox.onclick=()=>{
@@ -297,7 +316,12 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
  takeIn=(old=>o=>{const deal=reset;level=+store.get('finisher.level',0)||0;reset=()=>{};try{return old(o)}finally{reset=deal;level=sharp();streak=0;levelBox.innerHTML=levelBar()}})(takeIn)
  freshNames=(old=>()=>{const now=Object.fromEntries(people.map(p=>[p.id,p.name]));for(const b of [board,startState?.board])if(b)for(const m of [...b.pool,...b.mine,...b.his,...squad,...(startState?.squad||[])])m.name=now[m.id]||m.name;old()})(freshNames)
  $('sides').after(draftBox);document.querySelector('#brief nav').prepend(levelBox)
- craft=plan=>{const m=current().who,o={...plainHand,...(crafts[m?.craft]?.(plan)||{})},b=batsAs[striker.bats];return b&&striker.type!=='Tailender'?{...o,hard:o.hard-b[4][active]}:o}
+ craft=plan=>{const m=current().who,o={...plainHand,...(crafts[m?.craft]?.(plan)||{})},b=batsAs[striker.bats];if(plan.kind==='yorker')o.acc*=.75;return b&&striker.type!=='Tailender'?{...o,hard:o.hard-b[4][active]}:o}
+ // His own balls and no others.
+ const own=()=>ballsOf[current()?.who?.craft]
+ extrasNow=()=>own()?own()[1].map(extraOf):extraBalls[active]
+ wristSpin=()=>!!own()?.[0].includes('Googly')
+ mayBowl=w=>!own()||armOf()<0&&!active||own()[0].includes(swingName(w))
  drawMatch=drawDraftMatch
  const choose0=choose
  choose=function(){
@@ -318,6 +342,8 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
   if(myLevel()<2)fieldPick=k===0?7:1
   // The old way counts overs by kind. Here they are counted by man.
   remaining=[2,2,2];active=-1;pickBowler0(k);remaining=left;remaining[i]--
+  // A spinner starts with the ball he is known for.
+  if(!k&&own()&&phase==='ready'){selection.swing=([1,-1,0].find(w=>swingName(w)===own()[0][0])??selection.swing)*batSide()||0;updateChoice()}
  }
  // Behind the cards you see the ground from above, not a man behind the words.
  coverShot=(old=>function(){const real=cover,now=performance.now();if(document.body.classList.contains('picking'))cover=now-min(now-cover,2600+(now-cover)*.02);old();cover=real})(coverShot)
@@ -325,11 +351,13 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
  tell=()=>phase==='ready'||phase==='live'?lerp(.8,.5,rankAt(myLevel())/5):0
  // No words over the buttons when a new man comes in.
  next=(old=>function(){faced=striker.id;old()})(next)
- // Controls that are not open yet are not there. A man's own special ball always is.
+ // Only his own balls are there. The second special opens at level 3.
  updateChoice=(old=>function(){
-  const n=myLevel(),own=current()?.who?.craft
-  extraBalls[active]?.forEach((e,i)=>{const soft=['slower','flight'].includes(e.id);$('extra'+i).hidden=!(day5||n>=(soft?3:4)||own==='mystery'||own==='slow'&&e.id==='slower')})
-  document.body.classList.toggle('ownfield',!!day5||n>=2);$('shots').style.gridTemplateColumns='repeat('+(3+[0,1].filter(i=>!$('extra'+i).hidden).length)+',1fr)'
+  const n=myLevel()
+  if(current()?.who){const w=selection.swing*batSide();if(!mayBowl(w))selection.swing=([1,0,-1].find(mayBowl)??0)*batSide()||0}
+  const ways=[...document.querySelectorAll('[data-swing]')];for(const b of ways)b.hidden=!!current()?.who&&!mayBowl(+b.dataset.swing)
+  $('extra1').hidden=!(day5||n>=3)
+  document.body.classList.toggle('ownfield',!!day5||n>=2);$('shots').style.gridTemplateColumns='repeat('+(ways.filter(b=>!b.hidden).length+[0,1].filter(i=>!$('extra'+i).hidden).length)+',1fr)'
   old()
  })(updateChoice)
  recordBall=(old=>function(s,note){old(s,note);const d=deliveries.at(-1);if(d&&s.trap?.shock>=.6&&!s.wide&&(s.wicket||s.miss||s.edge||s.mistimed))d.set=1})(recordBall)

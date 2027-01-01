@@ -123,6 +123,16 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     share = sum(r[0] + r[2] for r in pairs.values()) / sum(r[1] + r[3] for r in pairs.values())
     print('Teams', len(pairs), round(share, 2), flush=True)
     assert len(pairs) == 56 and .38 < share < .62, share
+    # Every bowler has his own balls and no others, and a bouncer or a yorker takes the mark along and gives it back.
+    own = page.evaluate('''()=>{const keep=[active,bowlers.slice(),attack.map(a=>a.who),{...selection},phase],out=[];phase='ready'
+      for(const id of Object.keys(crew)){const m=manOf(id);if(!m)continue;active=m.kind;bowlers[m.kind]=attack[m.kind].who=m;selection.kind='';updateChoice()
+       const seen=[...document.querySelectorAll('#shots [data-swing]')].filter(b=>!b.hidden).map(b=>b.lastChild.textContent).sort().join(),now=swingName(selection.swing*batSide())
+       if(seen!==ballsOf[m.craft][0].slice().sort().join()||!ballsOf[m.craft][0].includes(now)||$('extra0').hidden||$('extra0').lastChild.textContent!==extraOf(ballsOf[m.craft][1][0]).name)out.push([id,seen,now])}
+      const m=manOf('jigar');active=2;bowlers[2]=attack[2].who=m;selection.L=5.5;selection.kind='';updateChoice();$('extra0').onclick();const up=selection.L;$('extra0').onclick();if(up<9||selection.L!==5.5)out.push(['mark',up,selection.L])
+      ;[active,bowlers]=keep;attack.forEach((a,i)=>a.who=keep[2][i]);selection=keep[3];phase=keep[4];updateChoice();return out}''')
+    assert not own, own
+    table = page.evaluate("()=>{const t=document.createElement('div');t.innerHTML=scoreTable();return [t.querySelectorAll('.in').length,t.textContent.includes(score+'/'+outs),t.querySelectorAll('table').length]}")
+    assert table == [2 if page.evaluate('outs<10') else 1, True, 2], table
     # The batter's memory of your spot: always the same place is a pattern, all over the pitch is not, and a new habit replaces the old one.
     habits = page.evaluate('''()=>{
       const kept=seenBalls,ball=(x,y)=>({x,y,s:2,p:1,b:1}),out=[]
