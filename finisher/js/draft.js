@@ -97,7 +97,7 @@ const diary=(()=>{let b=null,me=store.get('finisher.phone','');const key='finish
  b.mine=()=>b.parts[me]??={xp:0,games:0,rivals:{}}
  b.sum=()=>{b.xp=b.games=0;b.rivals={};for(const q of Object.values(b.parts)){b.xp+=q.xp;b.games+=q.games;for(const [id,r] of Object.entries(q.rivals)){const t=b.rivals[id]||={p:0,w:0,l:0};t.p+=r.p;t.w+=r.w;t.l+=r.l}}}
  b.save=()=>{b.sum();store.set(key,b)};b.sum();return b})()
-const packDiary=()=>({parts:diary.parts,offset:diary.offset,streak:diary.streak,at:diary.at,added:diary.added,gone:diary.gone})
+const packDiary=()=>({parts:diary.parts,offset:diary.offset,streak:diary.streak,at:diary.at,added:diary.added,gone:diary.gone,form:book()})
 // Join what another phone saved. Counts only grow, so the bigger one is the newer one.
 function takeDiary(o){
  if(!o||typeof o!=='object')return false
@@ -105,7 +105,7 @@ function takeDiary(o){
  for(const [id,q] of Object.entries(o.parts||{}).slice(0,40)){if(!/^p\w{4,24}$/.test(id))continue
   const t=diary.parts[id]||={xp:0,games:0,rivals:{}};t.xp=max(t.xp,n(q?.xp));t.games=max(t.games,n(q?.games))
   for(const [r,v] of Object.entries(q?.rivals||{}))if(/^\w{1,20}$/.test(r)){const u=t.rivals[r]||={p:0,w:0,l:0};for(const k of ['p','w','l'])u[k]=max(u[k],n(v?.[k]))}}
- if(+o.at>diary.at&&Number.isFinite(o.offset)){diary.at=+o.at;diary.offset=clamp(o.offset,-16,30);diary.streak=clamp(Math.trunc(+o.streak)||0,-50,50)}
+ if(+o.at>diary.at&&Number.isFinite(o.offset)){diary.at=+o.at;takeForm(o.form);diary.offset=clamp(o.offset,-16,30);diary.streak=clamp(Math.trunc(+o.streak)||0,-50,50)}
  for(const id of Array.isArray(o.gone)?o.gone:[])if(/^new\w+$/.test(id)&&!diary.gone.includes(id))diary.gone.push(id)
  for(const a of Array.isArray(o.added)?o.added:[]){const name=cleanName(a?.name).slice(0,9)
   if(name&&/^new\w+$/.test(a.id)&&tags[a.tag]&&batsAs[a.bats]&&!diary.added.some(p=>p.id===a.id))diary.added.push({id:a.id,name,tag:a.tag,bats:a.bats,look:clamp(floor(+a.look)||1,1,15),team:teamOf(a.team)?.id||'anytime'})}
@@ -195,7 +195,7 @@ const icon={
 }
 const kindIcon=[icon.spin,icon.medium,icon.fast]
 const face=m=>{const i=m.look??people.findIndex(p=>p.id===m.id);return '<span class="face" style="background-position:'+(i%5)*25+'% '+floor(i/5)*20+'%"></span>'}
-const cardOf=(m,i,state,extra='')=>'<button data-i="'+i+'" class="card '+state+'"'+(state==='his'||state==='rest'?' aria-disabled="true"':state==='chosen'?' aria-pressed="true"':'')+' aria-label="'+m.name+', '+kindName[m.kind]+', '+m.word+'">'+face(m)+(state==='mine'?'<em>'+icon.tick+'</em>':state==='his'?'<em>'+icon.lock+'</em>':'')+'<b'+(m.name.length>8?' class="long"':'')+'>'+m.name+'</b><small>'+m.word+'</small>'+extra+'</button>'
+const cardOf=(m,i,state,extra='')=>'<button data-i="'+i+'" class="card '+state+'"'+(state==='his'||state==='rest'?' aria-disabled="true"':state==='chosen'?' aria-pressed="true"':'')+' aria-label="'+m.name+', '+kindName[m.kind]+', '+m.word+'">'+face(m)+(state==='mine'?'<em>'+icon.tick+'</em>':state==='his'?'<em>'+icon.lock+'</em>':'')+'<b'+(m.name.length>8?' class="long"':'')+'>'+m.name+formArrow(m.id,1)+'</b><small>'+m.word+'</small>'+extra+'</button>'
 const recordOf=(mine,his)=>{const r=between2(mine,his);return r?.p?r.w+' – '+r.l:''}
 const teamCard=(t,on,foot,mood='')=>'<button class="team'+(on?' chosen':'')+'" data-team="'+t.id+'" aria-pressed="'+!!on+'"><span class="trio">'+teamMen(t).slice(0,3).map(face).join('')+'</span><b>'+t.name+'</b><small class="'+mood+'">'+foot+'</small></button>'
 const pitchLine=()=>'<div class="facts">'+icon.pitch+pitches[surfaceType].name+' pitch'
@@ -216,7 +216,7 @@ function showDraft(){
   const n=b.mine.length
   $('situation').innerHTML='Defend <em>'+(target-score)+'</em> off <em>'+balls+'</em>'
   $('sides').innerHTML=shirtIcon(kits.bowl)+'<b>'+mine.name+'</b><i>v</i><button id="otherCaptain" aria-label="Play another team"'+(b.done?' disabled':'')+'><b>'+his.name+'</b></button>'+shirtIcon(kits.bat)
-  draftBox.innerHTML=pitchLine()+'<i>•</i>'+(10-outs)+' wickets left</div><div class="theirs"><small>They bat</small>'+b.his.map((m,i)=>'<span role="button" tabindex="0" data-his="'+i+'" aria-label="'+m.name+', what he can hit">'+face(m)+'<b>'+m.name+'</b><small>'+batsAs[m.bats][0]+'</small></span>').join('')+'</div>'
+  draftBox.innerHTML=pitchLine()+'<i>•</i>'+(10-outs)+' wickets left</div><div class="theirs"><small>They bat</small>'+b.his.map((m,i)=>'<span role="button" tabindex="0" data-his="'+i+'" aria-label="'+m.name+', what he can hit">'+face(m)+'<b>'+m.name+formArrow(m.id,0)+'</b><small>'+batsAs[m.bats][0]+'</small></span>').join('')+'</div>'
    +'<div class="pickhead"><b>Pick 3 bowlers</b><span>'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span></div>'
    +'<div id="cards" class="'+(b.pool.length<5?'four':b.pool.length>6?'many':'')+'">'+b.pool.map((m,i)=>cardOf(m,i,b.mine.includes(m)?'mine':'','<span class="kind" title="'+kindName[m.kind]+'">'+kindIcon[m.kind]+'</span>')).join('')+'</div>'
    // A tap picks him, another tap puts him back. Nothing is final until you press the button.
@@ -280,10 +280,8 @@ draftBox.addEventListener('click',e=>{
 })
 function openSheet(html){sheet.innerHTML=html;if(!sheet.open)sheet.showModal();document.activeElement?.blur()}
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('.shut'))sheet.close()})
-// What he can hit, as dots. How he thinks is not on the card: that is for you to find out.
-const batDots=m=>{const b=strengthOf({id:m.id,bats:m.bats}).body;return '<dl class="dots">'+ballKinds.map(([k,w])=>'<div><dt>'+w+'</dt><dd role="img" aria-label="'+b[k]+' of 5">'+[1,2,3,4,5].map(i=>'<i'+(i<=b[k]?' class="on"':'')+'></i>').join('')+'</dd></div>').join('')+'</dl>'}
-function about(m,bats=false){// bats: he comes to bat against you, so only that matters
- openSheet('<div class="who">'+face(m)+'<div><h1>'+m.name+'</h1><p>'+(bats?batsAs[m.bats][0]:(m.arm<0?'Left-arm · ':'')+kindName[m.kind]+' · '+m.word)+'</p></div></div>'+(bats?'':'<p class="plus">'+m.good+'</p><p class="minus">'+m.bad+'</p><p class="bats">Bowls: '+namesOfBalls(m.craft).join(' · ')+'</p><p class="bats">Batting: '+batsAs[m.bats][0].toLowerCase()+'</p>')+batDots(m)+'<button class="primary shut">OK</button>')
+function about(m,bats=false){// bats: he comes to bat against you, so only that matters. How he thinks is not shown: that is for you to find out.
+ openSheet('<div class="who">'+face(m)+'<div><h1>'+m.name+formArrow(m.id,bats?0:1)+'</h1><p>'+(bats?batsAs[m.bats][0]:(m.arm<0?'Left-arm · ':'')+kindName[m.kind])+'</p></div></div>'+fiveChips(m.id,bats?0:1)+(bats?heatPitch(m):'<p class="plus">'+m.good+'</p><p class="minus">'+m.bad+'</p>')+'<button class="primary shut">OK</button>')
 }
 // The ladder: where you are and what comes next.
 levelBox.onclick=()=>{
@@ -321,7 +319,7 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
  takeIn=(old=>o=>{const deal=reset;level=+store.get('finisher.level',0)||0;reset=()=>{};try{return old(o)}finally{reset=deal;level=sharp();streak=0;levelBox.innerHTML=levelBar()}})(takeIn)
  freshNames=(old=>()=>{const now=Object.fromEntries(people.map(p=>[p.id,p.name]));for(const b of [board,startState?.board])if(b)for(const m of [...b.pool,...b.mine,...b.his,...squad,...(startState?.squad||[])])m.name=now[m.id]||m.name;old()})(freshNames)
  $('sides').after(draftBox);document.querySelector('#brief nav').prepend(levelBox)
- craft=plan=>{const m=current().who,o={...plainHand,...(crafts[m?.craft]?.(plan)||{})},b=batsAs[striker.bats];if(plan.kind==='yorker')o.acc*=.75;return b&&striker.type!=='Tailender'?{...o,hard:o.hard-b[4][active]}:o}
+ craft=plan=>{const m=current().who,o={...plainHand,...(crafts[m?.craft]?.(plan)||{})},b=batsAs[striker.bats];if(plan.kind==='yorker')o.acc*=.75;if(m&&crew[m.id]&&!day5){const f=bowlForm(m.id);o.acc*=1-.12*f;o.hard+=.035*f};return b&&striker.type!=='Tailender'?{...o,hard:o.hard-b[4][active]}:o}
  // His own balls and no others.
  const own=()=>ballsOf[current()?.who?.craft]
  extrasNow=()=>own()?own()[1].map(extraOf):extraBalls[active]
@@ -412,7 +410,7 @@ function whoBeatsWho(){
 function draftOver(){
  const won=score<target-1,tie=score===target-1,mine=diary.mine(),r=mine.rivals[pairOf(board.team,board.rival)]||={p:0,w:0,l:0}
  gained={was:diary.xp,list:countXP()};mine.xp+=gained.list.reduce((s,x)=>s+x[1],0)
- r.p++;mine.games++;diary.games++;diary.at=Date.now()
+ bookMatch();r.p++;mine.games++;diary.games++;diary.at=Date.now()
  if(!tie){won?r.w++:r.l++;diary.streak=won?max(1,diary.streak+1):min(-1,diary.streak-1);diary.offset=clamp(diary.offset+(won?-1:.7)*(diary.games<7?2:.5)/* a loss gives back less than a win takes: it settles near two wins in five */,-16,30)}
  diary.save();if(board.cup&&cupNext()){const was=cup.final?'final':cup.semis?'semi':'';cupResult(marginOf());cupEnd=cup.champion===cup.team?'won':was&&cup.champion?was:''}
 }

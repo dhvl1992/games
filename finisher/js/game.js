@@ -143,7 +143,7 @@ function next(){
  document.body.classList.remove('live','replaying','joy');$('result').className=''
  document.body.classList.toggle('final',balls<=6)
  stance=readBatter();if(freeHit)stance.aggro=1;dust.length=0;sayOff();landMark.visible=false;aimSpot.visible=true;excite=0;view.style.transform=''
- if(striker.id!==faced){faced=striker.id;if(phase==='ready'&&!compact)setTimeout(()=>{if(phase==='ready'&&faced===striker.id)say(striker.name+' · '+striker.type+', '+batKinds[striker.type].line,'',2300)},250)}
+ if(striker.id!==faced){faced=striker.id;if(phase==='ready'&&!compact)setTimeout(()=>{if(phase==='ready'&&faced===striker.id&&!showNewMan(striker))say(striker.name+' · '+striker.type+', '+batKinds[striker.type].line,'',2300)},250)}
  resetPlayers();resetCam();dressBatters();pitchMark.visible=false;drawBeam(null)
  hud();updateChoice();ambience('think');if(freeHit)stamp('Free hit','Only a run out counts','bad')
 }

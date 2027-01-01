@@ -130,6 +130,15 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         out.push([big/900,far/max(1,big)])}return out}finally{Math.random=R;reset()}}''')
     print('Chances', [[round(v, 2) for v in r] for r in hits], flush=True)
     assert hits[0][1] < .15 and hits[1][1] > .35 and hits[1][0] > hits[0][0] + .2, hits
+    # Form: five scores and five figures for everybody, a match is written down once, and it only nudges.
+    form = page.evaluate('''()=>{const keep=JSON.stringify(book()),c=card,was=[striker,partner],ids=people.filter(p=>crew[p.id]).map(p=>p.id);
+      const all=ids.every(i=>lastOf(i)[0].length===5&&lastOf(i)[1].length===5&&lastOf(i)[0].every(goodScore)&&lastOf(i)[1].every(goodFigure));
+      card={bat:{},bowl:{jatin:[6,14,2]},log:[{name:manOf('kamal').name,r:31,b:12}]};striker={id:'rahul',name:'Rahul',r:8,b:5};partner={id:'nimit',name:'Nimit',r:0,b:0};bookMatch();
+      const got=[lastOf('kamal')[0].at(-1),lastOf('rahul')[0].at(-1),lastOf('jatin')[1].at(-1)],far=ids.every(i=>lastOf(i)[0].length===5&&lastOf(i)[1].length===5);
+      book().kamal=[['40','33','51*','28','44'],['0/9','0/9','0/9','0/9','0/9']];const hot=batForm('kamal');book().kamal[0]=['0','3','1','6','0'];const cold=batForm('kamal');
+      formBook=JSON.parse(keep);store.set(formKey,formBook);card=c;[striker,partner]=was;return {all,got,far,hot,cold}}''')
+    print('Form', form, flush=True)
+    assert form['all'] and form['far'] and form['got'] == ['31', '8*', '2/14'] and form['hot'] > .5 and form['cold'] < -.5, form
     # Every batter has a card of his own, with sane numbers, and the kinds do not play alike.
     cards = page.evaluate("()=>people.filter(p=>crew[p.id]).map(p=>{const c=strengthOf(abilities(p));return [c.kind,...Object.values(c.body)]})")
     assert all(0 <= v <= 5 for c in cards for v in c[1:]) and len({str(c) for c in cards}) > 15, cards
