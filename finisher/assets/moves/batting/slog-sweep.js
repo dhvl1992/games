@@ -9,7 +9,7 @@
 const slogSweep={
  knees:[[24,23],[34,40],[60,60],[60,60]],
  start:-.560,lift:-.440,top:-.240,plant:-.170,heelUp:.060,finish:.350,hold:.930,
- near:true,meet:1.080,sweet:[1.180,.35,.085],tipSpeed:38,ahead:.02,
+ near:true,meet:1.120,sweet:[1.220,.35,.085],tipSpeed:38,ahead:.02,
  room:[-.75,.75],stretch:0,level:.70,chestLead:.70,heelFirst:.30,
  kneel:{from:-.400,to:-.060,pole:[.35,-1,-.12]},
  step:{by:[0,.480],from:-.560,to:-.440},
@@ -21,6 +21,8 @@ const slogSweep={
  rearStart:[-.19,-.22,0,-3],rearEnd:[-.19,-.22,0,-3],
  swivel:{from:-.340,to:.300,turned:-.080,lifted:-.070,back:72,heel:1.05,front:126,toe:0,open:[0,0],hop:0},
  lead:[[.4,-.5,.3],[.3,-.7,.6],[.8,-.1,-.5],[.3,-1,-.5]],
+ // elbow: the front elbow points down at the ball, seen from the shoulder (see flick.js).
+ elbow:[[-.15,[.1,-.24,-.12,0]],[-.07,[.1,-.24,-.12,40]],[.05,[.1,-.24,-.12,40]],[.14,[.1,-.24,-.12,0]]],
  trail:[[-1,-.3,-.3],[-.5,-1,.1],[.1,-1,.3],[.5,-.8,.3]],
  from:[-.65,.98,-.17],hit:[.70,-.48,.50],
  gloves:y=>.70+.35*(y-.38),
