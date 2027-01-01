@@ -3,6 +3,8 @@
 // right handed. A fielder saving a boundary cannot change this decision.
 // Waist height. The pick-up meets the ball between here and the ribs.
 const pullFrom=1.12,pickupFrom=.72
+// The pitch of the ball decides. Only a full ball that is still below the knee can be driven along the ground.
+const driveTo=.48
 function pickShot({angle:a,length,spin,height:h,line:x,power,charge,type}){
  const full=length-(charge?1.3:0)<4.6,attack=power===2
  if(!power)return full?'defend':'block'
@@ -14,6 +16,8 @@ function pickShot({angle:a,length,spin,height:h,line:x,power,charge,type}){
  if(full){
   if(a< -46)return attack&&h>pickupFrom?'pickup':'flick'
   if(attack)return a>26?'inside':'loft'
+  // Good length, and it has climbed over the knee: he goes back and punches it, or works it off his legs.
+  if(h>driveTo)return a< -15?'flick':'punch'
   return a>17?'cover':a< -15?'on':'straight'
  }
  if(a>105)return type==='Innovator'&&attack&&h<1.2?'ramp':'late'

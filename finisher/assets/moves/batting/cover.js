@@ -5,19 +5,25 @@
 // the off side. Rows are setup, top, contact and finish. Metres and degrees.
 const coverDrive={
  knees:[[24,23],[28,25],[34,15],[34,19]],
- range:[.10,.62],start:-.440,lift:-.415,top:-.186,plant:-.100,heelUp:.100,finish:.260,hold:.930,
- chestLead:.80,sweet:[.942,.320,.085],tipSpeed:19.2,
+ range:[.10,.62],start:-.440,lift:-.415,top:-.205,plant:-.100,heelUp:.100,finish:.260,hold:.930,
+ chestLead:.80,sweet:[.934,.320,.085],tipSpeed:19.2,
  pelvis:[[.035,.906,-.319],[.195,.850,-.321],[.371,.832,-.336],[.430,.850,-.300]],
- neck:[[.014,.262],[.224,.186],[.375,.155],[.365,.200]],
+ neck:[[.014,.262],[.224,.186],[.274,.20],[.281,.263]],
  hips:[2.369,9.916,31.296,42],chest:[9.693,-16.678,44,56],
  tilt:[5.527,14.181,-15.019,-14],
  front:[[.19,-.22,0,15],[.60,-.105,.03,57],[.69,-.085,0,82],[.69,-.085,0,82]],
  rearStart:[-.19,-.22,0,-3],rearEnd:[-.19,-.22,.24,66],
  lead:[[.4,-.5,.3],[.8,-.4,.5],[.8,.8,.3],[.75,1.5,0]],
  trail:[[-1,-.3,-.3],[-1,.2,0],[-.5,-1,.3],[.2,-1,.4]],
- // The hands stop at the height of his chin, in front of the helmet.
- topHand:[.082,1.227,.077],finishHand:[1.02,1.30,.02],
- raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.10,-.99,.05],
+ // The same arm as in the straight drive (see there): the blade, the grip and the forearm are one nearly straight line that the elbow pulls.
+ // From the side the grip is a touch nearer the bowler than that line, for the bowler a touch nearer the body.
+ bend:[[-.44,[.4,-.5,.3]],[-.205,[.8,-.4,.5]],[-.13,[1,.1,.3]],[-.06,[.8,-.1,.256]],[0,[.8,.4,.256]],[.07,[.3,1,.3]],[.15,[.5,1.2,.3]],[.25,[.6,1.5,.1]]],high:-9,
+ cock:[[-.205,[123]],[-.14,[167]],[-.05,[155]],[0,[160]],[.1,[165]]],lag:1.413,upright:.02,inside:.041,free:[9,10],lean:.087,side:.1,around:-.116,headAway:.185,reach:.295,settle:3.52,
+ // side: how strongly the elbow stays behind the blade's line, seen from the side.
+ // rise: how much taller he stands to a higher ball.
+ rise:.112,from:[-.30,.85,-.27],
+ topHand:[.082,1.227,.077],finishHand:[.993,1.274,-.195],
+ raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[0,-.98,.26],
  through:[.250,-.965,.02],
  // How far the toe swings out before the bat stops. Through mid-off the blade
  // stays nearly upright. The squarer he drives, the further out it goes.
