@@ -238,21 +238,38 @@ function decide(fixture=null){
  if((bad>.4||trick.id==='flight')&&belief.aggro>.14&&mode<2&&Math.random()<.45+.5*bad)mode=day5&&belief.aggro<.42?1:2// in a Test he puts the bad ball away along the ground
  if(charge)mode=2
  const jam=length>=.12&&length<1.65&&belief.depth<.35
- let angle=natural,top=-Infinity
+ const human=!fixture&&!day5// a Test has its own head (js/day5.js)
+ let angle=natural,top=-Infinity,room=0
  for(let i=0;i<9;i++){
   let a=natural+(type==='Innovator'?between(-95,95):between(-52,52))
   let gap=min(...field.filter(f=>!f.slot).map(f=>abs(wrap(f.a-a))+clamp((hypot(f.base.x,f.base.z-9)-38)/4,0,10)))// a man on the rope still leaves one or two
   let points=min(tune.gap,gap)*1.2-abs(a-natural)*.20+between(0,10)
-  if(points>top){top=points;angle=a}
+  if(human)a=humanSide(a,{length,line:impact.x,toss})
+  if(points>top){top=points;angle=a;room=clamp((gap-6)/22)}
  }
  if(fixture){angle=fixture.angle;mode=fixture.mode;miss=fixture.miss;edge=!!fixture.edge;across=fixture.across||0;offset=fixture.offset||0}
- let stroke=fixture?.shot||pickShot({angle,length,spin,height:impact.y,line:impact.x,power:mode,charge,type})
+ const ask=()=>pickShot({angle,length,spin,height:impact.y,line:impact.x,power:mode,charge,type,quick:plan.speed>=118})
+ let strain=0,fit=1,choice=null
+ if(human){
+  const plan0=mode,hidden=toss||!trick.id?0:(secret[trick.id]||0)*(Math.random()<.16+.26*man.skill+.22*trick.seen?0:1)
+  mode=2;fit=bigFit({stroke:ask(),length,line:impact.x,height:impact.y,spin,speed:plan.speed,toss,away:max(0,movement),bad})
+  choice=weigh({fit:clamp(fit-hidden),hidden,gap:room,type,man,aggro:belief.aggro,panic:belief.panic})
+  mode=charge?2:choice.way
+  if(mode===2)strain=toss?0:strainOf({fit,hidden,man,type})
+ }
+ let stroke=fixture?.shot||ask()
  // A punch is never a big shot: it goes along the ground, for one or two into a gap. A man who wants more
  // goes across the line to leg, or cuts the wide one. If neither fits, he takes the single.
  if(stroke==='punch'&&mode===2&&!fixture){
   angle=impact.x>.16?between(56,82):between(-72,-44)
-  stroke=pickShot({angle,length,spin,height:impact.y,line:impact.x,power:mode,charge,type})
-  if(stroke==='punch')mode=1
+  stroke=ask()
+  if(stroke==='punch'){mode=1;strain=0}
+ }
+ if(human&&mode===2&&fit>.8&&strain<.25){across*=.65;offset*=.55}// his ball: he has all the time in the world
+ if(strain){
+  // He goes for it all the same: late, off the middle, or through it before the ball is there.
+  across+=bell()*.075*strain;offset+=bell()*.19*strain
+  if(!duck&&!judged){miss||=abs(across)>.091||offset>.234||offset<-.24;edge=!miss&&abs(across)>wideEdge}
  }
  // Nobody blocks a ball at his head: he goes under it.
  if(stroke==='block'&&!fixture&&!toss&&impact.y>1.35){duck=miss=true;edge=false}
@@ -278,8 +295,9 @@ function decide(fixture=null){
  let batMass=.40+.54*solid
  let restitution=(.16+.34*solid)*(1-.14*clamp(abs(along)/.22)**2)
  let transfer=(1+restitution)/(1+.156/batMass)
- const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(good?roles[active].hit:roles[active].loose)*(type==='Anchor'?.93:1)*(charge?1.06:1)*own.tame
+ const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(good?roles[active].hit:roles[active].loose)*(type==='Anchor'?.93:1)*(charge?1.06:1)*own.tame*(1-.40*strain)
  let elevation=[-6,1,31][mode]+between(-2.4,2.4)+offset*52
+ if(mode===2&&strain)elevation+=(Math.random()<.72?38:-22)*strain*Math.random()// under it, or on top of it
  if(mode===2&&jam)elevation-=14
  // A cut is hit down, over the top of the ball. Only a chest-high one is sent up and over.
  if(stroke==='cut')elevation=mode===1?min(elevation,-18):mode===2?lerp(8,elevation,smooth(1.0,1.3,impact.y)):elevation
@@ -465,7 +483,7 @@ function decide(fixture=null){
  const side3=Math.sign(stump.x)||(Math.random()<.5?-1:1),beyond=wicket==='Bowled'?goOn(path.at(-1),new V(side3*between(.6,1.9),between(1.5,2.4),clamp(vin.z*.24,4,8)),{x:0,z:0},false,1.6):padHit?goOn(pad,new V(vin.x*.3+(pad.x-footX+.05)*9+between(-.5,.5),between(.2,1.1),-vin.z*between(.05,.13)),{x:0,z:0},false,2.6):!fielder&&hypot(v.x,v.z)>=rope-1?goOn(path.at(-1),velocity,turn3,rolling,3.4):null
  // Now put it on the real ground.
  if(m<0){for(const q of new Set([origin,pitch,impact,pad,stump,vin,...path,...(beyond||[])]))q.x*=-1;incomingData.base*=-1;incomingData.curve*=-1;incomingData.turn*=-1;a=wrap(-a)}
- const done={intent,strike,scale,trick,trap,fly,type,bad,throat,duck,leave,charge,keep,nerveThen:calm3,breakPost:clamp(round(stump.x/.114),-1,1),...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
+ const done={fit,strain,choice,intent,strike,scale,trick,trap,fly,type,bad,throat,duck,leave,charge,keep,nerveThen:calm3,breakPost:clamp(round(stump.x/.114),-1,1),...incomingData,side:m,length,run,wicket,why,a,wide,toss,late,perfect,batter:striker,decided:true,contact,release,pitch,impact,vin,plan,
   across,offset,meant:angle,normal,batSpeed,edge,miss,exitSpeed,path,beyond,turns,headings,time,duration,events,
   fielder,pursuit,saved,tipped,crushed,catchY,drop,bounces,padHit,stump,pad,pitched,inLine,hitting,scored:false}
  nameShot(done);done.act=planCatch(done)

@@ -5,7 +5,7 @@
 const pullFrom=1.12,pickupFrom=.72
 // The pitch of the ball decides. Only a full ball that is still below the knee can be driven along the ground.
 const driveTo=.48
-function pickShot({angle:a,length,spin,height:h,line:x,power,charge,type}){
+function pickShot({angle:a,length,spin,height:h,line:x,power,charge,type,quick=!spin}){
  const full=length-(charge?1.3:0)<4.6,attack=power===2
  // A defence goes by the height of the ball: under the middle of the thigh he comes forward, above it he goes back.
  // A shorter one that stays low is kept out on the front foot too.
@@ -22,7 +22,7 @@ function pickShot({angle:a,length,spin,height:h,line:x,power,charge,type}){
   if(h>driveTo)return a< -15?'flick':'punch'
   return a>17?'cover':a< -15?'on':'straight'
  }
- if(a>105)return type==='Innovator'&&attack&&h<1.2?'ramp':'late'
+ if(a>105)return type==='Innovator'&&attack&&quick&&h<1.2?'ramp':'late'
  if(a>50&&x>.02)return 'cut'
  // A pull is for a short ball between the elbow and the head. Lower than that he works
  // it off his legs, or picks it up and over. Higher, he hooks.
