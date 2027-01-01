@@ -353,7 +353,9 @@ function decide(fixture=null){
  // With a slip beside him he side-steps one metre that way. For more he dives, and what is nearer to slip is slip's ball.
  const slipX=field[0].slot?slipSpots()[0][0]:9
  const [kx,kz]=keeperSpot(),away=(kz-impact.z)/vin.z,line3=clamp(impact.x+vin.x*away,kx-2.6,kx+(slipX<9?1:2.6)),from3=min(first,incoming*.7),gone3=clamp((incoming-from3)/(incoming-from3+away)),met=lerp(kx,line3,gone3)
- const keep={from:m*kx,met:m*met,line:m*line3,start:from3,height:max(.12,predict(away).y),away}
+ // Past the bat a short ball has lost its backspin and its pace: it dips, and the keeper takes it. Only now and then one still sails over him.
+ const past=max(.05,(kz-10.3)/vin.z),high=miss&&!padHit?predict(away).y:0,most=between(1.75,2.62)+(Math.random()<.04?.6:0),sink=high>most?min(6.5,2*(high-most)/past**2):0
+ const keep={from:m*kx,met:m*met,line:m*line3,start:from3,height:max(.12,predict(away).y-.5*sink*past*past),away}
  let runners=[...field,bowler,keeper].map(p=>({p,start:p===bowler?new V(lane(),0,-7.4):p===keeper?new V(m*met,0,kz):p.position.clone()}))
  let closest=Infinity,saved=false,tipped=false,lastGap=null,pursuit=null,catchY=0,drop=null
  if(padHit){
@@ -379,7 +381,7 @@ function decide(fixture=null){
   time=i*dt
   if(!rolling){
    let drag=1-.0081*velocity.length()*dt
-   velocity.multiplyScalar(drag);velocity.y-=gravity*dt;velocity.x+=blow*.16*dt;velocity.z+=wind.z*.16*dt
+   velocity.multiplyScalar(drag);velocity.y-=(gravity+(v.z>10.3?sink:0))*dt;velocity.x+=blow*.16*dt;velocity.z+=wind.z*.16*dt
   }else{
    rollBall(velocity,turn3,grass(),dt)
   }
@@ -433,7 +435,7 @@ function decide(fixture=null){
   }
   if(best<closest){closest=best;pursuit=candidate}
   if(bounces&&v.y<.5&&best<(lastGap?.gap??(crunch()?2:1.7))&&hypot(v.x,v.z)>rope-15&&hypot(v.x,v.z)<rope-.35&&field.includes(candidate.p)&&!candidate.p.slot)lastGap={gap:best,i,f:candidate}
-  if(best<=0&&v.y<(candidate.p.slot||candidate.p===keeper?2.5:2.04)){
+  if(best<=0&&v.y<(candidate.p===keeper&&miss?2.78:candidate.p.slot||candidate.p===keeper?2.5:2.04)){
    fielder=candidate;catchY=v.y
    let where=fielder.p===keeper?'the keeper':fielder.p===bowler?'the bowler':fielder.p.slot||postOf(fielder.p)
    if(miss)why=duck?'He had to duck':'Past the bat'
