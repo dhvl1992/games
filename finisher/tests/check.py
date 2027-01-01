@@ -123,6 +123,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     share = sum(r[0] + r[2] for r in pairs.values()) / sum(r[1] + r[3] for r in pairs.values())
     print('Teams', len(pairs), round(share, 2), flush=True)
     assert len(pairs) == 56 and .38 < share < .62, share
+    # What a man can hit: a yorker is hardly ever a boundary, a loose full ball often is, and he can tell them apart (js/chance.js).
+    hits = page.evaluate('''()=>{const R=Math.random,out=[];let n=5;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+      try{for(const L of [.9,3.2]){let big=0,far=0;for(let i=0;i<900;i++){if(i%20===0){drawMatch();newMind();seenBalls=[]}active=1+i%2;history=[];outs=6;balls=14;score=150;target=172
+        shot=null;arrange();stance=readBatter();commit();selection={x:between(-.02,.2),L,speed:current().stock,swing:0,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*40};const s=decide();if(s.intent.power===2){big++;far+=s.run>=4}}
+        out.push([big/900,far/max(1,big)])}return out}finally{Math.random=R;reset()}}''')
+    print('Chances', [[round(v, 2) for v in r] for r in hits], flush=True)
+    assert hits[0][1] < .15 and hits[1][1] > .35 and hits[1][0] > hits[0][0] + .2, hits
     # Every bowler has his own balls and no others, and a bouncer or a yorker takes the mark along and gives it back.
     own = page.evaluate('''()=>{const keep=[active,bowlers.slice(),attack.map(a=>a.who),{...selection},phase],out=[];phase='ready'
       for(const id of Object.keys(crew)){const m=manOf(id);if(!m)continue;active=m.kind;bowlers[m.kind]=attack[m.kind].who=m;selection.kind='';updateChoice()
