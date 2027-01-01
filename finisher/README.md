@@ -52,7 +52,7 @@
 | `assets/fonts/` | Barlow (SIL Open Font License) | |
 | `js/physics.js` | Ball flight, bat contact, result of a ball | change the cricket |
 | `js/bounce.js` | How the ball bounces, slides, rolls and goes on past the rope (numbers in `BALL-PHYSICS.md`) | make the outfield faster or the bounce livelier |
-| `js/chance.js` | What a man can hit (`bigFit`), what he dares (`weigh`: the choice that helps most to win from here), and what a hit that does not fit costs him (`strainOf`). Not used in a Test | change how often he goes big, or which ball a shot is for |
+| `js/chance.js` | What a man can hit (`bigFit`), his card of strengths and temper (`batCards`, one per kind of batter), what he dares (`weigh`: the choice that helps most to win from here), and what a hit that does not fit costs him (`strainOf`). Not used in a Test | change how often he goes big, or which ball a shot is for |
 | `js/tricks.js` | The five balls of each bowler, the set-up (`trapFor`), the kinds of batters and their nerve | change a ball, or how much a set-up is worth |
 | `MOTION-BIBLE.md` | The rules for how everybody moves, and what is done | after every step |
 | `assets/moves/batting/motion.js` | Ten real batting strokes, read frame by frame from video: body, feet, hands and bat | do not edit by hand; each row is one moment |

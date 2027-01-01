@@ -251,8 +251,8 @@ function decide(fixture=null){
  const ask=()=>pickShot({angle,length,spin,height:impact.y,line:impact.x,power:mode,charge,type,quick:plan.speed>=118})
  let strain=0,fit=1,choice=null
  if(human){
-  const plan0=mode,hidden=toss||!trick.id?0:(secret[trick.id]||0)*(Math.random()<.16+.26*man.skill+.22*trick.seen?0:1)
-  mode=2;fit=bigFit({stroke:ask(),length,line:impact.x,height:impact.y,spin,speed:plan.speed,toss,away:max(0,movement),bad})
+  const card=strengthOf(man),hidden=toss||!trick.id?0:(secret[trick.id]||0)*(Math.random()<.16+.26*man.skill+.22*trick.seen+.10*(card.body.trick-3)?0:1)
+  mode=2;fit=bigFit({stroke:ask(),length,line:impact.x,height:impact.y,spin,speed:plan.speed,toss,away:max(0,movement),bad,card})
   choice=weigh({fit:clamp(fit-hidden),hidden,gap:room,type,man,aggro:belief.aggro,panic:belief.panic})
   mode=charge?2:choice.way
   if(mode===2)strain=toss?0:strainOf({fit,hidden,man,type})
