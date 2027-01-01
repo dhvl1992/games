@@ -31,7 +31,7 @@ const outStep=new V(),outFront=(p,front,room)=>{let k=0;outStep.copy(p);for(let 
 const armP=new V(),armInside=(S,E,W)=>max(0,.046-bodyGap(E))+max(0,.040-bodyGap(armP.copy(E).lerp(W,.5)))*.8+max(0,.026-bodyGap(armP.copy(S).lerp(E,.72)))*.8;
 // Find the elbow. want: where it would like to point.
 // low: he is only waiting, so the elbow hangs. shy: how early an elbow makes room for a chest that turns towards it.
-function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=0){
+function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=0,fine=false,cock=0){
  const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26;cq.copy(f.b.chest.quaternion).invert();
  const spine0=f.b.hips.position,spine1=f.b.chest.position;bodyNow(f);let best=1e9,ang=0,least=9;
  // Transport the bend direction itself. A saved angle flips its elbow
@@ -48,7 +48,7 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=
   return out};
  // The lead elbow folds after a straight drive. Sample the same number
  // of candidates closer to the previous bend to avoid a sudden sideways hop.
- const divisions=follow>0&&prior?60:15
+ const divisions=(follow>0||fine)&&prior?60:15
  const lift=smooth(.04,.175,follow)
  for(let k=0;k<30;k++){
   const th=(k-15)*PI/divisions,o=solve(th,tryH);
@@ -66,7 +66,8 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=
   // Score the elbow candidates, leaving the handle and arm lengths fixed.
   const shape=lift*(52*max(0,.21+o.W.y-E1.y)+(aside<.05?30:12)*abs(E1.z-o.W.z+aside)+6*abs(sg*(E1.x-o.W.x)+.12))
   const inside=armInside(S,E1,o.W);if(inside<least)least=inside
-  const c=shape+max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+inside*170+(shy?max(0,.13-bodyGap(E1))*shy:0)+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
+  // cock: the angle between the bat and the forearm that the wrist holds, in radians.
+  const c=shape+(cock?abs(g2.copy(E1).sub(o.W).angleTo(d)-cock)*3+30*max(0,E1.y-S.y+.05):0)+max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+inside*170+(shy?max(0,.13-bodyGap(E1))*shy:0)+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
   if(c<best){best=c;ang=th}
  }
  let angle=prior?clamp2(ang,-step,step):ang

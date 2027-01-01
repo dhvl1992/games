@@ -6,7 +6,7 @@
 // beside the bat and the front foot opens before it takes the weight.
 const straightDrive={
  knees:[[24,23],[28,25],[34,17],[57,33]],
- start:-.440,lift:-.415,top:-.186,plant:-.100,heelUp:.100,finish:.230,hold:.930,
+ start:-.440,lift:-.415,top:-.205,plant:-.100,heelUp:.100,finish:.230,hold:.930,
  sweet:[.942,.320,.085],tipSpeed:19.2,
  pelvis:[[.035,.906,-.319],[.195,.850,-.321],[.371,.832,-.336],[.419,.865,-.270]],
  neck:[[.014,.262],[.224,.186],[.359,.118],[.154,.27]],
@@ -16,9 +16,14 @@ const straightDrive={
  // Rear shoe rolls continuously from the top through contact.
  rearStart:[-.19,-.22,0,-3],rearEnd:[-.19,-.22,.26,71],
  lead:[[.4,-.5,.3],[.8,-.4,.5],[.8,.8,.3],[.70,1.6,-.25]],
+ // The front arm is an L while the bat comes down and goes through: the upper arm hangs from the shoulder, the elbow is the low corner and the
+ // forearm goes across to the grip. Only when the bat is past does the elbow come up into the finish.
+ bend:[[-.44,[.4,-.5,.3]],[-.205,[.8,-.4,.5]],[-.09,[.4,-1,.1]],[0,[.35,-1,-.5]],[.07,[.3,-.9,-.7]],[.15,[.5,-.35,-1]],[.25,[.70,1.6,-.25]]],high:-.10,
+ // The bat, the grip and the forearm come down as one piece: the wrist keeps its angle (degrees) until the ball, and the bat waits behind the hands.
+ cock:[[-.205,[123]],[-.03,[115]],[0,[105]],[.1,[95]]],lag:1.45,upright:.22,
  trail:[[-1,-.3,-.3],[-1,.2,0],[-.5,-1,.3],[.2,-1,.4]],
  topHand:[.082,1.227,.077],finishHand:[.975,1.35,-.041],
- raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.995,-.063],
+ raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.98,.21],
  through:[.277,-.961,.02],end:[.59,-.81,-.008]
 }
 // A cover drive or an on drive is the same drive, aimed elsewhere. So the whole man is worked
@@ -110,7 +115,7 @@ function driveBody(D,P,t,strike,step){
    P.LA[0]-=up;P.LF[1]+=.055*sin(up)+.085*(cos(up)-1)
   }
   // Follow the planted foot while keeping the bent knee inside the bat path.
-  P[leg+'K']=[sin(yaw),.15,cos(yaw)-(leg==='L'?.16*follow:0)]
+  P[leg+'K']=[sin(yaw),.15,cos(yaw)-(leg==='L'?.16*follow-(D.upright||0)*load*(1-follow):0)]
  }
  if(D.toes){
   // Up on both toes. The soles turn about the toe, so the shoes do not slide.
@@ -206,7 +211,7 @@ function batPath(D,sw,t,stance){
  const end=!before&&D.dead?d0.clone():new V(...(before?D.raised:D.stop?D.stop(s.turn):D.end)).normalize()
  const u=before?clamp(1-t/D.top):clamp(t/D.finish)
  const a=d0.angleTo(mid),b=mid.angleTo(end)
- const arc=(a+b)*(before?D.dead?1-ease(u):1-u**1.13:1-(1-u)**5)
+ const arc=(a+b)*(before?D.dead?1-ease(u):1-u**(D.lag||1.13):1-(1-u)**5)
  const first=between3(d0,mid,clamp(arc/max(a,.001)))
  const d=arc<=a?first.clone():between3(mid,end,clamp((arc-a)/max(b,.001)))
  const n=n0.clone().applyQuaternion(new Q4().setFromUnitVectors(d0,first))
