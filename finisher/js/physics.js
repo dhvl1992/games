@@ -246,7 +246,14 @@ function decide(fixture=null){
   if(points>top){top=points;angle=a}
  }
  if(fixture){angle=fixture.angle;mode=fixture.mode;miss=fixture.miss;edge=!!fixture.edge;across=fixture.across||0;offset=fixture.offset||0}
- const stroke=fixture?.shot||pickShot({angle,length,spin,height:impact.y,line:impact.x,power:mode,charge,type})
+ let stroke=fixture?.shot||pickShot({angle,length,spin,height:impact.y,line:impact.x,power:mode,charge,type})
+ // A punch is never a big shot: it goes along the ground, for one or two into a gap. A man who wants more
+ // goes across the line to leg, or cuts the wide one. If neither fits, he takes the single.
+ if(stroke==='punch'&&mode===2&&!fixture){
+  angle=impact.x>.16?between(56,82):between(-72,-44)
+  stroke=pickShot({angle,length,spin,height:impact.y,line:impact.x,power:mode,charge,type})
+  if(stroke==='punch')mode=1
+ }
  // Nobody blocks a ball at his head: he goes under it.
  if(stroke==='block'&&!fixture&&!toss&&impact.y>1.35){duck=miss=true;edge=false}
  const intent=Object.freeze({shot:stroke,power:mode,angle,charge,side:m,lean:belief.lean,depth:belief.depth,
