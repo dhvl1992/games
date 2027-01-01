@@ -4,6 +4,29 @@
 // 2. choice: he weighs three things, keep it out, work it for one, or hit it, by how much each helps to win from here.
 // 3. strain: a big hit that does not fit is still swung at. The bat is late, off the middle, weaker. What happens then is left to the physics.
 // Only what he sees goes into the choice. A ball he has not picked looks better to him than it is.
+// ---------- every batter on a card, in numbers from 0 to 5. 3 is an ordinary man ----------
+// Body: how well he hits each kind of ball. He is born with it, and training never changes it.
+// Mind: what he listens to when he decides. This is the part that can be evolved.
+const ballKinds=[['full','Full'],['good','Good length'],['short','Short'],['yorker','Yorker'],['trick','Slower, tricks'],['turn','Spin']]
+const batCards={
+ hitter:{body:{full:5,good:3,short:4,yorker:1,trick:1,turn:3},mind:{daring:5,patience:1,respect:2,form:4,keep:1}},
+ solid:{body:{full:3,good:3,short:2,yorker:4,trick:4,turn:3},mind:{daring:1,patience:5,respect:4,form:2,keep:5}},
+ finisher:{body:{full:4,good:3,short:3,yorker:4,trick:3,turn:2},mind:{daring:4,patience:3,respect:3,form:3,keep:3}},
+ spin:{body:{full:4,good:3,short:2,yorker:2,trick:3,turn:5},mind:{daring:3,patience:4,respect:2,form:3,keep:3}},
+ pace:{body:{full:4,good:3,short:5,yorker:3,trick:2,turn:1},mind:{daring:3,patience:2,respect:3,form:4,keep:3}},
+ tail:{body:{full:3,good:1,short:1,yorker:1,trick:1,turn:1},mind:{daring:4,patience:0,respect:4,form:1,keep:1}}
+}
+const cardFor={Destroyer:'hitter',Anchor:'solid',Finisher:'finisher',Technician:'pace',Innovator:'spin',Tailender:'tail'}
+const cardsMade={}
+// No two men of one kind are quite the same: each is a little better at one ball and a little worse at another. It comes from his name, so it never changes.
+function strengthOf(man){
+ const kind=man.type==='Tailender'?'tail':batCards[man.bats]?man.bats:cardFor[man.type]||'finisher',key=(man.id||'')+kind
+ if(cardsMade[key])return cardsMade[key]
+ const c=batCards[kind],body={...c.body};let h=7;for(const q of man.id||'')h=(h*31+q.charCodeAt(0))%9973
+ if(kind!=='tail'&&man.id){const k=ballKinds.map(b=>b[0]),up=k[h%6],down=k[(h%6+1+h%5)%6];body[up]=min(5,body[up]+1);body[down]=max(0,body[down]-1)}
+ return cardsMade[key]={kind,body,mind:c.mind}
+}
+const ballKind=(length,spin)=>length<1.65?'yorker':spin&&length>=3?'turn':length<4.2?'full':length<7?'good':'short'
 // The side he can hit it to. A yorker outside off cannot be dragged to leg, one on his toes cannot be forced through cover.
 function humanSide(angle,{length,line,toss}){
  if(toss||length>=1.9)return angle
@@ -12,7 +35,7 @@ function humanSide(angle,{length,line,toss}){
  return clamp(angle,-48,40)
 }
 // What the ball itself allows, without its disguise.
-function bigFit({stroke,length,line,height,spin,speed,toss,away,bad}){
+function bigFit({stroke,length,line,height,spin,speed,toss,away,bad,card}){
  if(toss)return 1
  let f=length<1.65?lerp(.14,.46,clamp(length/1.65)):length<2.3?lerp(.46,.95,(length-1.65)/.65):length<4.2?1:length<7?lerp(.92,spin?.60:.50,smooth(4.2,5.4,length)):lerp(.66,.84,clamp((length-7)/1.2))
  if(length>6.6&&line>.40&&height<1.35)f=max(f,.92)// short and wide: hit me
@@ -23,7 +46,7 @@ function bigFit({stroke,length,line,height,spin,speed,toss,away,bad}){
  if(stroke==='loft'||stroke==='inside')f-=.20*clamp((length-4.4)/1.2)// on the up
  if(stroke==='late'||stroke==='ramp')f=min(f,lerp(.15,.8,clamp((speed-95)/40)))// it goes with the pace of the ball, and here there is none
  if(line>.72)f-=.4*clamp((line-.72)/.2)
- return clamp(f+.14*bad)
+ return clamp(f+.14*bad+(card?.06*(card.body[ballKind(length,spin)]-3):0))
 }
 // The secret of a special ball. It counts only while he has not picked it.
 const secret={slower:.44,slowbouncer:.40,top:.28,flight:.22,cross:.16,bouncer:.24,yorker:.10}
@@ -50,16 +73,16 @@ const winOdds=(()=>{let T=null;const N=70,B=24
  const worth=(o,w,b,n)=>{let v=o.out*at(w-1,b-1,n);for(let i=0;i<5;i++)v+=o.r[i]*at(w,b-1,n-[0,1,2,4,6][i]);return v}
  return {at:(w,b,n)=>{if(!T)make();return at(w,b,n)},worth:(o,w,b,n)=>{if(!T)make();return worth(o,w,b,n)}}
 })()
-const daring={Destroyer:.018,Tailender:.022,Finisher:.01,Innovator:.015,Technician:-.005,Anchor:-.030}
 // What he makes of it. `fit` is the truth, the answer comes from what he sees.
 function weigh({fit,hidden,gap,type,man,aggro,panic}){
  const sharp=clamp(man.skill-(type==='Tailender'?.25:0)+.12*settled(man)),calm=steady()
  const seen=clamp(fit+hidden+bell()*lerp(.34,.13,sharp))
  const w=10-outs,n=target-score,tight=winOdds.at(w,balls,n),room=.25+3*tight*(1-tight)// nothing to play for, nothing to lean on
- const lean=((daring[type]||0)+.12*(aggro-.45)+.035*calm-.03*bowlerMood()-.030)*room
+ const {daring,patience,respect,form,keep}=strengthOf(man).mind
+ const lean=(.013*(daring-3)+.12*(aggro-.45)+.012*form*calm-.011*respect*bowlerMood()-.012*patience*(1-settled(man))-.012)*room
  const shaky=(.032+.05*(1-sharp)+.012*(1-settled(man))+(panic?.10:0))*room
  let best=0,top=-1;const v=[]
- for(let way=0;way<3;way++){const s=winOdds.worth(oddsFor(way,seen,gap),w,balls,n)+[-.25,0,1][way]*lean+bell()*shaky;v.push(s);if(s>top){top=s;best=way}}
+ for(let way=0;way<3;way++){const o=oddsFor(way,seen,gap),s=winOdds.worth(o,w,balls,n)-.05*(keep-3)*o.out*room+[-.25,0,1][way]*lean+bell()*shaky;v.push(s);if(s>top){top=s;best=way}}
  return {way:best,seen,v}
 }
 // How far this is from comfortable, for him, now.

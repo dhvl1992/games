@@ -216,7 +216,7 @@ function showDraft(){
   const n=b.mine.length
   $('situation').innerHTML='Defend <em>'+(target-score)+'</em> off <em>'+balls+'</em>'
   $('sides').innerHTML=shirtIcon(kits.bowl)+'<b>'+mine.name+'</b><i>v</i><button id="otherCaptain" aria-label="Play another team"'+(b.done?' disabled':'')+'><b>'+his.name+'</b></button>'+shirtIcon(kits.bat)
-  draftBox.innerHTML=pitchLine()+'<i>•</i>'+(10-outs)+' wickets left</div><div class="theirs"><small>They bat</small>'+b.his.map(m=>'<span>'+face(m)+'<b>'+m.name+'</b><small>'+batsAs[m.bats][0]+'</small></span>').join('')+'</div>'
+  draftBox.innerHTML=pitchLine()+'<i>•</i>'+(10-outs)+' wickets left</div><div class="theirs"><small>They bat</small>'+b.his.map((m,i)=>'<span role="button" tabindex="0" data-his="'+i+'" aria-label="'+m.name+', what he can hit">'+face(m)+'<b>'+m.name+'</b><small>'+batsAs[m.bats][0]+'</small></span>').join('')+'</div>'
    +'<div class="pickhead"><b>Pick 3 bowlers</b><span>'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span></div>'
    +'<div id="cards" class="'+(b.pool.length<5?'four':b.pool.length>6?'many':'')+'">'+b.pool.map((m,i)=>cardOf(m,i,b.mine.includes(m)?'mine':'','<span class="kind" title="'+kindName[m.kind]+'">'+kindIcon[m.kind]+'</span>')).join('')+'</div>'
    // A tap picks him, another tap puts him back. Nothing is final until you press the button.
@@ -262,6 +262,9 @@ let holdTimer=0,longPress=false,wentAt=-1e4
 const cardAt=e=>e.target.closest?.('.card')
 draftBox.addEventListener('pointerdown',e=>{const c=cardAt(e);longPress=false;clearTimeout(holdTimer);if(c)holdTimer=setTimeout(()=>{longPress=true;buzz(12);about((board.done?squad:board.pool)[c.dataset.i])},380)})
 for(const n of ['pointerup','pointercancel','pointerleave'])draftBox.addEventListener(n,()=>clearTimeout(holdTimer))
+// A tap on one of their batters opens his card: what he hits well, and what he does not.
+draftBox.addEventListener('click',e=>{const c=e.target.closest('[data-his]');if(c&&board?.his?.[c.dataset.his]){sound('tap');about(board.his[c.dataset.his],true)}})
+draftBox.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset?.his!=null){e.preventDefault();e.target.click()}})
 draftBox.addEventListener('contextmenu',e=>{e.preventDefault();const c=cardAt(e);if(c&&!longPress&&!sheet.open){longPress=true;about((board.done?squad:board.pool)[c.dataset.i])}})
 draftBox.addEventListener('click',e=>{
  const b=e.target.closest('button');clearTimeout(holdTimer);if(longPress){longPress=false;return}
@@ -277,8 +280,10 @@ draftBox.addEventListener('click',e=>{
 })
 function openSheet(html){sheet.innerHTML=html;if(!sheet.open)sheet.showModal();document.activeElement?.blur()}
 sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('.shut'))sheet.close()})
-function about(m){
- openSheet('<div class="who">'+face(m)+'<div><h1>'+m.name+'</h1><p>'+(m.arm<0?'Left-arm · ':'')+kindName[m.kind]+' · '+m.word+'</p></div></div><p class="plus">'+m.good+'</p><p class="minus">'+m.bad+'</p><p class="bats">Bowls: '+namesOfBalls(m.craft).join(' · ')+'</p><p class="bats">Batting: '+batsAs[m.bats][0].toLowerCase()+'</p><button class="primary shut">OK</button>')
+// What he can hit, as dots. How he thinks is not on the card: that is for you to find out.
+const batDots=m=>{const b=strengthOf({id:m.id,bats:m.bats}).body;return '<dl class="dots">'+ballKinds.map(([k,w])=>'<div><dt>'+w+'</dt><dd role="img" aria-label="'+b[k]+' of 5">'+[1,2,3,4,5].map(i=>'<i'+(i<=b[k]?' class="on"':'')+'></i>').join('')+'</dd></div>').join('')+'</dl>'}
+function about(m,bats=false){// bats: he comes to bat against you, so only that matters
+ openSheet('<div class="who">'+face(m)+'<div><h1>'+m.name+'</h1><p>'+(bats?batsAs[m.bats][0]:(m.arm<0?'Left-arm · ':'')+kindName[m.kind]+' · '+m.word)+'</p></div></div>'+(bats?'':'<p class="plus">'+m.good+'</p><p class="minus">'+m.bad+'</p><p class="bats">Bowls: '+namesOfBalls(m.craft).join(' · ')+'</p><p class="bats">Batting: '+batsAs[m.bats][0].toLowerCase()+'</p>')+batDots(m)+'<button class="primary shut">OK</button>')
 }
 // The ladder: where you are and what comes next.
 levelBox.onclick=()=>{

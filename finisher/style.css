@@ -278,3 +278,5 @@ body:not(.picking) #rank{display:none}.drafting:not(.ownfield) #fieldset{visibil
 .scorecard h1{display:flex;justify-content:space-between;gap:12px;font-size:25px}.scorecard h1 em{font-style:normal;color:var(--lime)}
 .scorecard table{width:100%;border-collapse:collapse;margin-top:12px;font:18px/1.2 Bar}.scorecard th{text-align:left;font-weight:400;padding:5px 0}.scorecard td{text-align:right;width:40px;padding:5px 0 5px 4px}
 .scorecard tr+tr{border-top:1px solid #ffffff1c}.scorecard tr:first-child{color:var(--soft);font-size:15px}.scorecard small{display:block;font-size:14px;color:var(--soft)}.scorecard .in th{color:var(--lime)}.scorecard .past{color:var(--soft);font-size:15px}
+/* what a batter can hit, as dots */
+#sheet .dots{display:grid;grid-template-columns:1fr 1fr;gap:7px 20px;margin:10px 0 2px}#sheet .dots div{display:flex;justify-content:space-between;align-items:center;gap:8px}#sheet .dots dt{font:16px/1.1 Bar;opacity:.85}#sheet .dots dd{display:flex;gap:3px;margin:0}#sheet .dots i{width:8px;height:8px;border-radius:50%;background:#ffffff2e}#sheet .dots .on{background:var(--lime)}
