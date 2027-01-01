@@ -23,7 +23,8 @@ const straightDrive={
  // inside: how much closer to the body the hands pass at the ball (metres), so that the elbow, the grip and the toe of the bat are one line for the bowler.
  // free: when the elbow may leave that line, near the finish. lean: how much it leans away from the face until then.
  // around: how far the hands swing out after the ball. headAway: how soon the head is beside the bat, so that the straight arm does not touch the helmet (seconds).
- cock:[[-.205,[123]],[-.14,[165]],[-.05,[162]],[0,[175]],[.1,[165]]],lag:1.45,upright:.05,inside:.04,free:[.12,.25],lean:.14,around:-.10,headAway:.08,
+ // reach: how far the hands push out to the bowler after the ball (metres). settle: less lets the bat rise more slowly. So from the side the grip stays a touch in front of the line.
+ cock:[[-.205,[123]],[-.14,[165]],[-.05,[162]],[0,[175]],[.1,[165]]],lag:1.45,upright:.05,inside:.04,free:[.12,.25],lean:.25,around:-.14,headAway:.08,reach:.15,settle:3.4,
  trail:[[-1,-.3,-.3],[-1,.2,0],[-.5,-1,.3],[.2,-1,.4]],
  topHand:[.082,1.227,.077],finishHand:[.975,1.35,-.041],
  raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.97,.24],
@@ -71,7 +72,9 @@ function driveBody(D,P,t,strike,step){
  hip[0]+=dx
  hip[2]+=dz
  const yaw=turn(D.hips,1.1,.8),chest=turn(D.chest,1.3,D.chestLead||.60)
- const [x,z]=mix(D.neck,i===1?u**1.35:ease(D.headAway?clamp(t/D.headAway):u))
+ let [x,z]=mix(D.neck,i===1?u**1.35:ease(u))
+ // The head goes beside the bat early, while the chest stays forward over the ball.
+ if(D.headAway&&i===2)z=mix(D.neck,ease(clamp(t/D.headAway)))[1]
  // The game has three spine links. Share lean between pelvis and trunk.
  const lean=Math.asin(hypot(x,z)/.52)*(1-(D.tall?.25*smooth(.50,.72,ball[1])*smooth(D.top,0,t):0)),side=Math.atan2(x,z)-yaw
  P.hip=hip
@@ -214,7 +217,7 @@ function batPath(D,sw,t,stance){
  const end=!before&&D.dead?d0.clone():new V(...(before?D.raised:D.stop?D.stop(s.turn):D.end)).normalize()
  const u=before?clamp(1-t/D.top):clamp(t/D.finish)
  const a=d0.angleTo(mid),b=mid.angleTo(end)
- const arc=(a+b)*(before?D.dead?1-ease(u):1-u**(D.lag||1.13):1-(1-u)**5)
+ const arc=(a+b)*(before?D.dead?1-ease(u):1-u**(D.lag||1.13):1-(1-u)**(D.settle||5))
  const first=between3(d0,mid,clamp(arc/max(a,.001)))
  const d=arc<=a?first.clone():between3(mid,end,clamp((arc-a)/max(b,.001)))
  const n=n0.clone().applyQuaternion(new Q4().setFromUnitVectors(d0,first))
@@ -231,7 +234,7 @@ function batPath(D,sw,t,stance){
   // A dead bat has nowhere to go: it only gives a little.
   if(!D.dead){
    hand.z+=(D.around??.060)*sin(PI*u)**2+.045*ease(u)
-   hand.x+=.036*sin(PI*u)**2
+   hand.x+=(D.reach??.036)*sin(PI*(D.reach?u**.8:u))**2
   }
  }
  if(t<D.top)liftBat(D,t,from,hand,d,n)
