@@ -68,14 +68,16 @@ function trackSwing(D,sw,t,stance){
   const add=(at,h,d,n)=>out.push([at,[...h.toArray(),...d.toArray(),...n.toArray()]])
   add(0,s.grip,s.d,s.n)
   for(const side of [-1,1]){
-   const {hand,d,n}=strikeAt(s,side*.014)
-   add(side*.014,hand,d,n)
+   const {hand,d,n}=strikeAt(s,side*(side<0&&D.pin||.014))
+   add(side*(side<0&&D.pin||.014),hand,d,n)
    const marks=D.track.filter(r=>r[0]*side>0).sort((a,b)=>side*(a[0]-b[0]))
    for(const [at,h,dir,face] of marks){
     // To a ball at the chest the blade comes down flatter, clear of the helmet.
     const flat=D.stretch&&at<0&&at>-.1?max(0,rise):0
     const low=D.gloves&&at>0&&at<.1?max(dir[1],s.d.y-.08):dir[1]// a level bat does not dip after the ball
-    const next=new V(dir[0],low-.75*flat,dir[2]+.65*flat).normalize()
+    // late: just before the ball the blade already has the slope that this ball needs, higher balls a flatter one.
+    const late=D.late&&at<0&&at>-.05?(s.d.y-D.late[0])*D.late[1]:0
+    const next=new V(dir[0]+(D.late&&at<0&&at>-.05?(s.d.x-.55)*D.late[1]*.5:0),low+late-.75*flat,dir[2]+.65*flat).normalize()
     const look=new V(...face);look.addScaledVector(next,-look.dot(next)).normalize()
     const w=side<0?1-smooth(-.06,-.14,at):1-smooth(.06,.30,at)*.7
     add(at,new V(h[0]+forward,side<0?min(h[1]+rise*w,max(h[1],D.cap||9)):h[1]+rise*w,h[2]+across+.35*flat),next,look)

@@ -32,7 +32,7 @@ const fineCost=[];
 const armP=new V(),armInside=(S,E,W)=>max(0,.046-bodyGap(E))+max(0,.040-bodyGap(armP.copy(E).lerp(W,.5)))*.8+max(0,.026-bodyGap(armP.copy(S).lerp(E,.72)))*.8;
 // Find the elbow. want: where it would like to point.
 // low: he is only waiting, so the elbow hangs. shy: how early an elbow makes room for a chest that turns towards it.
-function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=0,fine=false,cock=0,line=0,out=0,side=0){
+function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=0,fine=false,cock=0,line=0,out=0,side=0,spot=null){
  // fine: a number below 1 is a speed limit for the elbow, so that it cannot snap from one bend to another.
  if(fine)step*=fine
  const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26;cq.copy(f.b.chest.quaternion).invert();
@@ -72,7 +72,8 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=
   // cock: the angle between the bat and the forearm that the wrist holds, in radians.
   // line: how strongly the forearm keeps in line with the blade for the bowler, the grip a touch inside. out: how far the elbow may lean away from the face.
   // side: how strongly the elbow stays behind the line of the blade, seen from the side, so the grip is the part nearest the bowler.
-  const c=shape+(line?line*abs((E1.z-o.W.z)/L2+d.z*.8+out)+line*side*max(0,(E1.x-o.W.x)/L2+d.x):0)+(cock?abs(g2.copy(E1).sub(o.W).angleTo(d)-cock)*6+15*max(0,E1.y-S.y+0.04):0)+max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+inside*170+(shy?max(0,.13-bodyGap(E1))*shy:0)+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
+  // spot: where the elbow should be, seen from the shoulder (metres), and how strongly.
+  const c=shape+(spot?spot[3]*Math.hypot(E1.x-S.x-spot[0],E1.y-S.y-spot[1],E1.z-S.z-spot[2]):0)+(line?line*abs((E1.z-o.W.z)/L2+d.z*.8+out)+line*side*max(0,(E1.x-o.W.x)/L2+d.x):0)+(cock?abs(g2.copy(E1).sub(o.W).angleTo(d)-cock)*6+15*max(0,E1.y-S.y+0.04):0)+max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+inside*170+(shy?max(0,.13-bodyGap(E1))*shy:0)+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
   if(fine)fineCost[k]=c;
   if(c<best){best=c;ang=th;pick=k}
  }
