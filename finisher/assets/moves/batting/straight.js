@@ -9,7 +9,7 @@ const straightDrive={
  start:-.440,lift:-.415,top:-.205,plant:-.100,heelUp:.100,finish:.230,hold:.930,
  sweet:[.942,.320,.085],tipSpeed:19.2,
  pelvis:[[.035,.906,-.319],[.195,.850,-.321],[.371,.832,-.336],[.419,.865,-.270]],
- neck:[[.014,.262],[.224,.186],[.359,.118],[.154,.27]],
+ neck:[[.014,.262],[.224,.186],[.359,.135],[.154,.27]],
  hips:[2.369,9.916,31.296,45.081],chest:[9.693,-16.678,48,65],
  tilt:[5.527,14.181,-15.019,-26],
  front:[[.19,-.22,0,15],[.60,-.105,.03,57],[.69,-.085,0,86],[.69,-.085,0,86]],
@@ -18,11 +18,12 @@ const straightDrive={
  lead:[[.4,-.5,.3],[.8,-.4,.5],[.8,.8,.3],[.70,1.6,-.25]],
  // Seen from the side the front arm is an L: the blade, the grip and the forearm are one nearly straight line, and the elbow is the corner that pulls it.
  // The elbow goes down a little, then forward, then up to the shoulder at the ball.
- bend:[[-.44,[.4,-.5,.3]],[-.205,[.8,-.4,.5]],[-.13,[1,.1,.3]],[-.06,[.8,-.1,.1]],[0,[.8,.4,-.1]],[.07,[.8,.5,-.3]],[.15,[.8,.8,-.3]],[.25,[.70,1.6,-.25]]],high:-.10,
+ bend:[[-.44,[.4,-.5,.3]],[-.205,[.8,-.4,.5]],[-.13,[1,.1,.3]],[-.06,[.8,-.1,.1]],[0,[.8,.4,-.1]],[.07,[.3,1,.3]],[.15,[.5,1.2,.3]],[.25,[.70,1.6,-.25]]],high:-.10,
  // cock: the angle in degrees between the blade and the forearm. lag: how long the blade waits behind the hands. upright: the front shin at the ball.
  // inside: how much closer to the body the hands pass at the ball (metres), so that the elbow, the grip and the toe of the bat are one line for the bowler.
- // free: when the elbow leaves that line after the ball, before it comes near the helmet.
- cock:[[-.205,[123]],[-.14,[165]],[-.05,[162]],[0,[175]],[.03,[165]],[.1,[110]]],lag:1.45,upright:.05,inside:.04,free:[0,.05],
+ // free: when the elbow may leave that line, near the finish. lean: how much it leans away from the face until then.
+ // around: how far the hands swing out after the ball. headAway: how soon the head is beside the bat, so that the straight arm does not touch the helmet (seconds).
+ cock:[[-.205,[123]],[-.14,[165]],[-.05,[162]],[0,[175]],[.1,[165]]],lag:1.45,upright:.05,inside:.04,free:[.12,.25],lean:.14,around:-.10,headAway:.08,
  trail:[[-1,-.3,-.3],[-1,.2,0],[-.5,-1,.3],[.2,-1,.4]],
  topHand:[.082,1.227,.077],finishHand:[.975,1.35,-.041],
  raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.97,.24],
@@ -70,7 +71,7 @@ function driveBody(D,P,t,strike,step){
  hip[0]+=dx
  hip[2]+=dz
  const yaw=turn(D.hips,1.1,.8),chest=turn(D.chest,1.3,D.chestLead||.60)
- const [x,z]=mix(D.neck,i===1?u**1.35:ease(u))
+ const [x,z]=mix(D.neck,i===1?u**1.35:ease(D.headAway?clamp(t/D.headAway):u))
  // The game has three spine links. Share lean between pelvis and trunk.
  const lean=Math.asin(hypot(x,z)/.52)*(1-(D.tall?.25*smooth(.50,.72,ball[1])*smooth(D.top,0,t):0)),side=Math.atan2(x,z)-yaw
  P.hip=hip
@@ -229,7 +230,7 @@ function batPath(D,sw,t,stance){
   // Take the handle around the outside of the peak, then hold it still.
   // A dead bat has nowhere to go: it only gives a little.
   if(!D.dead){
-   hand.z+=.060*sin(PI*u)**2+.045*ease(u)
+   hand.z+=(D.around??.060)*sin(PI*u)**2+.045*ease(u)
    hand.x+=.036*sin(PI*u)**2
   }
  }
