@@ -41,7 +41,7 @@ const squareCut={
 // makes room for every ball (apart).
 const makeRoom=(D,y)=>D.apart?D.apart(y):D.stretch*smooth(.72,1.02,y)
 // Slanted out to the ball, the gloves are to leg of it. The body goes part of the way with them.
-const bodyAcross=(D,ball,grip)=>D.follow?D.follow*(ball-grip-.10):0
+const bodyAcross=(D,ball,grip)=>D.follow?D.follow*(ball-grip-.10)-(D.leg||0):0
 // He stays further behind a ball that climbs, so his arms can straighten.
 const stayBack=(D,y)=>(D.back||0)*smooth(.28,.60,y)
 // Gloves further towards the bowler: the body goes with them.
