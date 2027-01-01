@@ -33,6 +33,8 @@ const armP=new V(),armInside=(S,E,W)=>max(0,.046-bodyGap(E))+max(0,.040-bodyGap(
 // Find the elbow. want: where it would like to point.
 // low: he is only waiting, so the elbow hangs. shy: how early an elbow makes room for a chest that turns towards it.
 function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=0,fine=false,cock=0,line=0,out=0,side=0){
+ // fine: a number below 1 is a speed limit for the elbow, so that it cannot snap from one bend to another.
+ if(fine)step*=fine
  const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26;cq.copy(f.b.chest.quaternion).invert();
  const spine0=f.b.hips.position,spine1=f.b.chest.position;bodyNow(f);let best=1e9,ang=0,least=9,pick=0;
  // Transport the bend direction itself. A saved angle flips its elbow
