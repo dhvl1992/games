@@ -241,12 +241,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert kept is None or 3.8 < kept['after'] < 5.6 and abs(kept['plays'] - kept['after']) < .2 and kept['pieces'][1] is False, kept
     # A fast ball swings so far that you see it, the way you chose, more under clouds; the spot you aim at stays the spot; no crowd of wides.
     swing = page.evaluate('''()=>{const out={},R=Math.random,kept=[weather,active,surfaceType,wind.x,wind.z,shot,{...selection}];let n=77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
-      active=2;surfaceType=0;wind.x=wind.z=0;const man=bowlers[2],who=attack[2].who;bowlers[2]=attack[2].who={...manOf(Object.keys(crew).find(i=>manOf(i).kind===2)),arm:1,craft:''};around=false
+      active=2;surfaceType=0;wind.x=wind.z=0;const man=bowlers[2],who=attack[2].who;bowlers[2]=attack[2].who={...manOf(Object.keys(crew).find(i=>manOf(i).kind===2)),arm:1,craft:''};around=false;const facing=striker;striker={...striker,bat:1}// a right-hander: to a left-hander it swings away less
       for(const sky of [0,1])for(const w of [-1,0,1]){weather=sky;let off=0,wide=0,miss=0
        for(let i=0;i<120;i++){balls=12;history=[];shot=null;stance=readBatter();commit();selection={x:.12,L:5.4,speed:140,swing:w,kind:''};shot={release:releaseOf(),batter:striker,auto:0};const s=shot=decide(),m=batSide(),o=incomingPosition(s,0,new V()).clone(),a=incomingPosition(s,.02,new V()).clone(),e=incomingPosition(s,s.first,new V()).clone()
         off+=(e.x-o.x-(a.x-o.x)/(a.z-o.z)*(e.z-o.z))*m/120;miss+=(e.x*m-.12)/120;wide+=s.wide?1:0}
        out[sky+' '+w]=[+off.toFixed(3),+miss.toFixed(3),wide]}
-      bowlers[2]=man;attack[2].who=who;Math.random=R;[weather,active,surfaceType,wind.x,wind.z,shot]=kept;selection=kept[6];return out}''')
+      striker=facing;bowlers[2]=man;attack[2].who=who;Math.random=R;[weather,active,surfaceType,wind.x,wind.z,shot]=kept;selection=kept[6];return out}''')
     print('Swing', swing, flush=True)
     assert swing['0 1'][0] > .2 and swing['0 -1'][0] < -.12 and abs(swing['0 0'][0]) < .08, swing
     assert swing['1 1'][0] > swing['0 1'][0] + .05 and swing['1 -1'][0] < swing['0 -1'][0] - .05, swing
