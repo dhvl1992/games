@@ -136,7 +136,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     kinds = page.evaluate('''()=>{
       const R=Math.random,out=[];let N=5;Math.random=()=>((N=Math.imul(N,1664525)+1013904223>>>0)/4294967296);const keep=[seenBalls,board];
       for(const kind of [0,1,2]){const o=[0,0,0]
-       for(const id of Object.keys(crew).filter(i=>manOf(i).kind===kind))for(let j=0;j<45;j++){
+       for(const id of Object.keys(crew).filter(i=>manOf(i).kind===kind))for(let j=0;j<150;j++){
         redraft=false;drawMatch();level=0;const me=manOf(id);board.team='jigri';do board.rival=teams[pick(8)].id;while(teamOf(board.rival).men.includes(id));if(board.rival==='jigri')board.team='nirma'
         meetThem();board.mine=[me,...board.pool.filter(m=>m.id!==id)].slice(0,3);dealTeams();active=kind;bowlers=[me,me,me];attack[kind].who=me;history=[];balls=18-6*pick(3);fieldPick=1;around=false;seenBalls=[];newMind()
         for(let k=0,b=0;b<6&&outs<10&&k<14;k++){shot=null;arrange();stance=readBatter();commit()
