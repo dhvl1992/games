@@ -8,7 +8,7 @@ const person=(name,num,tone,face,hands={})=>({id:name.toLowerCase(),name,num,ton
 const people=[
  person('Dhaval','18',0,0),person('Kamal','14',1,4,{bat:-1,arm:-1}),person('Jatin','21',2,1),person('Pritesh','9',0,3,{arm:-1}),person('Mitul','4',3,0),
  person('Rahul','11',0,4),person('Jay','8',2,3),person('Nimit','41',4,5),person('Kiran','23',1,1),person('Divyesh','10',0,1),
- person('Jigar','7',2,0,{bat:-1,arm:-1}),person('Parth','15',3,4),person('Swapnil','19',1,3),person('Arnav','32',4,0),person('Jimmy','17',0,5),
+ person('Jigar','4',2,0,{bat:-1,arm:-1}),person('Parth','15',3,4),person('Swapnil','19',1,3),person('Arnav','32',4,0),person('Jimmy','17',0,5),
  person('Vishal','5',2,4),person('Dipesh','27',3,1,{arm:-1}),person('Chandu','36',1,0,{id:'chandrahas'}),person('Mitesh','12',4,3),person('Jugal','20',1,3,{bat:-1}),
  person('Dhavu-Evil','66',3,5,{id:'dhavuevil'}),person('Vansh','3',0,0),person('Heet','99',4,1),person('Nilu','24',2,0),person('Ronu','28',3,3,{bat:-1}),
  person('Vaibhav','13',1,5,{bat:-1,arm:-1}),person('Chintu','45',4,4),person('SK','1',2,5),person('Mahesh','30',0,1,{arm:-1}),person('Yogesh','26',3,0)

@@ -12,6 +12,8 @@ function show(t,broken=0,focus,size=9,rest=0){
  if(timed&&same&&t<poseTime-1e-6)for(const p of players)p.snap=p.fresh=true
  const dt=clamp(timed&&same?t-poseTime:now-lastPose,0,.1)
  const picDt=clamp(now-lastPose,0,.05);
+ // The phone missed a few frames: nothing to melt together, or arms and legs would be stretched on the way.
+ if(now-lastPose>.12&&phase==='replay')melt.men.clear();
  posePhase=phase;poseTime=t;lastPose=now
  if(timed&&shot?.decided&&!hitter.moving)stepOut(shot,t)
  if(phase!=='choose')poseBowlerWhen(t,dt);

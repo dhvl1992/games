@@ -366,7 +366,7 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   }
   f.pose(P)};
  place2();
- const plain=d.clone();
+ const plain=d.clone(),p0=hitter.position;
  if(bat||m){// joints and body have the last word, except at the moment of contact
   const free=1-near,head=new V(),spine=new V(),pt=new V(),u=new V();
   for(let i=0;i<4;i++){
@@ -379,6 +379,8 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
    // The blade goes round the head and the trunk, never through them.
    head.set(0,.12,0).applyQuaternion(f.b.head.quaternion).add(f.b.head.position);
    for(let r=.12;r<=.84;r+=.12){pt.copy(hand).addScaledVector(d,r);
+    // Deep in his crease the bat goes up and over the stumps behind him, not through them.
+    if(r>.3){const z=p0.z-pt.x*m,x=abs(p0.x+pt.z*m);if(z>9.88&&z<10.2&&x<.23&&pt.y<.84)d.y+=(.84-pt.y)/r*free}
     const h=pt.distanceTo(head);if(h<.25)d.addScaledVector(pt.clone().sub(head).normalize(),(.25-h)/max(.3,r)*free);
     const A=f.b.hips.position,C=f.b.chest.position,ax=C.clone().sub(A),t=clamp(pt.clone().sub(A).dot(ax)/ax.lengthSq(),-.1,1.5);spine.copy(A).addScaledVector(ax,t);
     if(r>=.24&&free>0){
