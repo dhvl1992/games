@@ -213,8 +213,10 @@ function batPath(D,sw,t,stance){
  const d0=vec(s.d),n0=vec(s.n),grip=spot(s.grip),ball=spot(s.ball)
  const from=[aim.at(stance[0]),aim.into(stance[1]),aim.into(stance[2])]
  const before=t<0
- const mid=before?new V(...D.down).normalize():D.dead?d0.clone():new V(...D.through).normalize()
- const end=!before&&D.dead?d0.clone():new V(...(before?D.raised:D.stop?D.stop(s.turn):D.end)).normalize()
+ // plane: the blade comes down along the pitch, not along the line of the stroke, so the bowler sees it end on.
+ const along=v=>D.plane?aim.into(v):v
+ const mid=before?new V(...along(D.down)).normalize():D.dead?d0.clone():new V(...D.through).normalize()
+ const end=!before&&D.dead?d0.clone():new V(...(before?along(D.raised):D.stop?D.stop(s.turn):D.end)).normalize()
  const u=before?clamp(1-t/D.top):clamp(t/D.finish)
  const a=d0.angleTo(mid),b=mid.angleTo(end)
  const arc=(a+b)*(before?D.dead?1-ease(u):1-u**(D.lag||1.13):1-(1-u)**(D.settle||5))
@@ -226,7 +228,7 @@ function batPath(D,sw,t,stance){
  const hand=!before&&D.dead?grip.clone().add(new V(...D.dead)):shift(before?D.topHand:D.rest?D.rest(s.turn):D.finishHand)
  if(before){
   hand.lerp(grip,D.dead?ease(clamp(u*(D.early||1))):.9*ease(u)+.1*u)
-  hand.z+=.045*sin(PI*u)**2
+  hand.z+=(D.tuck??.045)*sin(PI*u)**2
   if(D.dip)hand.y-=D.dip*sin(PI*u)**2
  }else{
   hand.lerp(grip,D.dead?1-ease(u):(1-u)**2)
@@ -239,7 +241,7 @@ function batPath(D,sw,t,stance){
  }
  if(t<D.top)liftBat(D,t,from,hand,d,n)
  if(abs(t)<.036){
-  const q=strikeAt(s,t),w=1-smooth(.006,before?.036:.018,abs(t))
+  const q=strikeAt(s,t),w=1-smooth(.006,before?D.plane||.036:.018,abs(t))
   hand.lerp(spot(q.hand),w);d.lerp(vec(q.d),w).normalize();n.lerp(vec(q.n),w).normalize()
  }
  return {hand:new V(...aim.back(hand.toArray())),d:new V(...aim.out(d.toArray())),n:new V(...aim.out(n.toArray()))}
