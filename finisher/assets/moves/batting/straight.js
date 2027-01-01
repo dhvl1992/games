@@ -16,11 +16,11 @@ const straightDrive={
  // Rear shoe rolls continuously from the top through contact.
  rearStart:[-.19,-.22,0,-3],rearEnd:[-.19,-.22,.26,71],
  lead:[[.4,-.5,.3],[.8,-.4,.5],[.8,.8,.3],[.70,1.6,-.25]],
- // The front arm is an L while the bat comes down and goes through: the upper arm hangs from the shoulder, the elbow is the low corner and the
- // forearm goes across to the grip. Only when the bat is past does the elbow come up into the finish.
- bend:[[-.44,[.4,-.5,.3]],[-.205,[.8,-.4,.5]],[-.09,[.4,-1,.1]],[0,[.35,-1,-.5]],[.07,[.3,-.9,-.7]],[.15,[.5,-.35,-1]],[.25,[.70,1.6,-.25]]],high:-.10,
- // The bat, the grip and the forearm come down as one piece: the wrist keeps its angle (degrees) until the ball, and the bat waits behind the hands.
- cock:[[-.205,[123]],[-.03,[115]],[0,[105]],[.1,[95]]],lag:1.45,upright:.22,
+ // Seen from the side the front arm is an L: the blade, the grip and the forearm are one nearly straight line, and the elbow is the corner that pulls it.
+ // The elbow goes down a little, then forward, then up to the shoulder at the ball.
+ bend:[[-.44,[.4,-.5,.3]],[-.205,[.8,-.4,.5]],[-.13,[1,.1,.3]],[-.06,[.8,-.1,.1]],[0,[.8,.4,-.1]],[.07,[.8,.5,-.3]],[.15,[.8,.8,-.3]],[.25,[.70,1.6,-.25]]],high:-.10,
+ // cock: the angle in degrees between the blade and the forearm. lag: how long the blade waits behind the hands. upright: the front shin at the ball.
+ cock:[[-.205,[123]],[-.14,[165]],[-.05,[158]],[0,[148]],[.05,[135]],[.1,[120]]],lag:1.45,upright:.22,
  trail:[[-1,-.3,-.3],[-1,.2,0],[-.5,-1,.3],[.2,-1,.4]],
  topHand:[.082,1.227,.077],finishHand:[.975,1.35,-.041],
  raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.98,.21],
