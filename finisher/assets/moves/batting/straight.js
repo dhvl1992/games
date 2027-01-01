@@ -65,7 +65,7 @@ function driveBody(D,P,t,strike,step){
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
  hip[0]+=forward*shift-.022*shift
  hip[1]-=.021*shift
- hip[1]+=(D.kneel?clamp((grip[1]-D.level)*.5,-.01,.05)+(D.kneel.rise||0)*smooth(.60,1.10,ball[1]):clamp((grip[1]-.937)*.52,-.09,.055))*shift
+ hip[1]+=(D.kneel?clamp((grip[1]-D.level)*.5,-.01,.05)+(D.kneel.rise||0)*smooth(.60,1.10,ball[1]):clamp((grip[1]-.937)*(D.rise?.52+D.rise*2:.52),-.09,.055+(D.rise||0)))*shift
  hip[2]+=.33+(across-.33)*shift
  // Like the main leg solver, apply a reach adjustment to the whole base.
  const dx=clamp(move[0],-.06,.06)*shift,dz=clamp(move[2],-.06,.06)*shift

@@ -353,7 +353,7 @@ function swingArms(f,P,m,bat,rel,idle,soften=1/60){
   const arms=()=>[top,low].map(s=>{
    const grip=hand.clone().addScaledVector(d,s===top?0:.125)
    const follow=drive&&!drive.track&&s===top?max(0,rel+(drive.high||0))*(1-down):0
-   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,drive?.dead&&rel>.02&&!down?0:step,crown,follow,drive?.aside,drive?.track?20:0,!!drive?.bend&&s===top,drive?.cock&&s===top&&rel>drive.top&&rel<=.1?track(drive.cock,rel)[0]*rad:0,drive?.cock&&s===top?24*smooth(-.09,-.03,rel)*(1-smooth(...drive.free,rel)):0,drive?.cock?drive.lean*smooth(0,.03,rel):0)
+   const r=holdArm(f,s,grip,d,s===top?wantT:wantL,prior?.[s],lead<-.5,drive?2.4:sweep,drive?.dead&&rel>.02&&!down?0:step,crown,follow,drive?.aside,drive?.track?20:0,!!drive?.bend&&s===top,drive?.cock&&s===top&&rel>drive.top&&rel<=.1?track(drive.cock,rel)[0]*rad:0,drive?.cock&&s===top?24*smooth(-.09,-.03,rel)*(1-smooth(...drive.free,rel)):0,drive?.cock?drive.lean*smooth(0,.03,rel):0,drive?.side||0)
    hold[s]=r.pole
    P[s+'H']=r.W.toArray()
    P[s+'E']=r.pole.toArray()
