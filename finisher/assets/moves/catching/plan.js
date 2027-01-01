@@ -74,7 +74,7 @@ function planCatch(s){
   if(p===bowler||short<.5||short>(crunch()?3.3:2.6))return null;
   act.kind='dive';act.lost=true;act.far=far-short+.5;act.end.set(f.start.x+act.dir[0]*act.far,.10,f.start.z+act.dir[1]*act.far);
  }else if(p===bowler)act.kind=air||far<.6?'take':'pick';
- else if(p===keeper&&s.miss)act.kind=abs(end.x-s.keep.met)>.95?'dive':'take';// side-steps, never crossing his feet
+ else if(p===keeper&&s.miss){act.kind=abs(end.x-s.keep.met)>.95?'dive':h>2.24?'leap':'take';act.one=act.kind==='leap'}// side-steps, never crossing his feet. A high one he jumps for
  else if(close)act.kind=air&&p.slot&&h>2.2?'leap':air||s.miss?far>.80?'dive':'take':far<=.95?'take':short>.45&&quick>10?'dive':'pick';// a step and his arms reach that far. A slow ball he walks to
  else if(air&&s.drop){act.kind=s.drop.kind;act.one=!!s.drop.one;act.run=!!s.drop.run;act.fly=!!s.drop.fly;act.fall=!!s.drop.fall;act.seat=!!s.drop.seat}
  else if(air)act.kind=far>1.4&&short>.30&&h<1.30?'dive':'take';

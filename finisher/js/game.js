@@ -204,7 +204,7 @@ for(const i of [0,1])$('extra'+i).onclick=()=>{
  if(phase!=='ready'||paused)return
  const id=extrasNow()[i].id,on=selection.kind!==id;selection.kind=on?id:'';sound('tap')
  markBack()
- const to=on?shortKind(id)&&selection.L<9?id==='bouncer'?9.2:9.4:id==='yorker'&&selection.L>1.9?1:null:null
+ const to=on?shortKind(id)&&selection.L<9?id==='bouncer'?9.2:9:id==='yorker'&&selection.L>1.9?1:null:null
  if(to)aimBack={from:selection.L,to},selection.L=to
  updateChoice()
 }

@@ -30,7 +30,7 @@ function trickOf(plan){
  if(id==='flight')Object.assign(o,{pace:-10,dip:.0034,top:3.4,more:1.15,strange:.15})// come and get it
  if(id==='cross')Object.assign(o,{dip:0,top:0,bounce:(Math.random()<.5?-1:1)*between(.07,.13),straight:true,strange:.14})// lands on seam or on leather
  if(id==='slower')Object.assign(o,{pace:quick?-31:-20,dip:.0022,top:2,straight:true,strange:.12})// the same arm, but it never arrives
- if(id==='bouncer')Object.assign(o,{pace:3,bounce:.02,straight:true,strange:.04})
+ if(id==='bouncer')Object.assign(o,{pace:3,bounce:0,straight:true,strange:.04})
  if(id==='yorker')Object.assign(o,{pace:1,strange:.02})
  if(id==='slowbouncer')Object.assign(o,{pace:quick?-27:-17,bounce:.05,dip:.0012,top:1,straight:true,strange:.12})// he is through the pull before it is there
  o.strange*=1-.4*min(2,o.seen)// he has seen it already
