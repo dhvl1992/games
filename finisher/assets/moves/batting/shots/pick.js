@@ -7,7 +7,9 @@ const pullFrom=1.12,pickupFrom=.72
 const driveTo=.48
 function pickShot({angle:a,length,spin,height:h,line:x,power,charge,type}){
  const full=length-(charge?1.3:0)<4.6,attack=power===2
- if(!power)return full?'defend':'block'
+ // A defence goes by the height of the ball: under the middle of the thigh he comes forward, above it he goes back.
+ // A shorter one that stays low is kept out on the front foot too.
+ if(!power)return h<(full?.58:.42)?'defend':'block'
  if(charge)return a>23?'inside':a< -42?(h<pickupFrom?'flick':'pickup'):'loft'
  if(spin&&length>1.35&&length<5.2&&h<.8&&h>.19&&a< -50&&x<.48){
   if(!attack&&a< -88)return 'paddle'
