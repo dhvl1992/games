@@ -20,10 +20,12 @@ const straightDrive={
  // The elbow goes down a little, then forward, then up to the shoulder at the ball.
  bend:[[-.44,[.4,-.5,.3]],[-.205,[.8,-.4,.5]],[-.13,[1,.1,.3]],[-.06,[.8,-.1,.1]],[0,[.8,.4,-.1]],[.07,[.8,.5,-.3]],[.15,[.8,.8,-.3]],[.25,[.70,1.6,-.25]]],high:-.10,
  // cock: the angle in degrees between the blade and the forearm. lag: how long the blade waits behind the hands. upright: the front shin at the ball.
- cock:[[-.205,[123]],[-.14,[165]],[-.05,[158]],[0,[148]],[.05,[135]],[.1,[120]]],lag:1.45,upright:.22,
+ // inside: how much closer to the body the hands pass at the ball (metres), so that the elbow, the grip and the toe of the bat are one line for the bowler.
+ // free: when the elbow leaves that line after the ball, before it comes near the helmet.
+ cock:[[-.205,[123]],[-.14,[165]],[-.05,[162]],[0,[175]],[.03,[165]],[.1,[110]]],lag:1.45,upright:.05,inside:.04,free:[0,.05],
  trail:[[-1,-.3,-.3],[-1,.2,0],[-.5,-1,.3],[.2,-1,.4]],
  topHand:[.082,1.227,.077],finishHand:[.975,1.35,-.041],
- raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.98,.21],
+ raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.97,.24],
  through:[.277,-.961,.02],end:[.59,-.81,-.008]
 }
 // A cover drive or an on drive is the same drive, aimed elsewhere. So the whole man is worked
@@ -55,7 +57,7 @@ function drivePhase(D,t){
 function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
- const across=D.room?clamp(grip[2]-.124+bodyAcross(D,ball[2],grip[2])-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
+ const across=D.room?clamp(grip[2]-.124+bodyAcross(D,ball[2],grip[2])-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)+(D.inside||0)
  const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])-stayBack(D,ball[1])+(D.track?bodyAlong(D,grip[0]-ball[0],ball[1]):0)
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
@@ -216,7 +218,7 @@ function batPath(D,sw,t,stance){
  const d=arc<=a?first.clone():between3(mid,end,clamp((arc-a)/max(b,.001)))
  const n=n0.clone().applyQuaternion(new Q4().setFromUnitVectors(d0,first))
  n.applyQuaternion(new Q4().setFromUnitVectors(first,d))
- const shift=v=>{const q=new V(...v);q.x+=ball.x-(D.toes?backReach(ball.y):D.sweet[0]);q.z+=grip.z-.124;return q}
+ const shift=v=>{const q=new V(...v);q.x+=ball.x-(D.toes?backReach(ball.y):D.sweet[0]);q.z+=grip.z-.124+(D.inside||0);return q}
  const hand=!before&&D.dead?grip.clone().add(new V(...D.dead)):shift(before?D.topHand:D.rest?D.rest(s.turn):D.finishHand)
  if(before){
   hand.lerp(grip,D.dead?ease(clamp(u*(D.early||1))):.9*ease(u)+.1*u)

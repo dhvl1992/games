@@ -32,7 +32,7 @@ const fineCost=[];
 const armP=new V(),armInside=(S,E,W)=>max(0,.046-bodyGap(E))+max(0,.040-bodyGap(armP.copy(E).lerp(W,.5)))*.8+max(0,.026-bodyGap(armP.copy(S).lerp(E,.72)))*.8;
 // Find the elbow. want: where it would like to point.
 // low: he is only waiting, so the elbow hangs. shy: how early an elbow makes room for a chest that turns towards it.
-function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=0,fine=false,cock=0){
+function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=0,fine=false,cock=0,line=0){
  const sg=s==='L'?1:-1,S=f.shoulder[s],L1=.29,L2=.26;cq.copy(f.b.chest.quaternion).invert();
  const spine0=f.b.hips.position,spine1=f.b.chest.position;bodyNow(f);let best=1e9,ang=0,least=9,pick=0;
  // Transport the bend direction itself. A saved angle flips its elbow
@@ -68,7 +68,8 @@ function holdArm(f,s,at,d,want,prior,low,sweep,step,head,follow=0,aside=.08,shy=
   const shape=lift*(52*max(0,.21+o.W.y-E1.y)+(aside<.05?30:12)*abs(E1.z-o.W.z+aside)+6*abs(sg*(E1.x-o.W.x)+.12))
   const inside=armInside(S,E1,o.W);if(inside<least)least=inside
   // cock: the angle between the bat and the forearm that the wrist holds, in radians.
-  const c=shape+(cock?abs(g2.copy(E1).sub(o.W).angleTo(d)-cock)*6+15*max(0,E1.y-S.y+0.04):0)+max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+inside*170+(shy?max(0,.13-bodyGap(E1))*shy:0)+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
+  // line: how strongly the forearm keeps in line with the blade for the bowler, the grip a touch inside.
+  const c=shape+(line?line*abs((E1.z-o.W.z)/L2+d.z*.8):0)+(cock?abs(g2.copy(E1).sub(o.W).angleTo(d)-cock)*6+15*max(0,E1.y-S.y+0.04):0)+max(0,.266-headGap)*85+o.kink*2.2+max(0,twist-1.75)*bent*1.1+(back+cross)*9+(1-alignment)*(1.6+sweep)+max(0,.21-far)*30+inside*170+(shy?max(0,.13-bodyGap(E1))*shy:0)+max(0,E1.y-S.y-.16)*2.0+(low?max(0,E1.y-S.y+.20)*7:0)+(prior?abs(th)*.24:0);
   if(fine)fineCost[k]=c;
   if(c<best){best=c;ang=th;pick=k}
  }
