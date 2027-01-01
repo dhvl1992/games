@@ -272,3 +272,9 @@ body:not(.picking) #rank{display:none}.drafting:not(.ownfield) #fieldset{visibil
 .bowled div{grid-template-columns:1fr auto!important}
 .day5 #overs{white-space:nowrap;font-size:14px}.day5 header{gap:8px}
 .day5 #chase{font-size:15px;white-space:nowrap}.day5 #chase b{font-size:26px}.day5 #score{gap:6px}.day5 #batKit{display:none}
+
+/* scorecard */
+#score{pointer-events:auto;cursor:pointer}#score:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.65;margin:-5px 9px 0 2px}
+.scorecard h1{display:flex;justify-content:space-between;gap:12px;font-size:25px}.scorecard h1 em{font-style:normal;color:var(--lime)}
+.scorecard table{width:100%;border-collapse:collapse;margin-top:12px;font:18px/1.2 Bar}.scorecard th{text-align:left;font-weight:400;padding:5px 0}.scorecard td{text-align:right;width:40px;padding:5px 0 5px 4px}
+.scorecard tr+tr{border-top:1px solid #ffffff1c}.scorecard tr:first-child{color:var(--soft);font-size:15px}.scorecard small{display:block;font-size:14px;color:var(--soft)}.scorecard .in th{color:var(--lime)}.scorecard .past{color:var(--soft);font-size:15px}

@@ -7,11 +7,17 @@ const extraBalls=[
  [{id:'cross',name:'Cross seam',full:'Cross-seam ball'},{id:'slower',name:'Slower',full:'Slower ball'}],
  [{id:'slower',name:'Slower',full:'Slower ball'},{id:'bouncer',name:'Bouncer',full:'Bouncer'}]
 ]
+// Balls that only some men have (js/draft.js says who).
+const ownBalls=[{id:'yorker',name:'Yorker',full:'Yorker'},{id:'slowbouncer',name:'Slow bouncer',full:'Slower bouncer'}]
+// What is on the buttons now. In ?classic everybody has the same five; js/draft.js gives each man only his own.
+let extrasNow=()=>extraBalls[active],mayBowl=w=>true,wristSpin=()=>false
+const bothWays=id=>id==='flight'||id==='yorker'// these still swing or turn the way you chose
+const shortKind=id=>id==='bouncer'||id==='slowbouncer'
 // What this bowler does better or worse than others with this ball. In ?classic everyone is equal; js/draft.js gives each man his own.
 // acc: spread of his aim   mov: swing, seam and spin   pace: km/h   hard: how hard he is to hit   tame: how much of a big hit gets through
 const plainHand={acc:1,mov:1,pace:0,hard:0,tame:1}
 let craft=plan=>plainHand
-const extraOf=id=>extraBalls.flat().find(b=>b.id===id)||null
+const extraOf=id=>[...extraBalls.flat(),...ownBalls].find(b=>b.id===id)||null
 const spellTo=(n=3)=>history.filter(b=>b.bowler===active&&b.name===striker.name).slice(-n)
 // pace: km/h more or less than chosen.   dip: air force from spin, down is plus (times speed squared).   top: how fast the skin turns forward, m/s.
 // strange: how hard it is to pick.
@@ -25,6 +31,8 @@ function trickOf(plan){
  if(id==='cross')Object.assign(o,{dip:0,top:0,bounce:(Math.random()<.5?-1:1)*between(.07,.13),straight:true,strange:.14})// lands on seam or on leather
  if(id==='slower')Object.assign(o,{pace:quick?-31:-20,dip:.0022,top:2,straight:true,strange:.12})// the same arm, but it never arrives
  if(id==='bouncer')Object.assign(o,{pace:3,bounce:.02,straight:true,strange:.04})
+ if(id==='yorker')Object.assign(o,{pace:1,strange:.02})
+ if(id==='slowbouncer')Object.assign(o,{pace:quick?-27:-17,bounce:.05,dip:.0012,top:1,straight:true,strange:.12})// he is through the pull before it is there
  o.strange*=1-.4*min(2,o.seen)// he has seen it already
  return o
 }
@@ -41,7 +49,7 @@ function trapFor(plan,belief){
  if(n){
   if(plan.len<=0)try1(run(b=>b.len===3),'Back, back, and then the toes')
   else if(plan.len===3)try1(run(b=>b.len<=1),'He was coming forward. It came at his throat')
-  if(plan.kind==='slower')try1(run(b=>b.kind!=='slower'&&b.speed>=attack[active].stock-4),'He was ready for pace. It never came')
+  if(['slower','slowbouncer'].includes(plan.kind))try1(run(b=>!['slower','slowbouncer'].includes(b.kind)&&b.speed>=attack[active].stock-4),'He was ready for pace. It never came')
   if(last.swing&&plan.swing!==last.swing&&!plan.kind)try1(run(b=>b.swing===last.swing),plan.swing?'He played for the other way':'He played for turn that never came',.8)
  }
  return {shock,name}

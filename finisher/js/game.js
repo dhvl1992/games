@@ -160,11 +160,12 @@ function hud(){
   +Array.from({length:max(0,6-bowled)},(_,i)=>'<i class="'+(i?'':'current')+'"></i>').join('')
  drawOdds()
 }
+const ballIcon={top:'M4 8Q22-2 24 24M18 18l6 6 5-7',flight:'M4 24Q20-10 37 22M28 19l9 4 2-10',cross:'M8 4 34 24M34 4 8 24',slower:'M4 14h7m6 0h6m6 0h9M31 8l7 6-7 6',bouncer:'M4 6 20 23 38 4M30 4h8v8',slowbouncer:'M4 8l5 5m4 4 5 5m4-3 5-5m4-4 5-5M28 4h9v9',yorker:'M6 3 32 24M32 13v11H20'}
 function updateChoice(){
  $('km').textContent=selection.speed
- for(const b of document.querySelectorAll('[data-swing]')){const w=+b.dataset.swing,on=(!selection.kind||selection.kind==='flight')&&w*batSide()===selection.swing,label=swingName(w);b.lastChild.textContent=label;b.setAttribute('aria-label',label);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on)}
- const two=extraBalls[active]
- if(two)two.forEach((e,i)=>{const b=$('extra'+i),on=selection.kind===e.id;b.lastChild.textContent=e.name;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',e.full)})
+ for(const b of document.querySelectorAll('[data-swing]')){const w=+b.dataset.swing,on=(!selection.kind||bothWays(selection.kind))&&w*batSide()===selection.swing,label=swingName(w);b.lastChild.textContent=label;b.setAttribute('aria-label',label);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on)}
+ const two=extrasNow()
+ if(two)two.forEach((e,i)=>{const b=$('extra'+i),on=selection.kind===e.id;b.lastChild.textContent=e.name;b.dataset.ball=e.id;b.querySelector('path').setAttribute('d',ballIcon[e.id]);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',e.full)})
  $('side').lastChild.textContent=around?'Around':'Over';$('side').setAttribute('aria-label','Bowling '+(around?'around':'over')+' the wicket. Tap to change.')
  placeAim();freshAim=true// the next picture shows it: one picture for a beat of the screen, however often the finger moves
 }
@@ -194,12 +195,17 @@ for(const b of document.querySelectorAll('[data-swing]'))b.onclick=()=>{
  if(phase!=='ready'||paused)return
  selection.swing=+b.dataset.swing*batSide()||0
  // The mark is yours: it stays where you put it, whatever the ball will do.
- if(selection.kind!=='flight')selection.kind='';updateChoice()
+ if(!bothWays(selection.kind)){selection.kind='';markBack()}updateChoice()
 }
+// A bouncer or a yorker moves the mark to its place. Choose another ball and it goes back, unless you have moved it yourself.
+let aimBack=null
+const markBack=()=>{if(aimBack&&selection.L===aimBack.to)selection.L=aimBack.from;aimBack=null}
 for(const i of [0,1])$('extra'+i).onclick=()=>{
  if(phase!=='ready'||paused)return
- const id=extraBalls[active][i].id,on=selection.kind!==id;selection.kind=on?id:'';sound('tap')
- if(id==='bouncer'&&on&&selection.L<9.2)selection.L=10// where a bouncer has to land. You can still move it
+ const id=extrasNow()[i].id,on=selection.kind!==id;selection.kind=on?id:'';sound('tap')
+ markBack()
+ const to=on?shortKind(id)&&selection.L<9?id==='bouncer'?9.2:9.4:id==='yorker'&&selection.L>1.9?1:null:null
+ if(to)aimBack={from:selection.L,to},selection.L=to
  updateChoice()
 }
 $('speed').oninput=e=>{if(phase==='ready'&&!paused){selection.speed=+e.target.value;updateChoice()}}
