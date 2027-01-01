@@ -645,6 +645,7 @@
    const elbow=b['fa'+lead].position.clone(),hand=f.bat.position.clone(),down=new V(0,-1,0).applyQuaternion(f.bat.quaternion),tip=hand.clone().addScaledVector(down,.85)
    const crown=new V(0,.12,0).applyQuaternion(b.head.quaternion).add(b.head.position)
    if(q){const d=elbow.distanceTo(q);if(d>m.elbowStep){m.elbowStep=d;m.stepAt=j}}q=elbow
+   if(j>-40&&j<=0)m.leg=max(m.leg||0,-down.z)// the blade does not swing round behind him
    if(j>-55)m.fix=max(m.fix,f.batFix.length())
    if(j>-40)m.helmet=min(m.helmet,new THREE.Line3(hand,tip).closestPointToPoint(crown,true,new V()).distanceTo(crown))
    for(const n of ['L','R']){
@@ -662,7 +663,7 @@
   }
   m.gap=abs(inspect(0).gap)
   if(!Object.values(m).every(Number.isFinite)||s.shot!=='late'||m.gap>.005||m.elbowStep>.095||m.helmet<.13||m.shin<.065||m.joint>177||m.fix>.2||m.slip>.05||m.arm>108||m.knee<30||m.head<.15||
-   (m.high<.9&&m.hands<.08)||m.hang>-.25||m.trail<.05||m.open<.75||m.late>.75||m.up<.7)fail('late',[side,ball,m])
+   (m.high<.9&&m.hands<.08)||m.hang>-.25||m.trail<.05||m.open<.75||m.late>.75||abs(m.up)>.45||m.leg>.6)fail('late',[side,ball,m])
   if(k<0)lates.push(m)
  }
  const chestTurn=(b,side)=>{const z=new V(0,0,1).applyQuaternion(b.chest.quaternion);return Math.atan2(side*z.x,z.z)/rad}
