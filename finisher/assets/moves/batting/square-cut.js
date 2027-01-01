@@ -9,27 +9,29 @@
 // looks at the ground, and as the back hand comes through the bat goes up and the
 // face looks at the bowler.
 const squareCut={
- knees:[[24,23],[40,34],[30,22],[40,14]],low:[[44,34],[46,28]],
+ knees:[[24,23],[38,34],[26,31],[40,14]],low:[[44,34],[46,28]],
  start:-.540,lift:-.400,top:-.150,plant:-.075,heelUp:.060,finish:.310,hold:.930,
  // The back foot goes well back and across, towards the ball. The weight and the
  // shoulders wind up over it, the bat round behind him to the leg side (top).
  // Then the hips let go first and it all comes back like a rubber band.
- step:{by:[-.250,.150],from:-.540,to:-.300},near:true,meet:-.300,sweet:[-.100,.940,.085],tipSpeed:25.5,
+ step:{by:[-.250,.150],from:-.540,to:-.300},near:true,meet:-.380,sweet:[-.180,.940,.085],tipSpeed:25.5,
  // How far across he may go: never so far that the arms have no room.
  room:[-.16,1.08],stretch:.135,chestLead:.70,look:[.42,.35],
- pelvis:[[.035,.906,-.319],[-.130,.860,-.250],[.040,.880,-.250],[.080,.890,-.260]],
- neck:[[.014,.262],[.010,.250],[.070,.125],[.110,.050]],
+ pelvis:[[.035,.906,-.319],[-.190,.860,-.250],[-.110,.860,-.250],[.030,.890,-.260]],
+ neck:[[.014,.262],[-.030,.250],[.005,.160],[.110,.050]],
  hips:[2.369,-12,12,24],chest:[9.693,-30,30,44],
  tilt:[5.527,0,-12,-6],
  front:[[.19,-.22,0,15],[.235,-.220,.02,26],[.250,-.220,0,36],[.250,-.220,0,36]],
  rearStart:[-.19,-.22,0,-3],rearEnd:[-.19,-.22,0,-3],
  lead:[[.4,-.5,.3],[.5,-.6,-.4],[.7,.15,-.5],[.5,-.3,-.7]],
  trail:[[-1,-.3,-.3],[-1,.1,.3],[-.5,-.9,.1],[.2,-.9,.5]],
+ // late: the slope the blade already has for this ball just before it (height and direction at a normal ball, and how strongly).
+ late:[-.22,1.2,-.85],
  from:[.25,1.36,-.90],hit:[-.67,-.21,.71],
  track:[
   [-.290,[-.16,1.10, .08],[-.45,.88,-.10],[-.10,.05,1]],
-  [-.145,[-.16,1.10, .12],[-.62,.68,-.40],[-.54,0,.84]],
-  [-.055,[ .14,1.10, .14],[-.90,.32,-.30],[-.28,-.05,.95]],
+  [-.145,[-.18,1.14, .04],[-.62,.74,-.30],[-.50,-.25,.83]],
+  [-.049,[ .05,1.15, .03],[-.82,.46, .18],[-.02,-.48,.88]],
   [ .070,[ .39,1.07, .15],[ .58,-.21,.79],[.25,-.96,-.20]],
   [ .128,[ .46,1.23, .11],[ .62,.55,.45],[.62,-.78,.05]],
   [ .195,[ .50,1.36, .02],[-.05,.97,.05],[1,-.05,.05]],
@@ -77,7 +79,7 @@ function trackSwing(D,sw,t,stance){
     const low=D.gloves&&at>0&&at<.1?max(dir[1],s.d.y-.08):dir[1]// a level bat does not dip after the ball
     // late: just before the ball the blade already has the slope that this ball needs, higher balls a flatter one.
     const late=D.late&&at<0&&at>-.05?(s.d.y-D.late[0])*D.late[1]:0
-    const next=new V(dir[0]+(D.late&&at<0&&at>-.05?(s.d.x-.55)*D.late[1]*.5:0),low+late-.75*flat,dir[2]+.65*flat).normalize()
+    const next=new V(dir[0]+(D.late&&at<0&&at>-.05?(s.d.x-(D.late[2]??.55))*D.late[1]*.5:0),low+late-.75*flat,dir[2]+.65*flat).normalize()
     const look=new V(...face);look.addScaledVector(next,-look.dot(next)).normalize()
     const w=side<0?1-smooth(-.06,-.14,at):1-smooth(.06,.30,at)*.7
     add(at,new V(h[0]+forward,side<0?min(h[1]+rise*w,max(h[1],D.cap||9)):h[1]+rise*w,h[2]+across+.35*flat),next,look)
