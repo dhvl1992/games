@@ -6,19 +6,28 @@
 // beside the bat and the front foot opens before it takes the weight.
 const straightDrive={
  knees:[[24,23],[28,25],[34,17],[57,33]],
- start:-.440,lift:-.415,top:-.186,plant:-.100,heelUp:.100,finish:.230,hold:.930,
+ start:-.440,lift:-.415,top:-.205,plant:-.100,heelUp:.100,finish:.230,hold:.930,
  sweet:[.942,.320,.085],tipSpeed:19.2,
  pelvis:[[.035,.906,-.319],[.195,.850,-.321],[.371,.832,-.336],[.419,.865,-.270]],
- neck:[[.014,.262],[.224,.186],[.359,.118],[.154,.27]],
+ neck:[[.014,.262],[.224,.186],[.359,.135],[.154,.27]],
  hips:[2.369,9.916,31.296,45.081],chest:[9.693,-16.678,48,65],
  tilt:[5.527,14.181,-15.019,-26],
  front:[[.19,-.22,0,15],[.60,-.105,.03,57],[.69,-.085,0,86],[.69,-.085,0,86]],
  // Rear shoe rolls continuously from the top through contact.
  rearStart:[-.19,-.22,0,-3],rearEnd:[-.19,-.22,.26,71],
  lead:[[.4,-.5,.3],[.8,-.4,.5],[.8,.8,.3],[.70,1.6,-.25]],
+ // Seen from the side the front arm is an L: the blade, the grip and the forearm are one nearly straight line, and the elbow is the corner that pulls it.
+ // The elbow goes down a little, then forward, then up to the shoulder at the ball.
+ bend:[[-.44,[.4,-.5,.3]],[-.205,[.8,-.4,.5]],[-.13,[1,.1,.3]],[-.06,[.8,-.1,.1]],[0,[.8,.4,-.1]],[.07,[.3,1,.3]],[.15,[.5,1.2,.3]],[.25,[.70,1.6,-.25]]],high:-.10,
+ // cock: the angle in degrees between the blade and the forearm. lag: how long the blade waits behind the hands. upright: the front shin at the ball.
+ // inside: how much closer to the body the hands pass at the ball (metres), so that the elbow, the grip and the toe of the bat are one line for the bowler.
+ // free: when the elbow may leave that line, near the finish. lean: how much it leans away from the face until then.
+ // around: how far the hands swing out after the ball. headAway: how soon the head is beside the bat, so that the straight arm does not touch the helmet (seconds).
+ // reach: how far the hands push out to the bowler after the ball (metres). settle: less lets the bat rise more slowly. So from the side the grip stays a touch in front of the line.
+ cock:[[-.205,[123]],[-.14,[165]],[-.05,[162]],[0,[175]],[.1,[165]]],lag:1.45,upright:.05,inside:.04,free:[.12,.25],lean:.25,around:-.14,headAway:.08,reach:.15,settle:3.4,
  trail:[[-1,-.3,-.3],[-1,.2,0],[-.5,-1,.3],[.2,-1,.4]],
  topHand:[.082,1.227,.077],finishHand:[.975,1.35,-.041],
- raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.995,-.063],
+ raised:[-.252,.966,.05],down:[-.995,0,.10],hit:[-.072,-.97,.24],
  through:[.277,-.961,.02],end:[.59,-.81,-.008]
 }
 // A cover drive or an on drive is the same drive, aimed elsewhere. So the whole man is worked
@@ -50,7 +59,7 @@ function drivePhase(D,t){
 function driveBody(D,P,t,strike,step){
  const {i,u,mix,turn}=drivePhase(D,t)
  const aim=driveAxes(strike.turn),grip=aim.at(strike.grip.toArray()),ball=aim.at(strike.ball.toArray()),move=aim.into(step)
- const across=D.room?clamp(grip[2]-.124+bodyAcross(D,ball[2],grip[2])-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)
+ const across=D.room?clamp(grip[2]-.124+bodyAcross(D,ball[2],grip[2])-makeRoom(D,ball[1]),...D.room):grip[2]-.124+(D.close?lerp(...D.close,smooth(.14,.36,ball[1])):0)+(D.inside||0)
  const forward=ball[0]-(D.toes?backReach(ball[1]):D.sweet[0])-stayBack(D,ball[1])+(D.track?bodyAlong(D,grip[0]-ball[0],ball[1]):0)
  const shift=smooth(D.start,D.top,t)
  const hip=mix(D.pelvis,i===1?u**1.15:ease(u))
@@ -63,7 +72,9 @@ function driveBody(D,P,t,strike,step){
  hip[0]+=dx
  hip[2]+=dz
  const yaw=turn(D.hips,1.1,.8),chest=turn(D.chest,1.3,D.chestLead||.60)
- const [x,z]=mix(D.neck,i===1?u**1.35:ease(u))
+ let [x,z]=mix(D.neck,i===1?u**1.35:ease(u))
+ // The head goes beside the bat early, while the chest stays forward over the ball.
+ if(D.headAway&&i===2)z=mix(D.neck,ease(clamp(t/D.headAway)))[1]
  // The game has three spine links. Share lean between pelvis and trunk.
  const lean=Math.asin(hypot(x,z)/.52)*(1-(D.tall?.25*smooth(.50,.72,ball[1])*smooth(D.top,0,t):0)),side=Math.atan2(x,z)-yaw
  P.hip=hip
@@ -110,7 +121,7 @@ function driveBody(D,P,t,strike,step){
    P.LA[0]-=up;P.LF[1]+=.055*sin(up)+.085*(cos(up)-1)
   }
   // Follow the planted foot while keeping the bent knee inside the bat path.
-  P[leg+'K']=[sin(yaw),.15,cos(yaw)-(leg==='L'?.16*follow:0)]
+  P[leg+'K']=[sin(yaw),.15,cos(yaw)-(leg==='L'?.16*follow-(D.upright||0)*load*(1-follow):0)]
  }
  if(D.toes){
   // Up on both toes. The soles turn about the toe, so the shoes do not slide.
@@ -206,12 +217,12 @@ function batPath(D,sw,t,stance){
  const end=!before&&D.dead?d0.clone():new V(...(before?D.raised:D.stop?D.stop(s.turn):D.end)).normalize()
  const u=before?clamp(1-t/D.top):clamp(t/D.finish)
  const a=d0.angleTo(mid),b=mid.angleTo(end)
- const arc=(a+b)*(before?D.dead?1-ease(u):1-u**1.13:1-(1-u)**5)
+ const arc=(a+b)*(before?D.dead?1-ease(u):1-u**(D.lag||1.13):1-(1-u)**(D.settle||5))
  const first=between3(d0,mid,clamp(arc/max(a,.001)))
  const d=arc<=a?first.clone():between3(mid,end,clamp((arc-a)/max(b,.001)))
  const n=n0.clone().applyQuaternion(new Q4().setFromUnitVectors(d0,first))
  n.applyQuaternion(new Q4().setFromUnitVectors(first,d))
- const shift=v=>{const q=new V(...v);q.x+=ball.x-(D.toes?backReach(ball.y):D.sweet[0]);q.z+=grip.z-.124;return q}
+ const shift=v=>{const q=new V(...v);q.x+=ball.x-(D.toes?backReach(ball.y):D.sweet[0]);q.z+=grip.z-.124+(D.inside||0);return q}
  const hand=!before&&D.dead?grip.clone().add(new V(...D.dead)):shift(before?D.topHand:D.rest?D.rest(s.turn):D.finishHand)
  if(before){
   hand.lerp(grip,D.dead?ease(clamp(u*(D.early||1))):.9*ease(u)+.1*u)
@@ -222,8 +233,8 @@ function batPath(D,sw,t,stance){
   // Take the handle around the outside of the peak, then hold it still.
   // A dead bat has nowhere to go: it only gives a little.
   if(!D.dead){
-   hand.z+=.060*sin(PI*u)**2+.045*ease(u)
-   hand.x+=.036*sin(PI*u)**2
+   hand.z+=(D.around??.060)*sin(PI*u)**2+.045*ease(u)
+   hand.x+=(D.reach??.036)*sin(PI*(D.reach?u**.8:u))**2
   }
  }
  if(t<D.top)liftBat(D,t,from,hand,d,n)
