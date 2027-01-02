@@ -717,6 +717,8 @@ function frame(now){
    if(!compact&&!calm&&feature(shot)){settle();startReplay()}
    else if(shot.pardon&&shot.wicket!=='Run out')settle();else if(shot.wicket==='LBW'&&!compact)startReplay();else if(shot.wicket)startJoy();else settle()
   }
+ }else if(phase==='camp'){
+  elapsed+=raw;camp.dt=raw;playCamp(elapsed)
  }else if(phase==='moment'){
   elapsed+=raw;if(elapsed>=momentLength)endMoment();else moment(elapsed)
  }else if(phase==='joy'){

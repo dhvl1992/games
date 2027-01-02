@@ -130,6 +130,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         out.push([big/900,far/max(1,big)])}return out}finally{Math.random=R;reset()}}''')
     print('Chances', [[round(v, 2) for v in r] for r in hits], flush=True)
     assert hits[0][1] < .15 and hits[1][1] > .35 and hits[1][0] > hits[0][0] + .2, hits
+    # The training film: both endings play through, the promise is kept, and the match is as it was before.
+    film = page.evaluate('''()=>{const draw=gl.render,raf=window.requestAnimationFrame,was=[striker.name,phase,active,$('menu').open],out=[];gl.render=()=>{};
+      try{for(const kind of ['yorker','full','good','short','trick'])for(const learned of [true,false]){startCamp(manOf('mitul'),{kind,learned});const b=camp.balls,end=b.at(-1);let n=0;
+        while(camp&&n++<900){elapsed+=.05;camp.dt=.05;playCamp(elapsed)}out.push([kind,learned,b[0].miss,!end.miss&&!end.wicket,n])}
+      }finally{gl.render=draw;if(camp)endCamp()}return {out,same:JSON.stringify(was)===JSON.stringify([striker.name,phase,active,$('menu').open])}}''')
+    print('Camp', json.dumps(film), flush=True)
+    assert film['same'] and all(m and hit == learned and n < 900 for _, learned, m, hit, n in film['out']), film
     # Form: five scores and five figures for everybody, a match is written down once, and it only nudges.
     form = page.evaluate('''()=>{const keep=JSON.stringify(book()),c=card,was=[striker,partner],ids=people.filter(p=>crew[p.id]).map(p=>p.id);
       const all=ids.every(i=>lastOf(i)[0].length===5&&lastOf(i)[1].length===5&&lastOf(i)[0].every(goodScore)&&lastOf(i)[1].every(goodFigure));
@@ -208,7 +215,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('[data-mode="quick"]').click();assert page.evaluate("!board.cup&&board.rival!==board.team")
     # No ball, free hit, dropped catch, and the second after the result: played in the real loop.
     late = page.evaluate('''()=>{const R=Math.random,raf=window.requestAnimationFrame,draw=gl.render,kept=[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed];let n=1,T=performance.now()+1e4;gl.render=()=>{};window.requestAnimationFrame=()=>0;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
-      const men=[striker,partner,...bench].map(b=>({r:0,b:0,...b})),out={noBall:0,pardoned:0,free:0,drops:0,back:0,wide:0},bad=[],odds=spillOdds
+      const hit=batsAs.hitter,men=[striker,partner,...bench].map(b=>({...b,r:0,b:0,bats:'hitter',skill:hit[1],power:hit[2],type:hit[3]})),out={noBall:0,pardoned:0,free:0,drops:0,back:0,wide:0},bad=[],odds=spillOdds
       $('menu').close?.();paused=false
       for(let j=0;j<150&&(out.noBall<4||out.drops<3||out.wide<4||!out.pardoned);j++){n=40+j*57;stepsOver=j%4===1?1:0;spillOdds=j<60?odds:()=>1// from ball 60 every catch goes down, so the rules of a drop are always tried
        striker={...men[0]};partner={...men[1]};bench=men.slice(2).map(b=>({...b}));outs=2;balls=16;score=target-45;active=j%3;history=[{result:0,len:1,line:1,speed:120,bowler:1,swing:1}];deliveries=[];feed=[];freeHit=false;phase='ready';next();phase='ready'
