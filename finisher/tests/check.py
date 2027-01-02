@@ -225,6 +225,10 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       cup=kept;playMode=mode;keepCup();return true}''')
     # One button: full screen and back.
     page.click('#wide');page.wait_for_function("document.fullscreenElement&&document.body.classList.contains('filled')");page.click('#wide');page.wait_for_function("!document.fullscreenElement&&!document.body.classList.contains('filled')")
+    # A phone on its side: the batter and the keeper behind him stand below the score, and a short ball can still be aimed at.
+    size=page.viewport_size;page.set_viewport_size({'width':780,'height':360});page.wait_for_timeout(300)
+    low=page.evaluate("()=>{resetCam();const q=[project(0,1.95,9).y,project(0,0,-1.1).y];return q}");page.set_viewport_size(size);page.wait_for_timeout(300)
+    assert low[0]>110 and low[1]<352,low
     # One tap from the first screen starts a match, and a league match counts once.
     page.evaluate("()=>{paused=false;$('menu').close();$('dock').inert=false;phase='choose';history=[];reset()}")
     page.locator('[data-mode="league"]').click();page.wait_for_timeout(450);page.locator('[data-shirt="Violet"]').click();page.locator('#startCup').click();page.wait_for_timeout(450);page.locator('#autoPick').click()
