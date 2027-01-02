@@ -12,7 +12,7 @@
 fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers.get('last-modified'),at=Date.parse(d);if(!r.ok||!at||at<=Date.parse(document.lastModified)+999||performance.now()>9000)return
  if(sessionStorage.getItem('finisher.fresh')===d)return;sessionStorage.setItem('finisher.fresh',d);location.reload()}).catch(()=>{})
 </script>
-<link rel="stylesheet" href="style.css?v=1254-1">
+<link rel="stylesheet" href="style.css?v=1256-1">
 </head>
 <body class="loading">
 <div id="opening" aria-label="Loading">Finisher</div>
@@ -22,7 +22,7 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <header>
 <div id="score"><span id="batKit"></span><b id="total"></b><small id="overs"></small></div>
 <div id="verdict" hidden></div><div id="chase"><b id="need"></b> off <b id="left"></b></div>
-<div id="settings"><button id="audio" aria-label="Mute sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor" stroke="none"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button id="pause" aria-label="Pause and how to play" title="Pause and how to play"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button></div>
+<div id="settings"><button class="wide" aria-label="Full screen and landscape" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="grow" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="shrink" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button><button id="audio" aria-label="Mute sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor" stroke="none"/><path id="waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button id="pause" aria-label="Pause and how to play" title="Pause and how to play"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button></div>
 </header>
 <div id="sub"><div id="pair"><span id="striker"></span><span id="partner"></span></div><div id="over"></div><div id="odds" role="img"><i></i></div></div>
 
@@ -52,9 +52,10 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <div id="result" role="status"><b></b><span></span><em></em></div>
 <div id="film"><span id="cameraLabel"></span><button id="skip">Skip</button></div>
 <div id="review"></div>
+<div id="turn" hidden role="status"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="4"/><path d="M48 30a20 20 0 0 1-16 24M38 49l-6 5 6 6"/></svg>Turn your phone</div>
 
 <section id="brief" hidden aria-label="Before the over">
-<nav><a id="toGames" href="../">‹ Games</a><button id="gear" aria-label="Settings: players and saving" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h3m5 0h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg></button></nav>
+<nav><a id="toGames" href="../">‹ Games</a><button id="wide" class="wide" aria-label="Full screen and landscape" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="grow" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="shrink" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button><button id="gear" aria-label="Settings: players and saving" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h3m5 0h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg></button></nav>
 <div id="matchcard">
 <div class="brand"><svg viewBox="0 0 58 40" aria-hidden="true"><path fill="currentColor" d="M28 7H5l18 4-6 4H0l16 4-3 4H4l16 4A17 17 0 1 0 28 7"/><path fill="none" stroke="#14161c" stroke-width="2" d="M24 34Q27 13 48 7M29 37Q32 17 52 11"/></svg>Finisher</div>
 <h1 id="situation"></h1>
@@ -71,7 +72,7 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <button id="reroll"><svg viewBox="0 0 24 24"><path d="M20 9a8.5 8.5 0 1 0 .2 6M20 3v6h-6"/></svg>Different match</button>
 </div></section>
 
-<dialog id="menu"><div id="label"></div><h1></h1><div id="details"></div><button id="resume" class="primary">Resume</button><button id="again">New match</button><button class="openLab">Action Lab</button></dialog>
+<dialog id="menu"><div id="label"></div><h1></h1><div id="details"></div><button id="resume" class="primary">Resume</button><button id="again">New match</button><button class="wide"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="grow" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="shrink" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span id="wideText">Full screen</span></button><button class="openLab">Action Lab</button></dialog>
 <dialog id="lab" aria-label="Action Lab"></dialog>
 
 <dialog id="book" aria-label="Ball by ball">
@@ -215,12 +216,13 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <script src="js/form-data.js?v=1254-1"></script>
 <script src="js/form.js?v=1253-1"></script>
 <script src="js/draft.js?v=1255-1"></script>
-<script src="js/learn.js?v=1254-1"></script>
+<script src="js/learn.js?v=1256-1"></script>
 <script src="js/tour.js?v=1231-1"></script>
 <script src="js/mp4.js?v=1230-17"></script>
 <script src="js/reel.js?v=1231-1"></script>
 <script src="js/day5.js?v=1231-4"></script>
 <script src="js/scorecard.js?v=1246-1"></script>
 <script src="js/camp.js?v=1253-1"></script>
+<script src="js/wide.js?v=1256-1"></script>
 </body>
 </html>

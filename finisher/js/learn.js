@@ -101,7 +101,7 @@ const trainer={
   this.ready=false;const w=this.worker=new Worker(new URL('js/brain.js?nolive',document.baseURI))
   w.onmessage=e=>{const d=e.data;if(d.ready){this.ready=true;return}if(d.error||d.id!==this.job){if(d.error){console.warn('camp',d.error);this.fail()}return}this.busy=0;this.take(d.out)}
   w.onerror=()=>this.fail()
-  w.postMessage({load:[...document.scripts].map(s=>s.src).filter(s=>s&&!/moves-live|bat-lab|reel|mp4|tour|camp\.js/.test(s))})
+  w.postMessage({load:[...document.scripts].map(s=>s.src).filter(s=>s&&!/moves-live|bat-lab|reel|mp4|tour|camp\.js|wide\.js/.test(s))})
  },
  fail(){this.tries++;this.stop()},
  stop(){this.worker?.terminate();this.worker=null;this.ready=false;this.busy=0},

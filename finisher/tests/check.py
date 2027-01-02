@@ -223,6 +223,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
        if(new Set(Object.values(cup.kits)).size!==10||cupTable().length!==10)throw Error('Shirts');const met=[];while(!cup.semis){met.push(cupNext().rival);cupResult(9)}
        if(cup.games.length!==45||cupTable().some(r=>r.p!==9)||new Set(met).size!==9-k||new Set(cup.games.map(g=>[g[0],g[1]].sort().join())).size!==45)throw Error('Fixtures '+k)}
       cup=kept;playMode=mode;keepCup();return true}''')
+    # One button: full screen and back.
+    page.click('#wide');page.wait_for_function("document.fullscreenElement&&document.body.classList.contains('filled')");page.click('#wide');page.wait_for_function("!document.fullscreenElement&&!document.body.classList.contains('filled')")
     # One tap from the first screen starts a match, and a league match counts once.
     page.evaluate("()=>{paused=false;$('menu').close();$('dock').inert=false;phase='choose';history=[];reset()}")
     page.locator('[data-mode="league"]').click();page.wait_for_timeout(450);page.locator('[data-shirt="Violet"]').click();page.locator('#startCup').click();page.wait_for_timeout(450);page.locator('#autoPick').click()
