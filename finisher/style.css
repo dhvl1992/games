@@ -306,3 +306,54 @@ body:not(.picking) #rank{display:none}.drafting:not(.ownfield) #fieldset{visibil
 @media(max-width:599px){#settings .wide{display:none}}
 .shrink,.filled .grow{display:none}.filled .shrink{display:inline}#menu .wide:not([hidden]){display:flex;align-items:center;justify-content:center;gap:9px}#menu .wide svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4}.done .wide{display:none!important}.wide[hidden]{display:none!important}
 #turn:not([hidden]){visibility:visible!important;position:fixed;inset:0;margin:auto;width:210px;height:170px;z-index:99;display:grid;place-items:center;align-content:center;gap:10px;background:#0f1a38f2;color:#fffdf8;border-radius:20px;font:24px Sport;pointer-events:none}#turn svg{width:84px;height:84px;fill:none;stroke:#ffd25e;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}#turn rect{transform-origin:32px 26px;animation:turnit 1.3s ease-in-out infinite alternate}@keyframes turnit{30%{transform:none}80%,to{transform:rotate(-90deg)}}
+
+/* The screen of a match, upright and on its side. It should look like a television picture, not like a game: matte captions at the bottom, and the only thing
+   to press is the ball in your hand. Left thumb: pace on a fine scale, and the side he bowls from. Right thumb: the ball, and around it the balls he can bowl.
+   Camera for it: closeCam in js/stage.js. Ball pictures: assets/ui, taken from the ball of the game. */
+#side .from{fill:#ff5a4d;stroke:none}#side.right .from{transform:translateX(19px)}
+:root{--strip:calc(46px + env(safe-area-inset-bottom));--right:max(16px,env(safe-area-inset-right));--R:121px;--ball:102px;--small:54px;--leather:url(assets/ui/ball-red.webp);--ink2:#fff;--stamp:#f3cf86}
+.whiteball{--leather:url(assets/ui/ball-white.webp);--ink2:#1c2638;--stamp:#2b3447}
+#shade{background:radial-gradient(46% 104% at 0 100%,#06101cc7,#06101c96 30%,#06101c4d 58%,#06101c1a 80%,transparent),radial-gradient(44% 110% at 100% 100%,#06101c94,#06101c6b 30%,#06101c38 58%,#06101c14 80%,transparent),linear-gradient(#06101c59,transparent 20%)}.live #shade,.joy #shade,.replaying #shade{background:none}
+/* the strip */
+header{top:auto;bottom:0;height:var(--strip);padding:0;display:flex;justify-content:space-between;align-items:flex-start;text-shadow:none}
+header:before{inset:0;background:#0c1626f0;border:0}
+#score{height:46px;padding:0 15px 0 var(--pad);background:#f3f0e8;color:var(--ink)}#score b{font:29px/1 Bar;font-weight:400}#score small{align-self:center;padding-top:5px;color:#15171db8}#score:after{margin-right:0}
+#chase{display:flex;align-items:baseline;gap:5px;line-height:46px;padding:0 var(--right) 0 14px;color:#fffdf8c9;font-size:17px}#chase[hidden]{display:none}#chase b{font:29px/46px Bar;color:#fff}.day5 #chase b{font-size:26px}
+#verdict{line-height:46px;padding-right:var(--right)}
+#sub{top:auto;bottom:0;height:var(--strip);left:calc(var(--pad) + 172px);right:calc(var(--right) + 128px);padding:0 0 env(safe-area-inset-bottom);justify-content:space-between;text-shadow:none;font-size:18px}
+/* the second batter is there in full or not at all: a cut number would be a wrong score */
+#pair,.replaying #pair{flex:1;flex-wrap:wrap;height:25px;line-height:25px;overflow:hidden}#over{flex:none}#over i{border:0;background:#ffffff24;width:20px;min-width:20px;height:20px;border-radius:10px;font-size:14px}#over .current{box-shadow:inset 0 0 0 1.5px #fffc}#over .big{background:var(--white)}#over .out{background:#d22f3c}#over .wd{width:auto;padding:0 4px}
+#odds{position:fixed;left:0;right:0;bottom:var(--strip);height:2px;border-radius:0;box-shadow:none;background:#ffffff3d}
+/* corners */
+#settings{position:fixed;top:max(8px,env(safe-area-inset-top));right:calc(var(--right) - 8px);margin:0;gap:4px;opacity:.86}#settings svg{width:20px;height:20px}.filled #settings .wide{display:none}
+#fieldset{position:fixed;left:var(--pad);top:max(10px,env(safe-area-inset-top));font-size:14px;gap:3px}#fieldset svg{width:58px;height:58px;border-radius:50%;background:#0c172866}#fieldset svg>circle:first-child{stroke:none}
+#wind{top:max(14px,env(safe-area-inset-top));left:calc(var(--pad) + 72px)}
+/* left thumb: a scale with a needle, like on a camera */
+#dock,.drafting:not(.ownfield) #dock{max-width:none;margin:0;left:auto;right:var(--right);bottom:calc(var(--strip) + 10px);width:calc(var(--R) + var(--ball)/2 + 37px);height:calc(var(--R) + var(--ball)/2 + 50px);display:block}
+#speedrow{position:fixed;left:var(--pad);bottom:calc(var(--strip) + 6px);width:172px;display:grid;grid-template-columns:1fr auto;align-items:end}#speedrow>div{display:contents}
+#bowler{grid-area:1/1;font-size:18px;color:#fffdf8d9;justify-self:start}#speedrow>span{grid-area:2/1;font-size:15px}#km{font:38px/1 Bar}
+#side{grid-area:1/2/3/3;margin:0 0 2px;padding:0;width:50px;height:54px;border:0;border-radius:12px;flex-direction:column;justify-content:flex-end;gap:2px;font:15px/1 Bar}#side svg{width:36px;height:32px;stroke-width:1.9}
+#speed{grid-area:3/1/4/3;height:44px}
+#speed::-webkit-slider-runnable-track{height:44px;border-radius:0;background:repeating-linear-gradient(90deg,#fffd 0 1.5px,transparent 1.5px calc((100% - 1.5px)/4)) 0 50%/100% 18px no-repeat,repeating-linear-gradient(90deg,#ffffff8c 0 1px,transparent 1px calc((100% - 1.5px)/20)) 0 50%/100% 9px no-repeat}
+#speed::-webkit-slider-thumb{width:30px;height:44px;margin:0;border-radius:0;box-shadow:none;background:linear-gradient(var(--lime),var(--lime)) 50% 50%/3px 34px no-repeat,radial-gradient(circle at 50% 4px,var(--lime) 4px,transparent 4.6px)}
+#speed::-moz-range-track{height:18px;background:repeating-linear-gradient(90deg,#fffd 0 1.5px,transparent 1.5px calc((100% - 1.5px)/20))}#speed::-moz-range-thumb{width:4px;height:34px;border-radius:2px;background:var(--lime);box-shadow:none}
+/* right thumb: the ball in your hand. The leather turns to the seam you hold (--turn), the light on it stays. */
+#play,#shots button{isolation:isolate;text-shadow:none}#play:before,#shots button:before{content:"";position:absolute;inset:0;z-index:-2;border-radius:50%;background:var(--leather) center/100% 100%;transform:rotate(var(--turn,0deg));transition:transform .5s cubic-bezier(.3,1.35,.5,1)}
+#play:after,#shots button:after{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:radial-gradient(circle at 34% 24%,#ffffff8f,#ffffff26 17%,transparent 36%),radial-gradient(circle at 40% 34%,transparent 42%,#0000004d 72%,#000000b0)}
+#play{position:absolute;right:0;bottom:22px;width:var(--ball);height:var(--ball);min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--stamp);font:italic 27px/1 Sport;box-shadow:0 9px 16px -3px #000a}
+#play i{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);font:18px/1 Bar;font-style:normal;color:#fff;white-space:nowrap;text-shadow:0 1px 5px #000c}
+#shots{position:static;display:block}
+#shots button,#shots .selected{position:absolute;right:calc((var(--ball) - var(--small))/2 - var(--x,0)*var(--R));bottom:calc(22px + (var(--ball) - var(--small))/2 + var(--y,0)*var(--R));width:var(--small);height:var(--small);padding:0;border:0;border-radius:50%;font-size:0;overflow:visible;color:var(--ink2);background:none;transition:filter .2s}#shots button:before{box-shadow:0 5px 9px -2px #0009}#shots button:before,#shots button:after{inset:2px}
+#shots button:not(.selected){filter:brightness(.82)}#shots button:not(.selected):before,#shots button:not(.selected):after{inset:5px}#shots .selected{outline:2px solid #fff;outline-offset:1px}
+#shots svg{width:33px;height:22px;overflow:visible;stroke-width:3.6;filter:drop-shadow(0 1px 1px #0007)}
+#paceBug{background:#0c1626e6;border-left:0;top:max(58px,env(safe-area-inset-top));right:var(--right)}
+#timing{top:72%}#film{bottom:calc(var(--strip) + 8px)}#result.show,.joy #result{top:auto;bottom:calc(var(--strip) + 12px)}#moment{bottom:calc(var(--strip) + 8px)}#review{top:10px;left:50%;right:auto;transform:translateX(-50%);padding:6px 20px 7px;background:#0c1626eb}#newman{top:max(94px,env(safe-area-inset-top))}
+.mapping header{visibility:hidden}
+@media(orientation:portrait){
+:root{--strip:calc(80px + env(safe-area-inset-bottom));--R:112px;--ball:100px;--small:52px}
+#sub{height:calc(34px + env(safe-area-inset-bottom));left:var(--pad);right:var(--right);padding-bottom:env(safe-area-inset-bottom);align-items:center}
+#shade{background:radial-gradient(90% 46% at 0 100%,#06101cc7,#06101c96 34%,#06101c4d 62%,transparent),radial-gradient(90% 46% at 100% 100%,#06101c94,#06101c6b 34%,#06101c38 62%,transparent),linear-gradient(#06101c59,transparent 12%)}
+#over{gap:3px}#over i{width:18px;min-width:18px;height:18px;font-size:13px}#pair{gap:10px}
+#speedrow{width:150px;bottom:calc(var(--strip) + 12px)}#dock,.drafting:not(.ownfield) #dock{bottom:calc(var(--strip) + 14px)}#stamp{top:24%}#newman{top:auto;bottom:calc(var(--strip) + 138px)}
+}
+@media(max-width:379px) and (orientation:portrait){:root{--R:102px;--ball:90px;--small:50px}#speedrow{width:132px}#km{font-size:33px}#sub{font-size:16px}}

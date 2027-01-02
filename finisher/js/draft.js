@@ -367,7 +367,7 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
   if(current()?.who){const w=selection.swing*batSide();if(!mayBowl(w))selection.swing=([1,0,-1].find(mayBowl)??0)*batSide()||0}
   const ways=[...document.querySelectorAll('[data-swing]')];for(const b of ways)b.hidden=!!current()?.who&&!mayBowl(+b.dataset.swing)
   $('extra1').hidden=!(day5||n>=3)
-  document.body.classList.toggle('ownfield',!!day5||n>=2);$('shots').style.gridTemplateColumns='repeat('+(ways.filter(b=>!b.hidden).length+[0,1].filter(i=>!$('extra'+i).hidden).length)+',1fr)'
+  document.body.classList.toggle('ownfield',!!day5||n>=2);fanBalls()
   old()
  })(updateChoice)
  recordBall=(old=>function(s,note){old(s,note);const d=deliveries.at(-1);if(d&&s.trap?.shock>=.6&&!s.wide&&(s.wicket||s.miss||s.edge||s.mistimed))d.set=1})(recordBall)
@@ -423,3 +423,8 @@ function draftOver(){
 }
 // Last of all, when every file is here: look what the other phone did.
 if(!/[?&]batlab\b/.test(location.search))sync()
+// The balls of this bowler stand in a fan around the ball in his hand (style.css), one every thirty degrees.
+function fanBalls(){
+ const all=[...$('shots').children].filter(b=>!b.hidden)
+ all.forEach((b,i)=>{const a=(135+15*(all.length-1)-30*i)*rad;b.style.setProperty('--x',cos(a).toFixed(3));b.style.setProperty('--y',sin(a).toFixed(3))})
+}

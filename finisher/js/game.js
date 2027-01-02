@@ -167,6 +167,10 @@ function updateChoice(){
  const two=extrasNow()
  if(two)two.forEach((e,i)=>{const b=$('extra'+i),on=selection.kind===e.id;b.lastChild.textContent=e.name;b.dataset.ball=e.id;b.querySelector('path').setAttribute('d',ballIcon[e.id]);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',e.full)})
  $('side').lastChild.textContent=around?'Around':'Over';$('side').setAttribute('aria-label','Bowling '+(around?'around':'over')+' the wicket. Tap to change.')
+ $('side').classList.toggle('right',laneSide()<0)
+ // The seam as he holds it: upright for straight, leaning the way it will go, lying down for a cross-seam ball.
+ for(const b of $('shots').children){const w=b.dataset.swing,turn=b.dataset.ball==='cross'?90:w?-28*w:b.id==='extra0'?40:-40;b.style.setProperty('--turn',turn+'deg')
+  if(b.classList.contains('selected')){$('play').style.setProperty('--turn',turn+'deg');$('play').querySelector('i').textContent=b.lastChild.textContent}}
  placeAim();freshAim=true// the next picture shows it: one picture for a beat of the screen, however often the finger moves
 }
 $('side').onclick=()=>{if(phase!=='ready'||paused)return
@@ -419,7 +423,7 @@ function render(){
 // The delivery: wide on the run-up, closing in on the batter as the ball gets there. One slow, straight zoom.
 function ballCam(t,s){
  const u=ease(clamp((t-s.release)/(s.contact-s.release))),start=bowlerZ(min(t,s.release))-(portrait?2.6:2.0)
- return pitchCam(lerp(start,portrait?1.6:2.2,1-(1-u)**2),portrait?.24:belowScore(.20,118,.33),portrait?.84:.92,lerp(portrait?5.2:9,portrait?4.3:6.4,u))
+ return pitchCam(lerp(start,portrait?1.6:2.2,1-(1-u)**2),portrait?.24:lowScreen()?lerp(.21,.285,u):.20,portrait?.84:lowScreen()?.83:.92,lerp(portrait?5.2:9,portrait?4.3:6.4,u),lowScreen()?15:undefined)
 }
 // Down the pitch to a spinner: he is there just before the ball. Out of his ground.
 // Use the recorded root every time, including cinematic cuts and arbitrary seeks.

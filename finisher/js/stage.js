@@ -15,17 +15,18 @@ const villageParts=[];// hidden when the match is in the stadium
 const still=m=>{m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);return m};
 
 // ---------- camera: the game speaks in "where, which way, horizon height, zoom" ----------
-let W,H,D,F,horizon,portrait,yaw=0,quality=1,maxPoints=2;// maxPoints: the most points of the screen for one point of the page
+let W,H,D,F,horizon,portrait,midX=0,yaw=0,quality=1,maxPoints=2;// maxPoints: the most points of the screen for one point of the page
 const point=new V();
 function project(x,y,z){
  point.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);
  const s=F/-point.z;
- return {x:W/2+point.x*s,y:horizon-point.y*s,s};
+ return {x:midX+point.x*s,y:horizon-point.y*s,s};
 }
-function setCamera(x,y,z,angle,level,f){
- camera.position.set(x,y,z);yaw=angle;horizon=H*level;F=H*f;
- camera.fov=2*Math.atan(.5/f)/rad;camera.aspect=W/H;camera.rotation.y=-angle;
- camera.setViewOffset(W,H,0,H/2-horizon,W,H);
+// shift: how far the middle of the picture is moved to the side, in points of the page. near: nothing closer than this is drawn.
+function setCamera(x,y,z,angle,level,f,shift=0,near=.12){
+ camera.position.set(x,y,z);yaw=angle;horizon=H*level;F=H*f;midX=W/2+shift;
+ camera.fov=2*Math.atan(.5/f)/rad;camera.aspect=W/H;camera.near=near;camera.rotation.y=-angle;
+ camera.setViewOffset(W,H,-shift,H/2-horizon,W,H);
  camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 
@@ -52,33 +53,34 @@ const put=new THREE.Object3D();
 // move: they turn and they zoom. The long lens keeps bowler, umpire and batter close together in the picture.
 const tower=()=>portrait?13:9,towerZ=62;
 // Frame the pitch: the batter's head stays at row "top", the ground at zb sits at row "low". "wide" is the least width to show, in metres.
-function pitchCam(zb,top,low,wide){
- const y=tower(),d=9+towerZ,head=(y-1.95)/d,foot=y/(zb+towerZ),f=min((low-top)/(foot-head),W/H*d/wide);
- return [0,y,-towerZ,PI,top-f*head,f];
+function pitchCam(zb,top,low,wide,y=tower(),shift=0){
+ const d=9+towerZ,head=(y-1.95)/d,foot=y/(zb+towerZ),f=min((low-top)/(foot-head),W/H*d/wide);
+ return [0,y,-towerZ,PI,top-f*head,f,shift];
 }
-// A phone on its side is low, and the score takes a quarter of it. There everything starts further down and is smaller, so that the batter's head,
-// the keeper and the slips stand below the score. On a high screen nothing changes.
-const belowScore=(top,px,most)=>H<560&&!portrait?clamp(px/H,top,most):top
+// On its side the captions at the bottom take a good part of the picture (style.css), so everything stands a little higher.
+const lowScreen=()=>!portrait
 // Look at a point from one of the towers. "tall" is how many metres the picture is high there, "row" where the point sits.
 function lookCam(end,x,y,z,tall,row=.5){
  const h=tower()+3,cz=end*towerZ,dx=x,dz=z-cz,d=hypot(dx,dz),f=d/tall;
- return [0,h,cz,Math.atan2(dx,-dz),row-f*(h-y)/d,f];
+ return [0,h,cz,Math.atan2(dx,-dz),row-(lowScreen()?min(.055,20/H):.02)-f*(h-y)/d,f];
 }
 // Go from one framing to another from the same tower.
 function blendCam(a,b,k){
  if(k<=0)return a;if(k>=1)return b;
  const turn=b[3]-a[3];return [a[0],lerp(a[1],b[1],k),a[2],a[3]+(turn-tau*round(turn/tau))*k,lerp(a[4],b[4],k),Math.exp(lerp(Math.log(a[5]),Math.log(b[5]),k))];
 }
-// Choosing a ball: the same tower, zoomed in, so that a short ball still lands above the controls.
+// Choosing a ball: low and close behind the bowler's end, so that the batter is big and the pitch is wide under your thumb. A spot one metre past the middle
+// sits just above the controls, the batting crease a little above the middle of the screen. Who stands nearer than that is cut away.
 function aimCam(){
- const floor=portrait?clamp($('dock').getBoundingClientRect().top/H||.74,.55,.85)-.015:.96;
- return pitchCam(-1.2,portrait?.19:belowScore(.17,130,.365),floor,portrait?3.5:5);
+ const left=$('speedrow').getBoundingClientRect().right,right=$('dock').getBoundingClientRect().left,z=-1.1,far=21,all=far+8.84-z,low=H*(portrait?.67:.84),high=H*(portrait?.385:.49)
+ const size=portrait?min(.15*H,(W-24)/3.05):min(.285*H,(right-left-12)/3.05),f=size*far,y=(low-high)/(f/far-f/all)
+ return [0,y,z-far,PI,(low-f*y/far)/H,f/H,portrait?0:(left+right-W)/2,far-5];
 }
 function resetCam(){setCamera(...aimCam())}
 // The point on the ground under a point of the screen.
 function groundAt(px,py){
  if(py<=horizon+8)return null;
- const p=camera.position,d=F*p.y/(py-horizon),side=(px-W/2)/F*d;
+ const p=camera.position,d=F*p.y/(py-horizon),side=(px-midX)/F*d;
  return new V(p.x+sin(yaw)*d+cos(yaw)*side,0,p.z-cos(yaw)*d+sin(yaw)*side);
 }
 function resize(){

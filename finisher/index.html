@@ -12,7 +12,7 @@
 fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers.get('last-modified'),at=Date.parse(d);if(!r.ok||!at||at<=Date.parse(document.lastModified)+999||performance.now()>9000)return
  if(sessionStorage.getItem('finisher.fresh')===d)return;sessionStorage.setItem('finisher.fresh',d);location.reload()}).catch(()=>{})
 </script>
-<link rel="stylesheet" href="style.css?v=1256-1">
+<link rel="stylesheet" href="style.css?v=1265-1">
 </head>
 <body class="loading">
 <div id="opening" aria-label="Loading">Finisher</div>
@@ -32,7 +32,7 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <div id="timing" role="status"></div>
 <div id="dock" class="choice">
 <button id="fieldset" aria-label="Change field"></button>
-<div id="speedrow"><div><label for="speed" id="bowler"></label><button id="side"><svg viewBox="0 0 24 24"><path d="M3 8h15M14 4l4 4-4 4M21 16H6M10 12l-4 4 4 4"/></svg>Over</button></div><span><b id="km">138</b> km/h</span><input type="range" min="110" max="150" step="1" value="138" id="speed" aria-label="Pace"></div>
+<div id="speedrow"><div><label for="speed" id="bowler"></label><button id="side"><svg viewBox="0 0 24 24"><path d="M8 5v15M12 5v15M16 5v15"/><circle class="from" cx="2.5" cy="16" r="2.6"/></svg>Over</button></div><span><b id="km">138</b> km/h</span><input type="range" min="110" max="150" step="1" value="138" id="speed" aria-label="Pace"></div>
 <div id="shots">
 <button data-swing="1" aria-label="Outswing"><svg viewBox="0 0 42 28"><path d="M31 25 Q30 6 9 4 M15 1 8 4 13 11"/></svg>Outswing</button>
 <button data-swing="0" aria-label="Straight"><svg viewBox="0 0 42 28"><path d="M21 25V3 M15 9 21 3 27 9"/></svg>Straight</button>
@@ -40,7 +40,7 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <button id="extra0" aria-pressed="false"><svg viewBox="0 0 42 28"><path d="M4 8Q22-2 24 24M18 18l6 6 5-7"/></svg>Top spin</button>
 <button id="extra1" aria-pressed="false"><svg viewBox="0 0 42 28"><path d="M4 6 20 23 38 4M30 4h8v8"/></svg>Bouncer</button>
 </div>
-<button id="play" class="primary">Bowl</button>
+<button id="play">Bowl<i></i></button>
 </div>
 
 <svg id="map" aria-label="The ground from above. Drag your fielders."></svg>
@@ -97,7 +97,7 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 </dialog>
 <!-- Order matters: each file uses the ones above it. See README.md for what lives where. -->
 <script src="vendor/three.min.js?v=1224-5"></script>
-<script src="js/stage.js?v=1257-1"></script>
+<script src="js/stage.js?v=1262-1"></script>
 <script src="assets/ground/look.js?v=1228-8"></script>
 <script src="assets/ground/conditions.js?v=1230-7"></script>
 <script src="assets/ground/ground.js?v=1228-7"></script>
@@ -179,12 +179,12 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <script src="assets/moves/batting/contact.js?v=1226-6"></script>
 <script src="assets/moves/batting/legs.js?v=1226-6"></script>
 <script src="assets/moves/batting/batter.js?v=1245-1"></script>
-<script src="assets/gear/ball.js?v=1224-5"></script>
+<script src="assets/gear/ball.js?v=1262-1"></script>
 <script src="assets/gear/stumps-ball.js?v=1228-10"></script>
 <script src="assets/players/materials.js?v=1228-7"></script>
 <script src="assets/ground/light.js?v=1228-8"></script>
 <script src="assets/players/contact.js?v=1228-6"></script>
-<script src="assets/gear/aim.js?v=1224-5"></script>
+<script src="assets/gear/aim.js?v=1262-1"></script>
 <script src="assets/ground/weather.js?v=1226-13"></script>
 <script src="assets/ground/landscape.js?v=1228-8"></script>
 <script src="assets/ground/stadium.js?v=1228-11"></script>
@@ -205,17 +205,17 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <script src="js/sound.js?v=1228-12"></script>
 <script src="js/field.js?v=1231-1"></script>
 <script src="js/review.js?v=1231-1"></script>
-<script src="js/broadcast.js?v=1231-4"></script>
+<script src="js/broadcast.js?v=1262-1"></script>
 <script src="js/cinema.js?v=1230-14"></script>
 <script src="js/drama.js?v=1230-12"></script>
 <script src="js/appeal.js?v=1230-13"></script>
-<script src="js/game.js?v=1257-1"></script>
+<script src="js/game.js?v=1262-1"></script>
 <script src="js/lab.js?v=1224-5"></script>
 <script src="js/bat-lab.js?v=1233-3"></script>
 <script src="js/league.js?v=1255-1"></script>
 <script src="js/form-data.js?v=1254-1"></script>
 <script src="js/form.js?v=1253-1"></script>
-<script src="js/draft.js?v=1255-1"></script>
+<script src="js/draft.js?v=1262-1"></script>
 <script src="js/learn.js?v=1256-1"></script>
 <script src="js/tour.js?v=1231-1"></script>
 <script src="js/mp4.js?v=1230-17"></script>

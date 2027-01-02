@@ -47,7 +47,16 @@ The feeling we build for is one sentence: **"I bowled him, yes!"**
 
 **Full screen.** The corner button (top right) fills the screen and turns an Android phone to landscape; again, and it goes back. Upright, during a match, it is in the pause menu. Browsers allow it only after a tap. An iPhone cannot do it: there a small picture asks you to turn the phone. Code: `js/wide.js`.
 
-**Camera.** As on television. Before the ball you stand behind the bowler. On a phone in landscape the camera is further back, so that batter, keeper and slips stand below the score. After the hit the camera stays long enough to see the shot end, then goes with the ball, which is always kept in the picture. The strike itself is never cut in the middle. Code: `js/broadcast.js`, `js/cinema.js`.
+**The screen.** Upright and on its side it is the same: a television picture, not a game with buttons. Matte strip at the bottom: score, batters, balls of the over, runs to get, and the thin gold line that says who is winning.
+
+- **Right thumb: the ball in your hand.** A picture of the real ball of the game, red by day, white at night. Touch it to bowl. The seam turns to the ball you chose, and its name stands below.
+- **Around it: his other balls**, each a small ball with the arrow of its way.
+- **Left thumb: pace**, a fine scale with a needle, and the side of the stumps he bowls from (the red dot).
+- Field at the top left. In full screen the full screen button hides; you leave it from the pause menu.
+
+Code: end of `style.css`, `fanBalls` in `js/draft.js`, `updateChoice` in `js/game.js`. Ball pictures: `assets/ui`, our own.
+
+**Camera.** As on television. Before the ball you stand behind the bowler. Before the ball it stands low and close: the batter is big and the pitch is wide under your thumb (`aimCam` in `js/stage.js`). The umpire and the other batter are not drawn then, they would stand in front. After the hit the camera stays long enough to see the shot end, then goes with the ball, which is always kept in the picture. The strike itself is never cut in the middle. Code: `js/broadcast.js`, `js/cinema.js`.
 
 **Light.** Day, evening and night, each with its own colour (`assets/ground/look.js`), and light that comes back from grass, stands and lamp towers, so that no face is black (`light.js`). The ball is red by day and white at night.
 
