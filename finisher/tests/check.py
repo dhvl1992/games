@@ -119,10 +119,10 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert rows == [1, True], rows
     # Everybody is in one team, and every team can meet every other team. Nobody plays on both sides.
     assert page.evaluate("()=>{const l=teams.flatMap(t=>t.men);return new Set(l).size===l.length&&l.length===people.length-1&&l.every(manOf)}")
-    pairs = page.evaluate('()=>(' + script('teams.js') + ')(' + str(12) + ')')
+    pairs = page.evaluate('()=>(' + script('teams.js') + ')(' + str(20) + ')')
     share = sum(r[0] + r[2] for r in pairs.values()) / sum(r[1] + r[3] for r in pairs.values())
     print('Teams', len(pairs), round(share, 2), flush=True)
-    assert len(pairs) == 56 and .38 < share < .62, share
+    assert len(pairs) == 56 and .35 < share < .49, share  # about two wins in five, as asked for
     # What a man can hit: a yorker is hardly ever a boundary, a loose full ball often is, and he can tell them apart (js/chance.js).
     hits = page.evaluate('''()=>{const R=Math.random,out=[];let n=5;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
       try{for(const L of [.9,3.2]){let big=0,far=0;for(let i=0;i<900;i++){if(i%20===0){drawMatch();newMind();seenBalls=[];const b=batsAs.finisher;striker={...striker,bats:'finisher',skill:b[1],power:b[2],type:b[3]}}active=1+i%2;history=[];outs=6;balls=14;score=150;target=172
@@ -137,6 +137,14 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       }finally{gl.render=draw;if(camp)endCamp()}return {out,same:JSON.stringify(was)===JSON.stringify([striker.name,phase,active,$('menu').open])}}''')
     print('Camp', json.dumps(film), flush=True)
     assert film['same'] and all(m and hit == learned and n < 900 for _, learned, m, hit, n in film['out']), film
+    # A batter learns you: your habits are read from the matches, practice runs in its own thread, and a studied batter is right or wrong about you.
+    learn = page.evaluate('''async()=>{const keep=[campBook,records],L={yorker:1,good:5.6},g=[];for(let m=0;m<10;m++){const h=[];for(let i=0;i<18;i++){const k=momentNow(h)==='four'?'yorker':'good';h.push({x:.1,L:L[k],speed:130,swing:0,kind:'',bowler:1+i%2,len:lenOf(L[k]),line:1,result:i%4===1?4:1})}g.push(h)}
+      const D=ballsIn(g),tab=habitTable(D),main=mainHabit(tab,D).k,man=manOf('mitul'),job={man:{id:man.id,bats:man.bats,bat:1},balls:D,need:32,n:40,seed:9},mind={mind:strengthOf(man).mind,trust:1,commit:1,tab};
+      const w=new Worker(new URL('js/brain.js?nolive',document.baseURI)),ask=m=>new Promise((ok,no)=>{w.onmessage=e=>e.data.error?no(Error(e.data.error)):ok(e.data.out??e.data.ready);w.onerror=e=>no(Error(e.message));w.postMessage(m)});
+      try{await ask({load:[...document.scripts].map(s=>s.src).filter(s=>s&&!/moves-live|bat-lab|reel|mp4|tour|camp\\.js/.test(s))});const before=[striker.name,phase,outs,balls,score].join(),a=await ask({id:1,...job,mind:null}),b=await ask({id:2,...job,mind}),c=await ask({id:3,...job,mind:null});
+       return {four:guessFrom(tab.four).k,main,same:a.join()===c.join(),better:b[0]>a[0],won:[a[0],b[0]],alone:before===[striker.name,phase,outs,balls,score].join()}}finally{w.terminate();[campBook,records]=keep}}''')
+    print('Learn', json.dumps(learn), flush=True)
+    assert learn['four'] == 'yorker' and learn['main'] == 'good' and learn['same'] and learn['better'] and learn['alone'], learn
     # Form: five scores and five figures for everybody, a match is written down once, and it only nudges.
     form = page.evaluate('''()=>{const keep=JSON.stringify(book()),c=card,was=[striker,partner],ids=people.filter(p=>crew[p.id]).map(p=>p.id);
       const all=ids.every(i=>lastOf(i)[0].length===5&&lastOf(i)[1].length===5&&lastOf(i)[0].every(goodScore)&&lastOf(i)[1].every(goodFigure));

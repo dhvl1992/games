@@ -97,7 +97,7 @@ const diary=(()=>{let b=null,me=store.get('finisher.phone','');const key='finish
  b.mine=()=>b.parts[me]??={xp:0,games:0,rivals:{}}
  b.sum=()=>{b.xp=b.games=0;b.rivals={};for(const q of Object.values(b.parts)){b.xp+=q.xp;b.games+=q.games;for(const [id,r] of Object.entries(q.rivals)){const t=b.rivals[id]||={p:0,w:0,l:0};t.p+=r.p;t.w+=r.w;t.l+=r.l}}}
  b.save=()=>{b.sum();store.set(key,b)};b.sum();return b})()
-const packDiary=()=>({parts:diary.parts,offset:diary.offset,streak:diary.streak,at:diary.at,added:diary.added,gone:diary.gone,form:book()})
+const packDiary=()=>({parts:diary.parts,offset:diary.offset,streak:diary.streak,at:diary.at,added:diary.added,gone:diary.gone,form:book(),camp:{men:camps().men}})
 // Join what another phone saved. Counts only grow, so the bigger one is the newer one.
 function takeDiary(o){
  if(!o||typeof o!=='object')return false
@@ -105,7 +105,7 @@ function takeDiary(o){
  for(const [id,q] of Object.entries(o.parts||{}).slice(0,40)){if(!/^p\w{4,24}$/.test(id))continue
   const t=diary.parts[id]||={xp:0,games:0,rivals:{}};t.xp=max(t.xp,n(q?.xp));t.games=max(t.games,n(q?.games))
   for(const [r,v] of Object.entries(q?.rivals||{}))if(/^\w{1,20}$/.test(r)){const u=t.rivals[r]||={p:0,w:0,l:0};for(const k of ['p','w','l'])u[k]=max(u[k],n(v?.[k]))}}
- if(+o.at>diary.at&&Number.isFinite(o.offset)){diary.at=+o.at;takeForm(o.form);diary.offset=clamp(o.offset,-16,30);diary.streak=clamp(Math.trunc(+o.streak)||0,-50,50)}
+ if(+o.at>diary.at&&Number.isFinite(o.offset)){diary.at=+o.at;takeForm(o.form);takeCamp(o.camp);diary.offset=clamp(o.offset,-16,30);diary.streak=clamp(Math.trunc(+o.streak)||0,-50,50)}
  for(const id of Array.isArray(o.gone)?o.gone:[])if(/^new\w+$/.test(id)&&!diary.gone.includes(id))diary.gone.push(id)
  for(const a of Array.isArray(o.added)?o.added:[]){const name=cleanName(a?.name).slice(0,9)
   if(name&&/^new\w+$/.test(a.id)&&tags[a.tag]&&batsAs[a.bats]&&!diary.added.some(p=>p.id===a.id))diary.added.push({id:a.id,name,tag:a.tag,bats:a.bats,look:clamp(floor(+a.look)||1,1,15),team:teamOf(a.team)?.id||'anytime'})}
@@ -166,8 +166,8 @@ function newRival(){const o=teams.filter(t=>t.id!==board.team&&t.id!==lastRival&
 // You have said whom you play: his best three for the day, and your own people with you among them.
 function meetThem(){
  const b=board;if(!b.cup)lastRival=b.rival;b.stage='pick';b.mine=[]
- b.his=teamMen(teamOf(b.rival)).map(m=>[Math.random(),m]).sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>x[1])
- b.pool=[...teamMen(teamOf(b.team)),abilities(b.you)].sort((x,y)=>y.kind-x.kind)
+ b.his=teamMen(teamOf(b.rival)).map(m=>[Math.random()+(m.id===b.hero?9:campOf(m.id)?.4:0),m]).sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>x[1])
+ b.hero='';b.pool=[...teamMen(teamOf(b.team)),abilities(b.you)].sort((x,y)=>y.kind-x.kind)
 }
 // Three from each side are chosen. The rest of his team bats after them, the rest of yours fields; neighbours fill the empty places.
 function dealTeams(){
@@ -216,7 +216,7 @@ function showDraft(){
   const n=b.mine.length
   $('situation').innerHTML='Defend <em>'+(target-score)+'</em> off <em>'+balls+'</em>'
   $('sides').innerHTML=shirtIcon(kits.bowl)+'<b>'+mine.name+'</b><i>v</i><button id="otherCaptain" aria-label="Play another team"'+(b.done?' disabled':'')+'><b>'+his.name+'</b></button>'+shirtIcon(kits.bat)
-  draftBox.innerHTML=pitchLine()+'<i>•</i>'+(10-outs)+' wickets left</div><div class="theirs"><small>They bat</small>'+b.his.map((m,i)=>'<span role="button" tabindex="0" data-his="'+i+'" aria-label="'+m.name+', what he can hit">'+face(m)+'<b>'+m.name+formArrow(m.id,0)+'</b><small>'+batsAs[m.bats][0]+'</small></span>').join('')+'</div>'
+  draftBox.innerHTML=pitchLine()+'<i>•</i>'+(10-outs)+' wickets left</div><div class="theirs"><small>They bat</small>'+b.his.map((m,i)=>'<span role="button" tabindex="0" data-his="'+i+'" aria-label="'+m.name+', what he can hit">'+face(m)+'<b>'+m.name+formArrow(m.id,0)+campMark(m.id)+'</b><small>'+batsAs[m.bats][0]+'</small></span>').join('')+'</div>'
    +'<div class="pickhead"><b>Pick 3 bowlers</b><span>'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span></div>'
    +'<div id="cards" class="'+(b.pool.length<5?'four':b.pool.length>6?'many':'')+'">'+b.pool.map((m,i)=>cardOf(m,i,b.mine.includes(m)?'mine':'','<span class="kind" title="'+kindName[m.kind]+'">'+kindIcon[m.kind]+'</span>')).join('')+'</div>'
    // A tap picks him, another tap puts him back. Nothing is final until you press the button.
@@ -410,7 +410,7 @@ function whoBeatsWho(){
 function draftOver(){
  const won=score<target-1,tie=score===target-1,mine=diary.mine(),r=mine.rivals[pairOf(board.team,board.rival)]||={p:0,w:0,l:0}
  gained={was:diary.xp,list:countXP()};mine.xp+=gained.list.reduce((s,x)=>s+x[1],0)
- bookMatch();r.p++;mine.games++;diary.games++;diary.at=Date.now()
+ bookMatch();campAfterMatch();r.p++;mine.games++;diary.games++;diary.at=Date.now()
  if(!tie){won?r.w++:r.l++;diary.streak=won?max(1,diary.streak+1):min(-1,diary.streak-1);diary.offset=clamp(diary.offset+(won?-1:.7)*(diary.games<7?2:.5)/* a loss gives back less than a win takes: it settles near two wins in five */,-16,30)}
  diary.save();if(board.cup&&cupNext()){const was=cup.final?'final':cup.semis?'semi':'';cupResult(marginOf());cupEnd=cup.champion===cup.team?'won':was&&cup.champion?was:''}
 }

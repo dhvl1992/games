@@ -253,9 +253,13 @@ function decide(fixture=null){
  if(human){
   const card=strengthOf(man),hidden=toss||!trick.id?0:(secret[trick.id]||0)*(Math.random()<.16+.26*man.skill+.22*trick.seen+.10*(card.body.trick-3)?0:1)
   mode=2;fit=bigFit({stroke:ask(),length,line:impact.x,height:impact.y,spin,speed:plan.speed,toss,away:max(0,movement),bad,card})
-  choice=weigh({fit:clamp(fit-hidden),hidden,gap:room,type,man,aggro:belief.aggro,panic:belief.panic})
+  // He has studied you and waits for one ball (js/learn.js). If it comes he has all the time in the world. If not, he is the wrong way round.
+  const wait=belief.study,same=wait&&wait.k===kindBowled(trick.id,length),hid=same?hidden*(1-wait.commit):hidden
+  if(wait&&!toss)fit=clamp(fit+(same?.30:-.30)*wait.commit)
+  choice=weigh({fit:clamp(fit-hid),hidden:hid,gap:room,type,man,aggro:belief.aggro,panic:belief.panic})
   mode=charge?2:choice.way
-  if(mode===2)strain=toss?0:strainOf({fit,hidden,man,type})
+  if(mode===2)strain=toss?0:strainOf({fit,hidden:hid,man,type})
+  if(wait&&mode<2){if(same){across*=1-.35*wait.commit;offset*=1-.35*wait.commit}else{across+=bell()*.045*wait.commit;offset+=bell()*.07*wait.commit}}
  }
  let stroke=fixture?.shot||ask()
  // A punch is never a big shot: it goes along the ground, for one or two into a gap. A man who wants more

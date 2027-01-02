@@ -296,3 +296,10 @@ body:not(.picking) #rank{display:none}.drafting:not(.ownfield) #fieldset{visibil
 @media(prefers-reduced-motion:reduce){#camp *{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
 .camping>#camp{visibility:visible!important}.camping>#camp *{visibility:visible}
 .camp-end .cold{fill:#3d8bef;opacity:1}
+/* the training camp on the menu */
+#campGo{position:relative;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:conic-gradient(var(--lime) calc(var(--k)*1turn),#ffffff38 0);display:grid;place-items:center}#campGo[hidden],body:not(.picking) #campGo{display:none}#campGo::before{content:"";position:absolute;inset:3px;border-radius:50%;background:#142033}#campGo svg,.campwait svg{position:relative;width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.7}
+#campGo.go::before{background:var(--lime)}#campGo.go svg{stroke:#15171d;stroke-width:2}#campGo.go{animation:campCall 1.5s ease-in-out infinite}@keyframes campCall{50%{box-shadow:0 0 0 7px #ffd25e40}}
+.campwait{display:grid;justify-items:center;gap:8px;text-align:center}.campwait svg{width:54px;height:54px}.campwait b{font:38px/1 Sport;font-weight:400}.campwait p{margin:0 0 8px;color:var(--soft);font:19px/1.25 Bar}
+.watch{width:20px;height:14px;margin-left:6px;vertical-align:-.02em;fill:#fffdf8}.watch circle{fill:#15171d}#draft .watch{width:16px;height:11px;margin-left:4px}.heat .eye path{fill:#fffdf8;stroke:#0a1420;stroke-width:1.6}.heat .eye circle{fill:#0a1420}.heat span .watch{all:unset;display:inline-block;width:22px;height:15px;fill:#fffdf8}
+@media(prefers-reduced-motion:reduce){#campGo.go{animation:none}}
+.camp-end .slow circle{fill:#e5402c;stroke:#fffdf8;stroke-width:2}.camp-end .slow path{fill:none;stroke:#fffdf8;stroke-width:2.4;stroke-linecap:round;opacity:1}

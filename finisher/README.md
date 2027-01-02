@@ -54,7 +54,8 @@
 | `js/bounce.js` | How the ball bounces, slides, rolls and goes on past the rope (numbers in `BALL-PHYSICS.md`) | make the outfield faster or the bounce livelier |
 | `js/chance.js` | What a man can hit (`bigFit`), his card of strengths and temper (`batCards`, one per kind of batter), what he dares (`weigh`: the choice that helps most to win from here), and what a hit that does not fit costs him (`strainOf`). Not used in a Test | change how often he goes big, or which ball a shot is for |
 | `js/form.js`, `js/form-data.js` | Everybody's last five scores and figures, what they do to his nerve or his aim, and how it is shown: score boxes, arrows, the coloured pitch | change how much form counts |
-| `js/camp.js` | The training film: nets, coach, three balls, and a picture of what he learned. Open `?camp` to see it, `?camp=yorker,none` when nothing was learned. Not in the game yet | change the film |
+| `js/camp.js` | The training film: nets, coach, three balls, and a picture of what he learned. `?camp` shows it alone | change the film |
+| `js/learn.js`, `js/brain.js` | A rival batter learns your bowling every ten matches: habits from your own matches, a genetic algorithm in a second thread, an exam on matches he has not seen. `?campdemo` tries it on a phone without matches | how often, how long, how much he gains |
 | `js/tricks.js` | The five balls of each bowler, the set-up (`trapFor`), the kinds of batters and their nerve | change a ball, or how much a set-up is worth |
 | `MOTION-BIBLE.md` | The rules for how everybody moves, and what is done | after every step |
 | `assets/moves/batting/motion.js` | Ten real batting strokes, read frame by frame from video: body, feet, hands and bat | do not edit by hand; each row is one moment |

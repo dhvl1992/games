@@ -42,6 +42,7 @@ function campBall(want){
    s=decide(want==='good'?{angle:hit[1]+x*90,mode:2,shot:hit[0],charge:false}:want==='poor'?{angle:28,mode:2,charge:false,miss:true}:{angle:0,mode:1,charge:false,miss:true});s.from=1
    if(want==='good'?!s.wicket&&!s.miss&&!s.edge:(want==='bowled')===(s.wicket==='Bowled'))break
   }
+  if(want==='good'){s.wicket='';s.edge=false}// nobody stands in the field here
   return s
  }finally{Math.random=seedOld;phase='camp'}
 }
@@ -74,7 +75,7 @@ function startCamp(man,{kind='yorker',learned=true,before=1,after=4,done=null}={
 // The last picture: the pitch, and his eye on the place where he now waits for you. Below it the bar that grew.
 function campCard(kind,before,after,learned){
  const at=y=>{const k=y/150;return [60-lerp(25,56,k),60+lerp(25,56,k)]},rows=[['yorker',8,32],['full',32,62],['good',62,102],['short',102,146]],hot=rows.find(r=>r[0]===kind),mid=hot?(hot[1]+hot[2])/2-1:78
- const eye='<g class="eye" transform="translate(60 '+mid+')"><path d="M-17 0Q0-14 17 0Q0 14-17 0z"/><circle r="5.4"/></g>'
+ const eye='<g class="eye" transform="translate(60 '+mid+')"><path d="M-17 0Q0-14 17 0Q0 14-17 0z"/><circle r="5.4"/></g>'+(kind==='trick'?'<g class="slow" transform="translate(60 118)"><circle r="12"/><path d="M0-7V0l5 3"/></g>':'')
  return '<svg viewBox="0 0 120 152" role="img" aria-label="He studied: '+kind+'">'+rows.map(([k,y,z])=>{const [a,c]=at(y),[d,e]=at(z-2);return '<path class="'+(k===kind?learned?'hot':'cold':'')+'" d="M'+a+' '+y+'H'+c+'L'+e+' '+(z-2)+'H'+d+'z"/>'}).join('')+'<path class="st" d="M55 1v11M60 1v11M65 1v11"/>'+(learned?eye:'')+'</svg>'
   +'<div class="grow" role="img" aria-label="'+after+' of 5">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=before?'on':i<=after?'new':'')+'" style="--d:'+(.5+.28*(i-before))+'s"></i>').join('')+'</div>'
 }

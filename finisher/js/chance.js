@@ -78,7 +78,7 @@ function weigh({fit,hidden,gap,type,man,aggro,panic}){
  const sharp=clamp(man.skill-(type==='Tailender'?.25:0)+.12*settled(man)),calm=steady()
  const seen=clamp(fit+hidden+bell()*lerp(.34,.13,sharp))
  const w=10-outs,n=target-score,tight=winOdds.at(w,balls,n),room=.25+3*tight*(1-tight)// nothing to play for, nothing to lean on
- const {daring,patience,respect,form,keep}=strengthOf(man).mind
+ const {daring,patience,respect,form,keep}=mindOf(man)
  const lean=(.013*(daring-3)+.12*(aggro-.45)+.012*form*calm-.011*respect*bowlerMood()-.012*patience*(1-settled(man))-.012)*room
  const shaky=(.032+.05*(1-sharp)+.012*(1-settled(man))+(panic?.10:0))*room
  let best=0,top=-1;const v=[]
