@@ -462,7 +462,7 @@ Good form makes a batter walk in surer and a bowler land it better. It is a nudg
 
 ![The league and the Test](docs/bible/modes.webp)
 
-**League.** Everybody meets everybody once. Two points for a win, one for a tie, then the run difference. The best four play semi-finals, then the final. The other teams' results come from real matches the game played against itself, 40 for each pair (`played`, `js/league.js`). A league keeps the teams it began with. Winners lift the cup, losers walk off.
+**League.** Everybody meets everybody once. Two points for a win, one for a tie, then the run difference. The best four play semi-finals, then the final. The other teams' results come from real matches the game played against itself, 40 for each pair (`played`, `js/league.js`). A new team joins a league that is already running, until the semi-finals. Winners lift the cup, losers walk off.
 
 **Test match: the last day.** They need too many runs, so they bat for a draw. You win only if you take the wickets left.
 
