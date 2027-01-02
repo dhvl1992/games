@@ -47,7 +47,7 @@ The feeling we build for is one sentence: **"I bowled him, yes!"**
 
 **Full screen.** The corner button (top right) fills the screen and turns an Android phone to landscape; again, and it goes back. Upright, during a match, it is in the pause menu. Browsers allow it only after a tap. An iPhone cannot do it: there a small picture asks you to turn the phone. Code: `js/wide.js`.
 
-**Landscape on a phone.** Like television: score, batters, balls of the over and runs to get are one strip at the bottom, with the gold line on top of it. Pace and Over/Around stand on the left, the balls and Bowl on the right, the field at the top left. The pitch stands free in the middle. Code: end of `style.css`, `lowScreen` in `js/stage.js`.
+**Landscape on a phone.** Like television: score, batters, balls of the over and runs to get are one strip at the bottom, with the gold line on top of it. Pace and Over/Around stand on the left, the balls and Bowl on the right, the field at the top left. The balls are only symbols without boxes; the chosen one is gold and shows its name. The pitch stands free in the middle. Code: end of `style.css`, `lowScreen` in `js/stage.js`.
 
 **Camera.** As on television. Before the ball you stand behind the bowler. On a phone in landscape it stands low and close while you choose: the batter is big and the pitch is wide under your thumb (`closeCam` in `js/stage.js`). The umpire and the other batter are not drawn then, they would stand in front. After the hit the camera stays long enough to see the shot end, then goes with the ball, which is always kept in the picture. The strike itself is never cut in the middle. Code: `js/broadcast.js`, `js/cinema.js`.
 
