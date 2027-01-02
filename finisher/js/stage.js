@@ -56,6 +56,9 @@ function pitchCam(zb,top,low,wide){
  const y=tower(),d=9+towerZ,head=(y-1.95)/d,foot=y/(zb+towerZ),f=min((low-top)/(foot-head),W/H*d/wide);
  return [0,y,-towerZ,PI,top-f*head,f];
 }
+// A phone on its side is low, and the score takes a quarter of it. There everything starts further down and is smaller, so that the batter's head,
+// the keeper and the slips stand below the score. On a high screen nothing changes.
+const belowScore=(top,px,most)=>H<560&&!portrait?clamp(px/H,top,most):top
 // Look at a point from one of the towers. "tall" is how many metres the picture is high there, "row" where the point sits.
 function lookCam(end,x,y,z,tall,row=.5){
  const h=tower()+3,cz=end*towerZ,dx=x,dz=z-cz,d=hypot(dx,dz),f=d/tall;
@@ -69,7 +72,7 @@ function blendCam(a,b,k){
 // Choosing a ball: the same tower, zoomed in, so that a short ball still lands above the controls.
 function aimCam(){
  const floor=portrait?clamp($('dock').getBoundingClientRect().top/H||.74,.55,.85)-.015:.96;
- return pitchCam(-1.2,portrait?.19:.17,floor,portrait?3.5:5);
+ return pitchCam(-1.2,portrait?.19:belowScore(.17,130,.365),floor,portrait?3.5:5);
 }
 function resetCam(){setCamera(...aimCam())}
 // The point on the ground under a point of the screen.

@@ -419,7 +419,7 @@ function render(){
 // The delivery: wide on the run-up, closing in on the batter as the ball gets there. One slow, straight zoom.
 function ballCam(t,s){
  const u=ease(clamp((t-s.release)/(s.contact-s.release))),start=bowlerZ(min(t,s.release))-(portrait?2.6:2.0)
- return pitchCam(lerp(start,portrait?1.6:2.2,1-(1-u)**2),portrait?.24:.20,portrait?.84:.92,lerp(portrait?5.2:9,portrait?4.3:6.4,u))
+ return pitchCam(lerp(start,portrait?1.6:2.2,1-(1-u)**2),portrait?.24:belowScore(.20,118,.33),portrait?.84:.92,lerp(portrait?5.2:9,portrait?4.3:6.4,u))
 }
 // Down the pitch to a spinner: he is there just before the ball. Out of his ground.
 // Use the recorded root every time, including cinematic cuts and arbitrary seeks.
