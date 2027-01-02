@@ -1,7 +1,7 @@
 "use strict";
 let bench=[],tally=[]
 // Every match is the last three overs. Runs to defend for an even match, from simulated matches: [wickets in hand 2 to 8].
-const par=[16,23,27,29,32,34,37]
+const par=[14,21,26,27,30,33,35]
 // Each man: [angle, metres] from the batter. 0 is straight back past the bowler, plus is the off side, minus the leg side.
 // All follow the rules: at most 5 outside the circle and 5 on the leg side.
 let fieldPick=1,feed=[]
@@ -717,6 +717,8 @@ function frame(now){
    if(!compact&&!calm&&feature(shot)){settle();startReplay()}
    else if(shot.pardon&&shot.wicket!=='Run out')settle();else if(shot.wicket==='LBW'&&!compact)startReplay();else if(shot.wicket)startJoy();else settle()
   }
+ }else if(phase==='camp'){
+  elapsed+=raw;camp.dt=raw;playCamp(elapsed)
  }else if(phase==='moment'){
   elapsed+=raw;if(elapsed>=momentLength)endMoment();else moment(elapsed)
  }else if(phase==='joy'){

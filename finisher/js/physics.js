@@ -253,9 +253,13 @@ function decide(fixture=null){
  if(human){
   const card=strengthOf(man),hidden=toss||!trick.id?0:(secret[trick.id]||0)*(Math.random()<.16+.26*man.skill+.22*trick.seen+.10*(card.body.trick-3)?0:1)
   mode=2;fit=bigFit({stroke:ask(),length,line:impact.x,height:impact.y,spin,speed:plan.speed,toss,away:max(0,movement),bad,card})
-  choice=weigh({fit:clamp(fit-hidden),hidden,gap:room,type,man,aggro:belief.aggro,panic:belief.panic})
+  // He has studied you and waits for one ball (js/learn.js). If it comes he has all the time in the world. If not, he is the wrong way round.
+  const wait=belief.study,same=wait&&wait.k===kindBowled(trick.id,length),hid=same?hidden*(1-wait.commit):hidden
+  if(wait&&!toss)fit=clamp(fit+(same?.30:-.30)*wait.commit)
+  choice=weigh({fit:clamp(fit-hid),hidden:hid,gap:room,type,man,aggro:belief.aggro,panic:belief.panic})
   mode=charge?2:choice.way
-  if(mode===2)strain=toss?0:strainOf({fit,hidden,man,type})
+  if(mode===2)strain=toss?0:strainOf({fit,hidden:hid,man,type})
+  if(wait&&mode<2){if(same){across*=1-.35*wait.commit;offset*=1-.35*wait.commit}else{across+=bell()*.045*wait.commit;offset+=bell()*.07*wait.commit}}
  }
  let stroke=fixture?.shot||ask()
  // A punch is never a big shot: it goes along the ground, for one or two into a gap. A man who wants more
@@ -295,7 +299,7 @@ function decide(fixture=null){
  let batMass=.40+.54*solid
  let restitution=(.16+.34*solid)*(1-.14*clamp(abs(along)/.22)**2)
  let transfer=(1+restitution)/(1+.156/batMass)
- const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(good?roles[active].hit:roles[active].loose)*(type==='Anchor'?.93:1)*(charge?1.06:1)*own.tame*(1-.40*strain)
+ const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(good?roles[active].hit:roles[active].loose)*(type==='Anchor'?.93:1)*(charge?1.06:1)*own.tame*(1-.40*strain)*(human&&mode===1&&!bad&&Math.random()<softHands(man)?between(.32,.46):1)
  let elevation=[-6,1,31][mode]+between(-2.4,2.4)+offset*52
  if(mode===2&&strain)elevation+=(Math.random()<.72?38:-22)*strain*Math.random()// under it, or on top of it
  if(mode===2&&jam)elevation-=14

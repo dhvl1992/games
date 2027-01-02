@@ -58,11 +58,11 @@ const formArrow=(id,k)=>{const f=(k?bowlForm:batForm)(id);return f>.38?'<u class
 // The pitch as you see it when you bowl, he stands at the far end. Red: he hits it. Blue: bowl there.
 const heatShades=['#1f6fe0','#3d8bef','#86b7ee','#c9ab78','#f0913f','#e5402c']
 function heatPitch(m){
- const b=strengthOf({id:m.id,bats:m.bats}).body,at=y=>{const k=y/150;return [60-lerp(25,56,k),60+lerp(25,56,k)]},rows=[['yorker',8,32],['full',32,62],['good',62,102],['short',102,146]]
+ const b=strengthOf({id:m.id,bats:m.bats}).body,at=y=>{const k=y/150;return [60-lerp(25,56,k),60+lerp(25,56,k)]},rows=[['yorker',8,32],['full',32,62],['good',62,102],['short',102,146]],w=campOf(m),spot=w&&rows.find(r=>r[0]===w.kind)// where he waits for you, if he has studied you
  return '<div class="heat"><svg viewBox="0 0 120 152" role="img" aria-label="'+rows.map(([k])=>k+' '+(b[k]>3?'strong':b[k]<3?'weak':'fair')).join(', ')+'">'
   +rows.map(([k,y,z])=>{const [a,c]=at(y),[d,e]=at(z-2);return '<path fill="'+heatShades[b[k]]+'" d="M'+a+' '+y+'H'+c+'L'+e+' '+(z-2)+'H'+d+'z"/>'}).join('')
-  +'<path stroke="#fffdf8" stroke-width="2.2" stroke-linecap="round" d="M55 1v11M60 1v11M65 1v11"/></svg>'
-  +'<div>'+[['turn',kindIcon[0],'Spin'],['trick',slowIcon,'Slower']].map(([k,i,w])=>'<span style="--h:'+heatShades[b[k]]+'">'+i+w+'</span>').join('')+'<small><i style="background:'+heatShades[5]+'"></i>Strong</small><small><i style="background:'+heatShades[0]+'"></i>Weak</small></div></div>'
+  +(w&&spot?'<g class="eye" transform="translate(60 '+((spot[1]+spot[2])/2-1)+')"><path d="M-15 0Q0-12 15 0 0 12-15 0z"/><circle r="4.6"/></g>':'')+'<path stroke="#fffdf8" stroke-width="2.2" stroke-linecap="round" d="M55 1v11M60 1v11M65 1v11"/></svg>'
+  +'<div>'+[['turn',kindIcon[0],'Spin'],['trick',slowIcon,'Slower']].map(([k,i,w])=>'<span style="--h:'+heatShades[b[k]]+'">'+i+w+(k==='trick'&&campOf(m)?.kind==='trick'?campEyeIcon:'')+'</span>').join('')+'<small><i style="background:'+heatShades[5]+'"></i>Strong</small><small><i style="background:'+heatShades[0]+'"></i>Weak</small></div></div>'
 }
 const slowIcon='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.6 2.4"/></svg>'
 // A new man comes in: his name and his last five, for a moment.
