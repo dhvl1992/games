@@ -45,6 +45,8 @@ The feeling we build for is one sentence: **"I bowled him, yes!"**
 
 **Screen.** The ground is the screen. Controls are thin, white and see-through. Gold (`#ffd25e`) marks what you chose and what you should press next. Ink is `#15171d`, white is a warm `#fffdf8`. Letters: Barlow, in a wide display cut for names and a narrow one for the rest. Everything starts at the top of `style.css`.
 
+**Full screen.** The corner button (top right) fills the screen and turns an Android phone to landscape; again, and it goes back. Upright, during a match, it is in the pause menu. Browsers allow it only after a tap. An iPhone cannot do it: there a small picture asks you to turn the phone. Code: `js/wide.js`.
+
 **Camera.** As on television. Before the ball you stand behind the bowler. After the hit the camera stays long enough to see the shot end, then goes with the ball, which is always kept in the picture. The strike itself is never cut in the middle. Code: `js/broadcast.js`, `js/cinema.js`.
 
 **Light.** Day, evening and night, each with its own colour (`assets/ground/look.js`), and light that comes back from grass, stands and lamp towers, so that no face is black (`light.js`). The ball is red by day and white at night.

@@ -43,6 +43,7 @@
 | `assets/ground/conditions.js` | Every pitch, weather and time of day: look and behaviour in one table | add or rebalance conditions |
 | `assets/moves/joints.js` | what a joint can do: after every fielding pose the elbows and knees take a place a real shoulder or hip allows, and no arm goes into the body | the limits, in radians, in `naturalJoints` |
 | `js/league.js` | The league: kits for the whole league (pictures: `tests/kits.py`), everybody meets everybody, semi-finals, final, and the saved results (`played`) the other teams draw from | run `tests/teams.js` with 40 matches and paste the letters if the balance changes |
+| `js/wide.js` | The full screen and landscape button | rarely |
 | `js/day5.js` | Test match, the last day: three sizes, two elevens, batters who play for time, Test fields, the ageing ball and pitch, tired bowlers, evening light, saving before every ball, a draw | run `tests/check.py` (it plays Tests with `tests/day5.js`) |
 | `assets/moves/celebrations/cup.js` | How a league ends: podium, cup, sparks, paper and fireworks (at night), or the slow walk off | times and places are the lists `winners`, `losers` and the numbers beside them |
 | `js/lighter.js` | The same picture for less work: fewer corners on far men, nothing drawn that nobody sees, the ground painted once a match on slow phones | `cells`, `sheets`; the steps are `renderScales` in `js/game.js`; the choices in the settings are `pictures` there |

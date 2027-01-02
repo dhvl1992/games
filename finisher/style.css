@@ -79,7 +79,7 @@ header button{pointer-events:auto}
 /* first screen */
 body.selecting>:not(#brief,#opening,#view,dialog){visibility:hidden}
 #brief{inset:0;display:flex;background:linear-gradient(#0e111759,transparent 22%,transparent 36%,#0e1117b0 54%,#0e1117e8 68%)}
-#brief nav{position:absolute;z-index:1;top:max(12px,env(safe-area-inset-top));right:var(--pad);display:flex;align-items:center;gap:4px;text-shadow:var(--shadow)}
+#brief nav svg{filter:drop-shadow(0 1px 3px #000a)}#brief nav{position:absolute;z-index:1;top:max(12px,env(safe-area-inset-top));right:var(--pad);display:flex;align-items:center;gap:4px;text-shadow:var(--shadow)}
 #toGames{font:20px Bar;padding:10px 12px}#gear{width:44px;height:44px;display:grid;place-items:center}
 .brand{position:absolute;top:max(18px,env(safe-area-inset-top));left:var(--pad);display:flex;align-items:center;gap:6px;font:26px/1.2 Sport;text-shadow:var(--shadow)}.brand svg{width:36px;height:25px;stroke:none;color:var(--lime)}
 #matchcard{margin:auto auto 0;width:100%;max-width:520px;padding:0 var(--pad) var(--low)}
@@ -135,7 +135,7 @@ dialog .primary{width:100%;margin-top:14px}#again{width:100%;min-height:46px;mar
 }
 @media(orientation:landscape){.mapping #chase{visibility:hidden}.mapping #mapbar{left:auto;top:0;width:min(44%,360px);align-content:center;padding:20px;background:linear-gradient(90deg,transparent,#0e1117d9 14%)}}
 @media(orientation:landscape) and (max-height:500px){
-#sky{margin-top:5px}#sky small{display:none}#wind{top:74px}
+#sky{margin-top:5px}#sky small{display:none}#wind{top:86px}
 header{padding-top:8px}#sub{top:48px;justify-content:flex-start;gap:18px}#shots button{height:42px}#play{min-height:44px}#fieldset svg{width:42px;height:42px}#dock{gap:6px 12px;--low:10px;bottom:10px}#speed{height:24px}
 .brand{display:none}#matchcard{max-width:370px}#situation{font-size:34px}#sides{margin:5px 0 0;font-size:18px}#target{font-size:17px}.choicehead{margin-top:8px}#options button{min-height:45px}#options b{font-size:21px}#reroll{margin:0;min-height:38px}
 #review{top:76px}#scroll{max-height:46dvh}dialog{padding:16px 20px}
@@ -255,7 +255,7 @@ body:not(.picking) #rank{display:none}.drafting:not(.ownfield) #fieldset{visibil
 @media(max-height:690px) and (orientation:portrait){.pickhead{margin-top:4px}.pickhead b{font-size:24px}.card{height:14.4dvh}.card b{font-size:20px}.picking #situation{font-size:36px}.picking:not(.spell) #reroll{display:none}#autoPick,#takeHim{min-height:48px}#cards{gap:6px}}
 @media(orientation:landscape){.picking #matchcard{max-width:min(560px,56vw)}.card{height:clamp(62px,17dvh,150px)}.picking #brief{background:linear-gradient(90deg,#0a142cf5 45%,#0a142c00 80%)}}
 @media(orientation:landscape) and (max-height:560px){.facts,.picking #reroll{display:none}.picking #situation{font-size:28px}.picking #matchcard{padding:0}#draft .heads span{font-size:15px}.pickhead{margin:2px 0}.pickhead b{font-size:22px}#autoPick,#takeHim{min-height:40px;font-size:21px}#cards{gap:5px;margin-bottom:5px}}
-@media(orientation:landscape) and (max-height:560px){.picking #matchcard{max-width:min(680px,72vw)}#teams,#cards:not(.three){grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}#teams{grid-template-columns:repeat(5,1fr)}#teams .team:last-child:nth-child(odd){grid-column:auto}.team{height:29dvh}.team b{font-size:17px}.trio .face{margin:0 -14px}#cards:not(.three) .card{height:21dvh}.theirs{margin-top:3px;padding:2px 8px}#go{min-height:40px;font-size:21px}#myTeam{font-size:18px}.picking:not(.spell) #sides{margin-top:0}.teams .facts{display:flex;font-size:16px}.team{height:27dvh}}
+@media(orientation:landscape) and (max-height:560px){.picking #matchcard{max-width:min(680px,72vw)}#teams,#cards:not(.three){grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}#teams{grid-template-columns:repeat(5,1fr)}#teams .team:last-child:nth-child(odd){grid-column:auto}.team{height:29dvh}.team b{font-size:min(17px,1.9vw)}.trio .face{margin:0 -14px}#cards:not(.three) .card{height:21dvh}.theirs{margin-top:3px;padding:2px 8px}#go{min-height:40px;font-size:21px}#myTeam{font-size:18px}.picking:not(.spell) #sides{margin-top:0}.teams .facts{display:flex;font-size:16px}.team{height:27dvh}}
 @media(orientation:landscape) and (max-height:560px){.tabs button{font-size:18px;padding:5px 14px}.cup{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;grid-auto-flow:column;grid-template-rows:repeat(5,auto);margin:5px 0}.cup .top{display:none}.cup .cut{border-bottom:0}.cup div{padding:2px 4px}.tree{grid-template-columns:repeat(3,1fr)}.tie:last-child{grid-column:auto}.rack{grid-template-columns:repeat(10,1fr);margin:5px 0}.rack button{height:27dvh}.champ{padding:52px 8px 4px}.champ .trio{height:66px}.champ b{font-size:24px}.champ p{font-size:16px}.titles{display:none}#autoPick{min-height:42px}.team{height:23dvh}.second#go{min-height:34px;margin-top:5px;font-size:18px}}
 @media(orientation:portrait) and (max-height:700px){.champ{padding-top:84px}.champ .trio{height:94px}.champ b{font-size:30px}}
 @media(orientation:portrait) and (max-height:690px){.team{height:clamp(50px,calc((100dvh - 330px)/5),92px)}.team b{font-size:18px}.team small{font-size:13px;line-height:1.1}.team .trio{height:calc(100% - 16px);top:-5px}.team{padding-bottom:3px;gap:1px}}
@@ -302,3 +302,7 @@ body:not(.picking) #rank{display:none}.drafting:not(.ownfield) #fieldset{visibil
 .watch{width:20px;height:14px;margin-left:6px;vertical-align:-.02em;fill:#fffdf8}.watch circle{fill:#15171d}#draft .watch{width:16px;height:11px;margin-left:4px}.heat .eye path{fill:#fffdf8;stroke:#0a1420;stroke-width:1.6}.heat .eye circle{fill:#0a1420}.heat span .watch{all:unset;display:inline-block;width:22px;height:15px;fill:#fffdf8}
 @media(prefers-reduced-motion:reduce){#campGo.go{animation:none}}
 .camp-end .face{position:relative;inset:auto;margin:0;border-radius:10px;background-color:#22345f}
+/* full screen and landscape: js/wide.js. Upright the top is full, so during a match it sits in the pause menu. */
+@media(max-width:599px){#settings .wide{display:none}}
+.shrink,.filled .grow{display:none}.filled .shrink{display:inline}#menu .wide:not([hidden]){display:flex;align-items:center;justify-content:center;gap:9px}#menu .wide svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4}.done .wide{display:none!important}.wide[hidden]{display:none!important}
+#turn:not([hidden]){visibility:visible!important;position:fixed;inset:0;margin:auto;width:210px;height:170px;z-index:99;display:grid;place-items:center;align-content:center;gap:10px;background:#0f1a38f2;color:#fffdf8;border-radius:20px;font:24px Sport;pointer-events:none}#turn svg{width:84px;height:84px;fill:none;stroke:#ffd25e;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}#turn rect{transform-origin:32px 26px;animation:turnit 1.3s ease-in-out infinite alternate}@keyframes turnit{30%{transform:none}80%,to{transform:rotate(-90deg)}}
