@@ -44,7 +44,7 @@ const jobWorth=(k,run,out)=>{const j=campJob[k];return out?j.out:run+(run>=4?j.f
 function practiceMatch(job,seed,sum){
  const R=Math.random;let n=seed*7919+17;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);for(let i=0;i<9;i++)Math.random()
  try{
-  const wk=3+seed%3,D=job.balls;venue=-1;drawConditions();level=0;board.team=teams[pick(8)].id;do board.rival=teams[pick(8)].id;while(board.rival===board.team)
+  const wk=3+seed%3,D=job.balls;venue=-1;drawConditions();level=0;board.team=teams[pick(teams.length)].id;do board.rival=teams[pick(teams.length)].id;while(board.rival===board.team)
   meetThem();board.mine=shuffled(board.pool).slice(0,3);outs=10-wk;dealTeams();history=[];relearn(D.map(d=>d.e))
   const order=shuffled(campKinds),mk=(m,k)=>{const b=batsAs[k];return {...m,id:'',bats:k,bat:pick(4)?1:-1,skill:b[1],power:b[2],type:b[3],r:0,b:pick(5),nerve:clamp(.42+.2*b[1]+bell()*.05)}}
   const [a,z,...rest]=order.map(k=>mk(striker,k));bench=[...rest,...bench.slice(3)];striker=a;partner=z;fieldPick=1;around=false;score=150;balls=18;target=150+job.need+(seed%5)-2;freeHit=false

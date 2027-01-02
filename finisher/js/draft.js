@@ -1,6 +1,6 @@
 "use strict"
 // ---------- the match: your team against another, read the batters, rise in rank. (?classic opens the older game) ----------
-// Eight teams of real friends and cousins. Lead one, choose whom to play, pick three of your own people to bowl. Their three bat:
+// Ten teams of real friends and cousins. Lead one, choose whom to play, pick three of your own people to bowl. Their three bat:
 // two are in, the third comes next. Hold a card to read about the man. The game remembers which team beats which.
 // You earn XP and rise from Street Captain to Legend, and the game opens up as you rise. All of it is saved on the phone and,
 // when you are logged in, in your account (js/sync.js).
@@ -33,17 +33,22 @@ const crew={// person: [his tag, how he bats]. A new player needs only these two
  nilu:['wild','spin'],arnav:['tight','pace'],swapnil:['turn','spin'],
  ronu:['slow','pace'],vaibhav:['cutter','solid'],chintu:['pitch','finisher'],jugal:['mystery','hitter'],
  yogesh:['swing','spin'],mahesh:['tight','spin'],sk:['bait','pace'],
- heet:['slow','solid'],vishal:['length','pace'],vansh:['fresh','finisher'],jimmy:['flat','finisher']
+ heet:['slow','solid'],vishal:['length','pace'],vansh:['fresh','finisher'],jimmy:['flat','finisher'],yug:['yorker','hitter'],
+ hiren:['death','hitter'],yogin:['turn','spin'],tejas:['cutter','pace'],devo:['tight','solid'],shanky:['mood','finisher'],
+ jaylo:['slow','hitter'],sunit:['length','pace'],vansht:['swing','spin'],jigney:['cutter','finisher'],chavda:['mystery','solid'],akshay:['cutter','pace'],
+ jayesh:['wild','hitter'],vipul:['flat','spin'],pragnesh:['length','solid'],miteshs:['swing','finisher'],ashish:['bait','pace']
 }
 const teams=[// shirt: the word on the chest. word: what they are known for. fire: how early their batters attack
  {id:'jigri',name:'Jigri Yaar',shirt:'Jigri Yaar',word:'Last over',fire:0,men:['jatin','pritesh','parth']},
- {id:'nirma',name:'Nirma Knights',shirt:'Nirma',word:'Hidden gems',fire:.03,men:['divyesh','mitesh','chandrahas']},
+ {id:'nirma',name:'Nirma Knights',shirt:'Nirma',word:'Hidden gems',fire:.03,men:['divyesh','mitesh','chandrahas','akshay']},
  {id:'anytime',name:'Anytime XI',shirt:'Anytime XI',word:'Every pitch',fire:.01,men:['mitul','jay','dipesh','nimit','rahul','kiran']},
- {id:'desad',name:'Desad Express',shirt:'Desad',word:'Pure speed',fire:.05,men:['kamal','jigar','dhavuevil']},
- {id:'jamai',name:'Jamai & Co.',shirt:'Jamai & Co.',word:'Hot and cool',fire:0,men:['nilu','arnav','swapnil']},
+ {id:'desad',name:'Desad Express',shirt:'Desad',word:'Pure speed',fire:.05,men:['kamal','jigar','dhavuevil','sunit','vansht']},
+ {id:'jamai',name:'Jamai & Co.',shirt:'Jamai & Co.',word:'Hot and cool',fire:0,men:['nilu','arnav','swapnil','jaylo']},
  {id:'chand',name:'Chandkheda Kings',shirt:'Chandkheda',word:'Dry pitch',fire:.02,men:['ronu','vaibhav','chintu','jugal']},
- {id:'legends',name:'L.E. Legends',shirt:'L.E. Legends',word:'Swing and traps',fire:.02,men:['yogesh','mahesh','sk']},
- {id:'samba',name:'Samba Squad',shirt:'Samba',word:'Steady',fire:-.02,men:['heet','vishal','jimmy','vansh']}
+ {id:'legends',name:'L.E. Legends',shirt:'L.E. Legends',word:'Swing and traps',fire:.02,men:['yogesh','mahesh','sk','jigney','chavda']},
+ {id:'samba',name:'Samba Squad',shirt:'Samba',word:'Steady',fire:-.02,men:['heet','vishal','jimmy','vansh','yug']},
+ {id:'gec',name:'GEC Bharuch',shirt:'GEC Bharuch',word:'No free runs',fire:.01,men:['hiren','yogin','tejas','devo','shanky']},
+ {id:'jijaji',name:'Jijaji XI',shirt:'Jijaji XI',word:'Pace and spin',fire:.02,men:['jayesh','vipul','pragnesh','miteshs','ashish']}
 ]
 const teamOf=id=>teams.find(t=>t.id===id)
 const lastWas=n=>history.length%6&&history.at(-1)?.result===n
@@ -138,7 +143,8 @@ const helpToday=k=>pitches[surfaceType].help[k]+skies[weather].help[k]
 function bowlWorth(m,have=[]){
  let w=6*helpToday(m.kind)
  if(m.craft==='pitch')w+=['Dry','Dusty'].includes(pitches[surfaceType].name)?.6:-.5
- return w-.25*have.filter(h=>h.kind===m.kind).length
+ m.day??=Math.random()*.3// so that everybody gets a game now and then
+ return w+m.day-.25*have.filter(h=>h.kind===m.kind).length
 }
 // ---------- who beats who: one count for every pair of teams, seen from the side you led ----------
 const pairOf=(mine,his)=>mine+'_'+his,between2=(mine,his)=>diary.rivals[pairOf(mine,his)]
@@ -194,7 +200,7 @@ const icon={
  pitch:'<svg viewBox="0 0 40 20"><path fill="#c79a5b" stroke="#fffdf8" stroke-width="1.5" d="M8 2h28l-5 16H3zM13 2 8 18M31 2l-5 16"/></svg>'
 }
 const kindIcon=[icon.spin,icon.medium,icon.fast]
-const face=m=>{const i=m.look??people.findIndex(p=>p.id===m.id);return '<span class="face" style="background-position:'+(i%5)*25+'% '+floor(i/5)*20+'%"></span>'}
+const face=m=>{const i=m.look??people.findIndex(p=>p.id===m.id);return '<span class="face" style="background-position:'+(i%5)*25+'% '+floor(i/5)*100/9+'%"></span>'}
 const cardOf=(m,i,state,extra='')=>'<button data-i="'+i+'" class="card '+state+'"'+(state==='his'||state==='rest'?' aria-disabled="true"':state==='chosen'?' aria-pressed="true"':'')+' aria-label="'+m.name+', '+kindName[m.kind]+', '+m.word+'">'+face(m)+(state==='mine'?'<em>'+icon.tick+'</em>':state==='his'?'<em>'+icon.lock+'</em>':'')+'<b'+(m.name.length>8?' class="long"':'')+'>'+m.name+formArrow(m.id,1)+'</b><small>'+m.word+'</small>'+extra+'</button>'
 const recordOf=(mine,his)=>{const r=between2(mine,his);return r?.p?r.w+' – '+r.l:''}
 const teamCard=(t,on,foot,mood='')=>'<button class="team'+(on?' chosen':'')+'" data-team="'+t.id+'" aria-pressed="'+!!on+'"><span class="trio">'+teamMen(t).slice(0,3).map(face).join('')+'</span><b>'+t.name+'</b><small class="'+mood+'">'+foot+'</small></button>'
@@ -236,7 +242,7 @@ function showCup(){
   draftBox.innerHTML=cupChampion()+cupTree()+(n?'<p class="titles">Leagues won: '+n+'</p>':'')+'<button id="againCup" class="primary">New league</button>'
  }else{// your kit for the whole league. A league from before there were kits asks once, too.
   $('sides').innerHTML=next?'<b>'+mine.name+'</b>':'<button id="myTeam">'+mine.name+'</button>'
-  draftBox.innerHTML='<p class="plan">'+(next?'Choose your kit for this league':'7 matches  •  semi-finals  •  final')+'</p>'+kitRack()+'<button id="startCup" class="primary">'+(next?'Wear this kit':'Start the league')+'</button>'
+  draftBox.innerHTML='<p class="plan">'+(next?'Choose your kit for this league':(teams.length-1)+' matches  •  semi-finals  •  final')+'</p>'+kitRack()+'<button id="startCup" class="primary">'+(next?'Wear this kit':'Start the league')+'</button>'
  }
 }
 // Between the overs: who bowls next?

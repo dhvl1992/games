@@ -1,6 +1,6 @@
 "use strict";
 // ---------- who plays ----------
-// Thirty people in eight teams (who is in which, and what each one is good at, is in js/draft.js). Nobody bats and bowls in the same match.
+// Everybody in ten teams (who is in which, and what each one is good at, is in js/draft.js). Nobody bats and bowls in the same match.
 // Names can be changed inside the game (settings on the first screen). The id never changes: stats belong to the id,
 // so a renamed player keeps everything he has done.   tone = skin shade 0-4 (see clothes.js), face = 0-5 (see faces.js)
 // Everyone is right-handed unless it says so:  {bat:-1} bats left, {arm:-1} bowls left.
@@ -11,7 +11,12 @@ const people=[
  person('Jigar','4',2,0,{bat:-1,arm:-1}),person('Parth','15',3,4),person('Swapnil','19',1,3),person('Arnav','32',4,0),person('Jimmy','17',0,5),
  person('Vishal','5',2,4),person('Dipesh','27',3,1,{arm:-1}),person('Chandu','36',1,0,{id:'chandrahas'}),person('Mitesh','12',4,3),person('Jugal','20',1,3,{bat:-1}),
  person('Dhavu-Evil','66',3,5,{id:'dhavuevil'}),person('Vansh','3',0,0),person('Heet','99',4,1),person('Nilu','24',2,0),person('Ronu','28',3,3,{bat:-1}),
- person('Vaibhav','13',1,5,{bat:-1,arm:-1}),person('Chintu','45',4,4),person('SK','1',2,5),person('Mahesh','30',0,1,{arm:-1}),person('Yogesh','26',3,0)
+ person('Vaibhav','13',1,5,{bat:-1,arm:-1}),person('Chintu','45',4,4),person('SK','1',2,5),person('Mahesh','30',0,1,{arm:-1}),person('Yogesh','26',3,0),
+ // New men go at the end: the pictures (portraits.webp) and the bowling actions go by the place in this list.
+ person('Hiren','16',3,5),person('Yogin','6',0,1),person('Tejas','33',1,0),person('Devo','29',2,4),person('Shanky','55',1,3),
+ person('Jaylo','22',2,4),person('Sunit','31',0,0),person('Vansh.T','35',1,1,{id:'vansht'}),person('Jigney','37',4,4),person('Chavda','40',2,3),
+ person('Yug','77',0,4),person('Jayesh','25',1,0),person('Vipul','42',2,1),person('Pragnesh','44',0,3),person('Mitesh.S','50',3,4,{id:'miteshs'}),
+ person('Ashish','63',1,5),person('Akshay','34',1,4)
 ];
 // How good each batting position is.  skill and power 0-1.
 // lean, depth, fire are natural habits: side he expects, front or back foot, how early he attacks.

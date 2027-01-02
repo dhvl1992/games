@@ -1,4 +1,4 @@
-// ---------- the league: your team meets the other seven, the best four play the semi-finals, then the final ----------
+// ---------- the league: your team meets every other team once, the best four play the semi-finals, then the final ----------
 // Two points for a win, one for a tie. Level on points: the better run difference, then the match between the two.
 // The other teams' matches are not made up: `played` holds 40 results for each pair, played out by the game itself with the same
 // rules (tests/teams.js), one letter each. The league takes one of them by chance. Kept on this phone.
@@ -7,72 +7,106 @@ const marginLetter=n=>marginABC[clamp(n,-25,25)+25]
 // By how much the bowling side won, in runs. A chase that ended early counts about the runs still possible.
 const marginOf=()=>score<target-1?target-1-score:score===target-1?0:-1-round(balls*1.5)
 const played={// bowling team_batting team
- jigri_nirma:'jbcjTbejgchVWgZYcYcWeaYZbSZwcZejVZVZkWWN',
- jigri_anytime:'dgSdVVaZlWVSbbQZVZZTnMbSswufVYdTYdVYYYWd',
- jigri_desad:'WlYVVZeNbWWWSVedfTTkTWZgWcgfTYdhYddYYTVV',
- jigri_jamai:'cZYbZWSWYZelrWgYYiYYhYdYdcWVWVYWWZWWjYYk',
- jigri_chand:'YYWYgWghaYTbgnPfWlVnWfTbTWWYaWSZWfbYVgeY',
- jigri_legends:'ygWTbWndTWWYbYSbTfWYdWVVjWcoYjQYVVbTYWWa',
- jigri_samba:'bYWYfYYWibgaYYVanhZZeYjZWfoSSuYdqWVbgiVW',
- nirma_jigri:'gbWqTaYZWToebnadiVSddZbbmkbcdWYWTQalfcYZ',
- nirma_anytime:'YeZTWWgWgcTbaWbTavabZcSVWYYiWSbbZYTSWWWY',
- nirma_desad:'jQWfbeWfTgYbYViYVanhbZYZaTYeeWcWclkVdZWc',
- nirma_jamai:'dfbbYVWZWbZbQocZYmZhoccdTbaSWYfhYcZaWhWY',
- nirma_chand:'ZWdpWYddfgcfWbacbYWeYgYWaYeaqnZeZhZYlVaZ',
- nirma_legends:'fPZYNZaSWaSVegeWcQchYQYWVYgTWWlgfWYVZeSW',
- nirma_samba:'jkhYYfcbgYgcVbbhZcsWYiYceVTWaVaYYbdWaZWd',
- anytime_jigri:'aayYceiZYiuWaVYaSaVejVgfWmZgVikflQfWTyZV',
- anytime_nirma:'YhZjYYllcdeieiWqfnZlQewSZafkSYcQYfbfafkl',
- anytime_desad:'hkTemfTkQecSldVYjuWiYdYibqVSYbfTjhYdYWWl',
- anytime_jamai:'ZhafWcekYWaeZadpfbWaVmSaYWWcZeZuQWYYaWeW',
- anytime_chand:'ZkdYYYWaWlcYWideyiWrpTWYYicbZbhTYogPYVTb',
- anytime_legends:'fcWimWYYaaZkWtWYSVdYYVYyYKQaVVVWYQYegaYk',
- anytime_samba:'eVYaeYgYSaTnaYiyZcqecYdYWaTTYhYYtYgafYVW',
- desad_jigri:'fdZhlVYTydYgWibgdYSbZlYYaYtcZgeYeYtibeYp',
- desad_nirma:'ZoaPhYaQYvgggfWpYkhehYYhgYWYWdidcaodhYYW',
- desad_anytime:'YgafjZZbTYZWYYVbxgSZYeYbZeZSVZYdYYYhWfbe',
- desad_jamai:'qZZYZYclbaWgcVYWhaaMaYabjgZYeWdYhYaZVgZW',
- desad_chand:'ZWbYfVPZVcpgdhZVdWTggpWaeVPYTYqVgZWZkTSV',
- desad_legends:'ZcTYdTYebeTWVsjpWaZfWThTYaWfWobfpxWkneVd',
- desad_samba:'ZfghYceVejYhbjdfTdafYkWZhkYnmjYYgYWaWcYp',
- jamai_jigri:'cdYYYgdjZaNVhWTVZZWcdacYbYZjkTZWJTkvPbYc',
- jamai_nirma:'ZZYVjWWQSdaSecccYhbpdfffWvhjVeYplbWcfYhc',
- jamai_anytime:'gYgYQWsKcaleVYshVaYYKgjYYYZTZebhgWZYPQha',
- jamai_desad:'nWqWfaYYVYPVehQaYeaTgWWbYebZSeeYbZcikTVx',
- jamai_chand:'raYaYWSefYaffdYiWfcmideecdddmPYfdTYQaggT',
- jamai_legends:'afhfZyieWMfVWZWYaWaYjhbPYWbjYVbfZdcddnfV',
- jamai_samba:'hdaWaWbYceabiZfWYYeWbbSZbYdYcebidWVdiiYb',
- chand_jigri:'WfdecWTZaYdkZWadibTYNVYugVWebcbZpYYZYYSZ',
- chand_nirma:'YaZVdsiiaSlWSZYfYadcVpyWWZhefYnhTZVeikWc',
- chand_anytime:'WeYhdPeVccZeZiZjVcbYWYgkWaYdYlYceZYZYYYf',
- chand_desad:'YWQVVicPVYdddTZbNcYYhebmNeTVrgcTnVPYoghe',
- chand_jamai:'VgwmaWbTelWWcaVWckjWbTsddVYTYYWcTlYdYxQx',
- chand_legends:'QdhaVTYSZbSSgScYWbtdbdfbWSnyZwfbacecbVpY',
- chand_samba:'agdahdcWWdVakhVWSehYfdihdabkamlSfddZZjZc',
- legends_jigri:'efgbaYZlWWdWNbaZWYgdeeZhyVdhbYcZWfWellcW',
- legends_nirma:'cabWbeYgicfVYZZWeaagebiWefcbdfpwmhWZawaW',
- legends_anytime:'YbYacbdhbfdcWeobWYaZWTYbYZTbegYdfcWbYjYY',
- legends_desad:'YmaYSaVhhZZTYWYWeZseYYWWdhWWbcZaYYpkYSgb',
- legends_jamai:'eYdYZaaqbaencccgZewTpYbcjsYkgYlTabZekkWp',
- legends_chand:'YafYeYaWahalebWQQwdijWYTauWYhbfcYnQVWTci',
- legends_samba:'YekmfegWegaYnVdYWcejgYYnbcfbWchWbYjidYhm',
- samba_jigri:'cWYYYYWYcZaYeZYaPdWYZYYcjaZWSfZibVcTVaZY',
- samba_nirma:'ZgedfVZPZchgeaWYTgYfaYZYVkVeecTZhaYbVdfY',
- samba_anytime:'cYSYdZaVpVkVWbVYYYSTcYeSSQTjWZecYWYgdWYW',
- samba_desad:'bbWidYYWjdyfkWdVaaZeTYWdambSVceWbebfiWlk',
- samba_jamai:'dvYZVYWfhYWTWaYeVaVNcZWYWdYdVbSbdZYWTWWZ',
- samba_chand:'hjTSNcdfgqVVVabdTZcYZgccfeaZYoaYVWcYWYgY',
- samba_legends:'WWQSYZWYYWYWZaYWdYYWVfYZWTfWYTYYZVebYWYZ'
+ jigri_nirma:'VZhTSeTWVMldWqVjeVWVajZWhQlZNTVcskVasKYl',
+ jigri_anytime:'WkWpaYVZcSdYqdiTehYgTMYNfPacVbSVWQYPTVWT',
+ jigri_desad:'mQcYWrjWVQbWnjTVVdieJVSSTanabYQVefSjPiWQ',
+ jigri_jamai:'dVSaSSVdcVeKYPNYWbVNnbWZMaZWVWVNMgcZcQVW',
+ jigri_chand:'etdZKgTcdYjeaTfeWSYcWPZbSWTmanaTNYVWdVYY',
+ jigri_legends:'TQPSZQYQaoSkVYhPWVWTVZWKVaSdVWZcVaSSoTTS',
+ jigri_samba:'WgZVWWhWMVhKZYVhTgaWWWSQJQihYHYVNVSYTecV',
+ jigri_gec:'STnYdlWTkZgTWmyWVaPSNcaYYhfaSTPTSnffHVQV',
+ jigri_jijaji:'VSSfYYQPYKcEKZnVcVWQfbbTNWVahNsVTdSZpQdN',
+ nirma_jigri:'QYSPSeVSNYWWiZpkToTStYTYQTQWVSNcNgPSSmmW',
+ nirma_anytime:'TWbYSQSZWhTZTVmdbVVghZWMSWKTTYfaWVTVVYYj',
+ nirma_desad:'TYbfTkTVgggWTdWaNnTfWgZVWaSSfbSgcMtSWWTg',
+ nirma_jamai:'eaVVaWYbVTTPQWPWhjeTTSYSiScTQnVWgTbQJWvb',
+ nirma_chand:'QlSjeaSlYefQajTYaeThgZjgkVhZWrkWSZbkcjbQ',
+ nirma_legends:'enTcfhHVVSaTSiWQSTVVhkVWVfWTdSWYbZbSPVWG',
+ nirma_samba:'sVTlcVSMPVPkhSTZPoWNWdWWVgVPJPPTYKQWYdcS',
+ nirma_gec:'VhTNTPWQNThWQVVTcYxVYiPZfPGKWVVWWbYcSPsW',
+ nirma_jijaji:'VPVeVTTqbcnZYNPbWTlbgPVPMTSYVMSnmQSSHbbc',
+ anytime_jigri:'VeTNYhTTaNkTakjcMNYcQGYcPTYTaWYQVjYsMQTW',
+ anytime_nirma:'ZVhfYhbcPdYcSkGmsYfZTeWJeVYVVqjvqlaacTVk',
+ anytime_desad:'fEbameaWhdQTQcYWWmVYeilWipiiYQtYeYVWvWSZ',
+ anytime_jamai:'KTTWbdYlWiWnjSYMWSTTlVYVTayYVQWHNVYKdTQQ',
+ anytime_chand:'lfcZjmcZhZTSoYgaYeWntWYqheskpPimTpSZkdZf',
+ anytime_legends:'lWVTWNSgdxZVSYanmSdcQSYVVWWWpcWVSTWWaWfV',
+ anytime_samba:'cKMiQPfbSrcTWVYZxYiSdVyoTVVppYVdKbpVWWZN',
+ anytime_gec:'VTZTVcVgKYSoNZgmdVVVTPEPQKkjacTecWycScbV',
+ anytime_jijaji:'eQYYmcVTWiKeNVYcMVjsVWineiWglYYrYeWYmliN',
+ desad_jigri:'QdcfWWZVTVVZPeZMSQTVWZScgSaQmcfYdTJSaHfb',
+ desad_nirma:'TYlPbZcYcYoiPZWWbghaQVcNeNbWWcYZKVSmYWPQ',
+ desad_anytime:'VPWYTTWNaePSVVYYKZVMSZiYabZErQTdWPMajPWP',
+ desad_jamai:'SZaTWZaKWYZYlgQVTWiTWiTVsVbZYTWSicYVMJTa',
+ desad_chand:'edVnTfSnZxhlgZacSbdeZVgTidSacoWhPbnYYgYQ',
+ desad_legends:'fPiNdYYWNaSSmVneTZSnVWWZQSVmYhcQSYSaiTSV',
+ desad_samba:'GWVfVWWWVfkPceVTYoYTrcVKWfKbSfieQMQdThYh',
+ desad_gec:'WdQKZVcbWNWaWeSdTdVgYjageQoQdaolbNjQTVZT',
+ desad_jijaji:'eSSVdPVgSTiScVejdWdNVJhWeVTZVVQNQPjVZWVf',
+ jamai_jigri:'cWTWZZebYYPWEYWVWdQVegcVaaaNPVviVakNcWGM',
+ jamai_nirma:'kSfSmccidbZVYSWvaTPgbPTkaelYZYWccWYZYWcV',
+ jamai_anytime:'fYTTqVYYjYThkWYbVfVVfYbbTfacYVeNViQVTSVf',
+ jamai_desad:'bVYSYMgQoWZdtbSubjaeancsVknoVmYaVfVQTimN',
+ jamai_chand:'jkZlNjgwWlZgVkSWKagaViZWZnYPVbWkVWWqeccn',
+ jamai_legends:'YQSYYWhaWQbHceVMQTbWffTSfakTTcmWcTTVcahN',
+ jamai_samba:'KMVlbVaWTYgpTjbSNbTYVWTSVNEWVbSYYPYxWVVl',
+ jamai_gec:'WVVPQVcYSbSWVjYWbdVYZnTbdgEWGTeaTVybayTd',
+ jamai_jijaji:'YSWYTWYVVahSpVgTWTYhZSiQWaWbSSerbWQVeVTQ',
+ chand_jigri:'PghSTfTNkSbTWYfVPVSVVTTQWsdaWioZdrNbgmdb',
+ chand_nirma:'mSWWYVbWYsliYVYrVjTaafjgPTTTVekcTQYcmNWq',
+ chand_anytime:'aWacZPPYQYWcQsliYYfWQWQYaTWixYZTxWPVVWaV',
+ chand_desad:'NZWTlprTYjhkcWjQVYayPVZTVZWmaddWdljGVSrb',
+ chand_jamai:'bYckddZYVnNjVfcWYYkrTZWTTijhVTGaWpTYjSfn',
+ chand_legends:'dVpTYVSYaVYbgVWiVdPNcSYWfdVWYlkTmZVbMhja',
+ chand_samba:'bNYWMmhTTWVaVVaVcekVTiVWecWYThQqWZYNWPYg',
+ chand_gec:'YVfdZsVjgmQYQfaTPbgalhWYmaarWjYWhgPYWokd',
+ chand_jijaji:'JfsZYYPWgnYlcWauVhuSgbVTZqehNwQMZfYhTbZS',
+ legends_jigri:'fMVGicqTVWyiibnVhTNrQWVTVcbbkYYNcbYWYaWi',
+ legends_nirma:'YmfZncmhYZWcuhWmmkQfuYWPWhoVVYgNWcbWgcbY',
+ legends_anytime:'oalVsWVhYSZgTWbMPNdTjYiWiWNvbwNbZTibgoYW',
+ legends_desad:'YVffTVQYQWZVcacomVYfcmVfaeTYYcZkiWVckTZY',
+ legends_jamai:'WTVZfYbTmYTWVTiPWWTSTTQZodPiWTTYWjcTaNWT',
+ legends_chand:'NTdgWchYfehlWjbWqpjWZYTrWblgYYPbYVjjbSas',
+ legends_samba:'bWhWWtQdeaNfWeYlZTNKQWwWiWiaVYhTfhcgVVgV',
+ legends_gec:'ZqfZYWdTdcYVmcZbTdVPZPbtTSbYVNKhWlihTonK',
+ legends_jijaji:'SWdWgcTGWifTcjgnZYSdYcoKTjZdVTtaegVVWdWY',
+ samba_jigri:'QvTYPWQclVabQeSPWYYVkhSVSNSZnlNVjTZcQaVM',
+ samba_nirma:'ZWSnVlagVfZZiphskdPcbaYZVScgSWeJimnWWobS',
+ samba_anytime:'idWYSPdWeWVSfWTScTlYYQdffVZbVVmTYdWkTZVV',
+ samba_desad:'VYVokWWQcVeViTcerSbfaWgZaPlYTaafZrSeWhYQ',
+ samba_jamai:'QWbcWjgVTVVVhZTSbJWylcfKbTQWSQwTYTPhWbfV',
+ samba_chand:'YmTdjrVhlqhQjeVeZVTQcYYkoYQqVSWZjkZqNSVV',
+ samba_legends:'iWfgSYWQNVTeYSYVTYaVeSZJKTVmTVTZVVYWibGe',
+ samba_gec:'SHYpwVVWdZaYTeVNlTMTKTSZTHZWWfaWZabWWSWP',
+ samba_jijaji:'iWWbbeaiiVbVeYeWTZuWYomPkmZVwbVTYTfdcYTl',
+ gec_jigri:'MbYZSTYWVVVaamWSaTbafTTlVYlVjSviTdeSWVWY',
+ gec_nirma:'dWeZbYggWaKTmWeVWNeaZSgbTaVbiJVZWkVlTVYa',
+ gec_anytime:'kNlqVWWTjqSVSSSSdhibPMWjYNYdSbSVTGJVWpZQ',
+ gec_desad:'mYTgbYfTlNSmllZVaTTjTNQkbYSgYWjeZGfWceeN',
+ gec_jamai:'kGWYWPaeKWVrMZZKWhWNQZMSTytfYZaVdTNhHPVT',
+ gec_chand:'ZoTQZgkQggTgTnZetfnSTjnWTVebcnTbVVQYWWhf',
+ gec_legends:'abeNVfSTZYNbWWTeTSZVvVQSWaNYYWTaNWVkVQVg',
+ gec_samba:'SjaVTbVQgZNMSZZeTfTdZSYbMMclhYqSTYZiYTjV',
+ gec_jijaji:'cYeMVafTPbZaWScQSfccgNchVTQaZYWcSbVMTTMy',
+ jijaji_jigri:'mVNdSTZMSKQhVWTVYNYYlWTQcYTHVdYrVWaSQcYg',
+ jijaji_nirma:'YTigYhYQdQdPVaaNcjifYPiWWVeGdSbPTppafmeV',
+ jijaji_anytime:'WSSSKTTTpWQYQVeVTwgSWWncfyVYlfrWMQebrGcq',
+ jijaji_desad:'SncTQVMTTZiVVMWjWVjioYZPclrfpTbeSdniTWYS',
+ jijaji_jamai:'VKadWWWPTHWWrVTPWcSNJZTVYGNNPWiWbQSgZPgm',
+ jijaji_chand:'iZgQiVbYoZSSfiQeSaYQdaSYaZYdhWeYNYQhaVaY',
+ jijaji_legends:'WWVcbYegeZWVNWdQVSTSkTTPWTQVQhHTMZYpVVWY',
+ jijaji_samba:'YeiaYTVmfVPVVPVYPZmaQQTjVdqVZQbiYcWpeaqW',
+ jijaji_gec:'YsEVaZWcYhVVwYqVrYehuVWThdiaPVSQQbQSWbfV'
 }
-// cup: {team, kits: {team: shirt name}, rounds: [[[a,b],...] x7], games: [[a,b,by]], semis: [[a,b,by?]], final: [a,b,by?], champion}. by: runs a won by, 0 a tie.
-const cupKey='finisher.league.v1',cupIds=()=>teams.map(t=>t.id)
+// cup: {team, kits: {team: shirt name}, rounds: [[[a,b],...] x9], games: [[a,b,by]], semis: [[a,b,by?]], final: [a,b,by?], champion}. by: runs a won by, 0 a tie.
+const cupKey='finisher.league.v1',cupIds=()=>cup?cup.rounds[0].flat():teams.map(t=>t.id)// a league keeps the teams it began with
 let cup=(o=>o&&Array.isArray(o.rounds)&&Array.isArray(o.games)&&teamsKnown(o)?o:null)(store.get(cupKey,null)),playMode=cup&&!cup.champion?'league':'quick'
-function teamsKnown(o){return typeof o.team==='string'&&o.rounds.length===7&&o.rounds.every(r=>Array.isArray(r)&&r.length===4)}
+function teamsKnown(o){return typeof o.team==='string'&&o.rounds.length>6&&o.rounds.every(r=>Array.isArray(r)&&r.length*2===o.rounds.length+1&&r.every(g=>Array.isArray(g)&&g.every(id=>typeof id==='string')))}
 const keepCup=()=>store.set(cupKey,cup)
 // Everybody meets everybody once: one stays, the others go round the table.
 function newCup(team,shirt=cupShirt){
- let l=shuffled(cupIds());const rounds=[]
- for(let k=0;k<7;k++){rounds.push([0,1,2,3].map(i=>[l[i],l[7-i]]));l=[l[0],l[7],...l.slice(1,7)]}
+ let l=shuffled(teams.map(t=>t.id));const rounds=[],n=l.length-1
+ for(let k=0;k<n;k++){rounds.push(l.slice(0,l.length/2).map((a,i)=>[a,l[n-i]]));l=[l[0],l[n],...l.slice(1,n)]}
  cup={team,rounds,games:[],semis:null,final:null,champion:''};dealKits(shirt)
 }
 // ---------- kits: you choose yours, the others get theirs by chance, and everybody keeps his for the whole league ----------
@@ -95,14 +129,14 @@ function cupTable(){
  const met=(a,b)=>{const g=cup.games.find(g=>g.includes(a)&&g.includes(b));return !g?0:g[0]===a?g[2]:-g[2]}
  return Object.values(row).sort((x,y)=>y.pts-x.pts||y.by-x.by||met(y.id,x.id))
 }
-const cupRound=()=>cup.games.length/4,placeOf=id=>cupTable().findIndex(r=>r.id===id)+1
+const cupRound=()=>cup.games.length/cup.rounds[0].length,placeOf=id=>cupTable().findIndex(r=>r.id===id)+1
 // A tie in a semi-final or the final: the better place in the table goes through.
 const through=([a,b,n])=>n>0||n===0&&placeOf(a)<placeOf(b)?a:b
 // Your next match, or null when the league has no more for you.
 function cupNext(){
  if(!cup||cup.champion)return null
  const mine=l=>l.find(g=>g.includes(cup.team)&&g[2]==null),g=cup.final?mine([cup.final]):cup.semis?mine(cup.semis):mine(cup.rounds[cupRound()])
- return g?{rival:g[0]===cup.team?g[1]:g[0],name:cup.final?'Final':cup.semis?'Semi-final':'Match '+(cupRound()+1)+' of 7'}:null
+ return g?{rival:g[0]===cup.team?g[1]:g[0],name:cup.final?'Final':cup.semis?'Semi-final':'Match '+(cupRound()+1)+' of '+cup.rounds.length}:null
 }
 // Your match is over: n is what you won by. The others play theirs, and the league goes on to the next stage.
 function cupResult(n){
@@ -113,7 +147,7 @@ function cupResult(n){
  for(;;){
   if(cup.final){if(cup.final[2]!=null){cup.champion=through(cup.final);if(cup.champion===cup.team)store.set('finisher.titles',(+store.get('finisher.titles',0)||0)+1)}break}
   if(cup.semis){if(cup.semis.some(g=>g[2]==null))break;cup.final=cup.semis.map(through)}
-  else{if(cup.games.length<28)break;const t=cupTable();cup.semis=[[t[0].id,t[3].id],[t[1].id,t[2].id]]}
+  else{if(cup.games.length<cup.rounds.length*cup.rounds[0].length)break;const t=cupTable();cup.semis=[[t[0].id,t[3].id],[t[1].id,t[2].id]]}
   // Out already? Then the rest is played without you.
   const left=cup.final?[cup.final]:cup.semis;if(left.some(g=>g.includes(cup.team)))break
   left.forEach(set)
