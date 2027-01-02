@@ -28,7 +28,7 @@ The feeling we build for is one sentence: **"I bowled him, yes!"**
 | Rule | Why |
 |---|---|
 | The result comes from the ball, the bat and the men in the field. No win or loss is ever forced | You must be able to trust it |
-| His plan is never told in words, before or after you choose | Reading him is the game |
+| His plan is never told in words before the ball. After it, one short line may say why it worked | Reading him is the game |
 | Few words, clear signs, like cricket on television | Long text is not read |
 | No real cricketer, face, real ground, badge, brand or trophy. We take ideas, not copies | It is our own game, and the page is public |
 | Sounds, heads and code only with a free licence. Sources are in `docs/sound/CREDITS.md`, `assets/players/faces-LICENSE.md` and `MOTION-CREDITS.md` | |
@@ -162,7 +162,7 @@ flowchart LR
 
 - You see the pitch and the runs to defend **before** you pick. The runs are fixed then and never touched again.
 - Two of their men have been in for a while, a third comes next, then the tail. Wickets in hand grow with your rank.
-- Each bowler has one over in a three-over match if you use all three, two at most. Nobody bowls two in a row.
+- Three overs. A bowler may bowl two of them, but not two in a row.
 - You win when they fall short or are all out. One run short is a tie.
 
 The screen during play, and the ring for letting go:
