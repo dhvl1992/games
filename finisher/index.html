@@ -12,7 +12,7 @@
 fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers.get('last-modified'),at=Date.parse(d);if(!r.ok||!at||at<=Date.parse(document.lastModified)+999||performance.now()>9000)return
  if(sessionStorage.getItem('finisher.fresh')===d)return;sessionStorage.setItem('finisher.fresh',d);location.reload()}).catch(()=>{})
 </script>
-<link rel="stylesheet" href="style.css?v=1258-1">
+<link rel="stylesheet" href="style.css?v=1259-1">
 </head>
 <body class="loading">
 <div id="opening" aria-label="Loading">Finisher</div>
@@ -97,7 +97,7 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 </dialog>
 <!-- Order matters: each file uses the ones above it. See README.md for what lives where. -->
 <script src="vendor/three.min.js?v=1224-5"></script>
-<script src="js/stage.js?v=1258-1"></script>
+<script src="js/stage.js?v=1259-1"></script>
 <script src="assets/ground/look.js?v=1228-8"></script>
 <script src="assets/ground/conditions.js?v=1230-7"></script>
 <script src="assets/ground/ground.js?v=1228-7"></script>
@@ -205,17 +205,17 @@ fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>{const d=r.headers
 <script src="js/sound.js?v=1228-12"></script>
 <script src="js/field.js?v=1231-1"></script>
 <script src="js/review.js?v=1231-1"></script>
-<script src="js/broadcast.js?v=1258-1"></script>
+<script src="js/broadcast.js?v=1259-1"></script>
 <script src="js/cinema.js?v=1230-14"></script>
 <script src="js/drama.js?v=1230-12"></script>
 <script src="js/appeal.js?v=1230-13"></script>
-<script src="js/game.js?v=1258-1"></script>
+<script src="js/game.js?v=1259-1"></script>
 <script src="js/lab.js?v=1224-5"></script>
 <script src="js/bat-lab.js?v=1233-3"></script>
 <script src="js/league.js?v=1255-1"></script>
 <script src="js/form-data.js?v=1254-1"></script>
 <script src="js/form.js?v=1253-1"></script>
-<script src="js/draft.js?v=1258-1"></script>
+<script src="js/draft.js?v=1259-1"></script>
 <script src="js/learn.js?v=1256-1"></script>
 <script src="js/tour.js?v=1231-1"></script>
 <script src="js/mp4.js?v=1230-17"></script>

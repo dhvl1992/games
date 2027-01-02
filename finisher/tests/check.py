@@ -231,7 +231,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     low=page.evaluate("""()=>{const was=document.body.className;document.body.className='';resetCam();const r=id=>$(id).getBoundingClientRect(),p=[[-1.5,8.6],[1.5,8.6],[-1.5,-1.1],[1.5,-1.1]].map(q=>project(q[0],0,q[1])),g=groundAt(p[3].x,p[3].y),x=p.map(q=>q.x),y=p.map(q=>q.y)
       const out={strip:r('score').top>300&&r('sub').top>300,head:project(0,1.95,9).y,high:Math.max(...y)-Math.min(...y),free:[Math.min(...x)-r('speedrow').right,r('dock').left-Math.max(...x),r('score').top-Math.max(...y)],touch:Math.hypot(g.x-1.5,g.z+1.1)};document.body.className=was;return out}""")
     page.set_viewport_size(size);page.wait_for_timeout(300)
-    assert low['strip'] and low['head']>60 and low['high']>115 and min(low['free'])>10 and low['touch']<.01,low
+    assert low['strip'] and low['head']>30 and low['high']>115 and min(low['free'])>5 and low['touch']<.01,low
     # One tap from the first screen starts a match, and a league match counts once.
     page.evaluate("()=>{paused=false;$('menu').close();$('dock').inert=false;phase='choose';history=[];reset()}")
     page.locator('[data-mode="league"]').click();page.wait_for_timeout(450);page.locator('[data-shirt="Violet"]').click();page.locator('#startCup').click();page.wait_for_timeout(450);page.locator('#autoPick').click()

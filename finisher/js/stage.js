@@ -22,10 +22,10 @@ function project(x,y,z){
  const s=F/-point.z;
  return {x:midX+point.x*s,y:horizon-point.y*s,s};
 }
-// shift: how far the middle of the picture is moved to the side, in points of the page.
-function setCamera(x,y,z,angle,level,f,shift=0){
+// shift: how far the middle of the picture is moved to the side, in points of the page. near: nothing closer than this is drawn.
+function setCamera(x,y,z,angle,level,f,shift=0,near=.12){
  camera.position.set(x,y,z);yaw=angle;horizon=H*level;F=H*f;midX=W/2+shift;
- camera.fov=2*Math.atan(.5/f)/rad;camera.aspect=W/H;camera.rotation.y=-angle;
+ camera.fov=2*Math.atan(.5/f)/rad;camera.aspect=W/H;camera.near=near;camera.rotation.y=-angle;
  camera.setViewOffset(W,H,-shift,H/2-horizon,W,H);
  camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
@@ -70,10 +70,17 @@ function blendCam(a,b,k){
  if(k<=0)return a;if(k>=1)return b;
  const turn=b[3]-a[3];return [a[0],lerp(a[1],b[1],k),a[2],a[3]+(turn-tau*round(turn/tau))*k,lerp(a[4],b[4],k),Math.exp(lerp(Math.log(a[5]),Math.log(b[5]),k))];
 }
+// Choosing a ball on a phone in landscape: low and close behind the bowler's end, so that the batter is big and the pitch is wide under your thumb.
+// A spot one metre past the middle sits just above the score, the batting crease a little above the middle of the screen. Who stands nearer than that is cut away.
+function closeCam(){
+ const left=$('speedrow').getBoundingClientRect().right,right=$('dock').offsetLeft,near=-1.1,crease=8.84,far=21,all=far+crease-near,low=H*.84,high=H*.49
+ const size=min(.285*H,(right-left-12)/3.05),f=size*far,y=(low-high)/(f/far-f/all)
+ return [0,y,near-far,PI,(low-f*y/far)/H,f/H,(left+right-W)/2,far-5];
+}
 // Choosing a ball: the same tower, zoomed in, so that a short ball still lands above the controls.
 function aimCam(){
  const floor=portrait?clamp($('dock').getBoundingClientRect().top/H||.74,.55,.85)-.015:.96;
- if(lowScreen()){const left=$('speedrow').getBoundingClientRect().right;return pitchCam(-1.6,.30,.85,5,24,(left+$('dock').offsetLeft-W)/2)}
+ if(lowScreen())return closeCam()
  return pitchCam(-1.2,portrait?.19:.17,floor,portrait?3.5:5);
 }
 function resetCam(){setCamera(...aimCam())}
