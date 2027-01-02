@@ -5,7 +5,8 @@
  muted=true;$('menu').close?.();paused=false;reset()
  const play=(size,same,N)=>{const r={won:0,drawn:0,lost:0,wickets:0,balls:0,runs:0,behind:0,runouts:0}
   for(let j=0;j<N;j++){let n=6001+j*77;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
-   newMind();seenBalls=[];startDay5(size)
+   newMind();seenBalls=[];const T=teams.length;board.team=teams[j%T].id;board.rival=teams[(j%T+1+j*3%(T-1))%T].id// every team in turn: what one ball can do depends on who bowls it
+   startDay5(size)
    const all=[...squad,...batters,keeperMan,spareMan].map(m=>m.id);if(new Set(all).size!==18||squad.length!==5||batters.length!==11||bench.length!==9-outs)throw Error('Teams '+all)
    if(!squad.some(m=>m.kind===2)||!squad.some(m=>m.kind===0)||batters.some(m=>m.id==='dhaval'))throw Error('Attack')
    while(balls&&outs<10&&score<target){

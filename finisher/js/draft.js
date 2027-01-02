@@ -161,6 +161,7 @@ function drawDraft(){
 }
 // The first screen has two sides: a quick match against anybody, or the league (js/league.js), which says who is next.
 function toRivals(){
+ joinCup()
  const b=board,next=playMode==='league'?cupNext():null
  if(next){b.team=cup.team;b.rival=next.rival;if(b.stage==='team')b.stage='rival'}
  else if(!b.rival||b.rival===b.team||b.cup)b.rival=newRival()

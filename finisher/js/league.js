@@ -99,9 +99,9 @@ const played={// bowling team_batting team
  jijaji_gec:'YsEVaZWcYhVVwYqVrYehuVWThdiaPVSQQbQSWbfV'
 }
 // cup: {team, kits: {team: shirt name}, rounds: [[[a,b],...] x9], games: [[a,b,by]], semis: [[a,b,by?]], final: [a,b,by?], champion}. by: runs a won by, 0 a tie.
-const cupKey='finisher.league.v1',cupIds=()=>cup?cup.rounds[0].flat():teams.map(t=>t.id)// a league keeps the teams it began with
+const cupKey='finisher.league.v1',cupIds=()=>cup?[...new Set(cup.rounds.flat(2))]:teams.map(t=>t.id)
 let cup=(o=>o&&Array.isArray(o.rounds)&&Array.isArray(o.games)&&teamsKnown(o)?o:null)(store.get(cupKey,null)),playMode=cup&&!cup.champion?'league':'quick'
-function teamsKnown(o){return typeof o.team==='string'&&o.rounds.length>6&&o.rounds.every(r=>Array.isArray(r)&&r.length*2===o.rounds.length+1&&r.every(g=>Array.isArray(g)&&g.every(id=>typeof id==='string')))}
+function teamsKnown(o){return typeof o.team==='string'&&o.rounds.length>6&&o.rounds.every(r=>Array.isArray(r)&&r.length&&r.every(g=>Array.isArray(g)&&g.length===2&&g.every(id=>typeof id==='string')))}
 const keepCup=()=>store.set(cupKey,cup)
 // Everybody meets everybody once: one stays, the others go round the table.
 function newCup(team,shirt=cupShirt){
@@ -109,12 +109,26 @@ function newCup(team,shirt=cupShirt){
  for(let k=0;k<n;k++){rounds.push(l.slice(0,l.length/2).map((a,i)=>[a,l[n-i]]));l=[l[0],l[n],...l.slice(1,n)]}
  cup={team,rounds,games:[],semis:null,final:null,champion:''};dealKits(shirt)
 }
+// A new team in the game comes into a league that is already running, as long as the semi-finals have not begun. What was played stays.
+// You meet it like everybody else. The matches it has missed are spread over the rounds that are left.
+function joinCup(){
+ if(!cup||cup.semis||cup.champion)return
+ const old=cupIds(),late=teams.map(t=>t.id).filter(id=>!old.includes(id));if(!late.length)return
+ const all=[...old,...late],met=(a,b)=>cup.games.some(g=>g.includes(a)&&g.includes(b)),left=[]
+ all.forEach((a,i)=>all.slice(i+1).forEach(b=>{if(!met(a,b))left.push([a,b])}))
+ const rounds=shuffled(left.filter(g=>g.includes(cup.team))).map(g=>[g]),busy=(r,g)=>r.reduce((n,q)=>n+10*q.filter(id=>g.includes(id)).length,r.length)
+ for(const g of shuffled(left.filter(g=>!g.includes(cup.team)))){let best=rounds[0];for(const r of rounds)if(busy(r,g)<busy(best,g))best=r;best.push(g)}
+ cup.rounds=[...cup.rounds.slice(0,cupRound()),...rounds]
+ if(cup.kits){const mine=shirtOf(cup.team),worn=Object.values(cup.kits),free=kitsBeside(mine).filter(k=>!worn.includes(k.name));late.forEach((id,i)=>cup.kits[id]=(free[i]||shirts.find(k=>!Object.values(cup.kits).includes(k.name))).name)}
+ keepCup()
+}
 // ---------- kits: you choose yours, the others get theirs by chance, and everybody keeps his for the whole league ----------
 let cupShirt=shirts[floor(Math.random()*shirts.length)].name,cupAgain=false
 const shirtOf=id=>shirts.find(k=>k.name===cup?.kits?.[id])
 // Only shirts that nobody mixes up with yours, and that stand out from the grass.
+const kitsBeside=mine=>shuffled(shirts.filter(k=>k!==mine&&apart(k.shirt,'#93ab78')>=.62&&apart(k.shirt,mine.shirt)>.7&&apart(k.shirt,mine.shirt)+.35*apart(k.pants,mine.pants)>=.9))
 function dealKits(name){
- const mine=shirts.find(k=>k.name===name)||shirts[0],free=shuffled(shirts.filter(k=>k!==mine&&apart(k.shirt,'#93ab78')>=.62&&apart(k.shirt,mine.shirt)>.7&&apart(k.shirt,mine.shirt)+.35*apart(k.pants,mine.pants)>=.9))
+ const mine=shirts.find(k=>k.name===name)||shirts[0],free=kitsBeside(mine)
  cup.kits={[cup.team]:mine.name};cupIds().filter(id=>id!==cup.team).forEach((id,i)=>cup.kits[id]=free[i].name);keepCup()
 }
 // The shirts of the next match: the league's, or the two drawn for a quick one.
@@ -129,7 +143,7 @@ function cupTable(){
  const met=(a,b)=>{const g=cup.games.find(g=>g.includes(a)&&g.includes(b));return !g?0:g[0]===a?g[2]:-g[2]}
  return Object.values(row).sort((x,y)=>y.pts-x.pts||y.by-x.by||met(y.id,x.id))
 }
-const cupRound=()=>cup.games.length/cup.rounds[0].length,placeOf=id=>cupTable().findIndex(r=>r.id===id)+1
+const cupRound=()=>{let n=cup.games.length,i=0;while(i<cup.rounds.length&&n>=cup.rounds[i].length)n-=cup.rounds[i++].length;return i},placeOf=id=>cupTable().findIndex(r=>r.id===id)+1
 // A tie in a semi-final or the final: the better place in the table goes through.
 const through=([a,b,n])=>n>0||n===0&&placeOf(a)<placeOf(b)?a:b
 // Your next match, or null when the league has no more for you.
@@ -147,7 +161,7 @@ function cupResult(n){
  for(;;){
   if(cup.final){if(cup.final[2]!=null){cup.champion=through(cup.final);if(cup.champion===cup.team)store.set('finisher.titles',(+store.get('finisher.titles',0)||0)+1)}break}
   if(cup.semis){if(cup.semis.some(g=>g[2]==null))break;cup.final=cup.semis.map(through)}
-  else{if(cup.games.length<cup.rounds.length*cup.rounds[0].length)break;const t=cupTable();cup.semis=[[t[0].id,t[3].id],[t[1].id,t[2].id]]}
+  else{if(cup.games.length<cup.rounds.flat().length)break;const t=cupTable();cup.semis=[[t[0].id,t[3].id],[t[1].id,t[2].id]]}
   // Out already? Then the rest is played without you.
   const left=cup.final?[cup.final]:cup.semis;if(left.some(g=>g.includes(cup.team)))break
   left.forEach(set)

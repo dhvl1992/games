@@ -214,9 +214,15 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       cup=kept[0];playMode=kept[1];keepCup();store.set('finisher.titles',kept[2]);return all
     }''')
     print('League', ends, flush=True)
-    # A league begun when there were eight teams goes on with its eight, to the end.
-    assert page.evaluate('''()=>{const kept=cup,mode=playMode,all=teams.slice();teams.length=8;newCup('jigri');teams.push(...all.slice(8));let n=0
-      if(!teamsKnown(cup))throw Error('The old league is thrown away');while(cupNext()&&n++<12)cupResult(9);const ok=cupIds().length===8&&cup.champion==='jigri'&&cup.games.length===28;cup=kept;playMode=mode;keepCup();return ok}''')
+    # New teams come into a running league: nothing played is lost, everybody still meets everybody once, and every shirt is another one.
+    # Once the semi-finals have begun it stays as it is.
+    assert page.evaluate('''()=>{const kept=cup,mode=playMode,all=teams.slice();
+      for(let k=0;k<=7;k++)for(let t=0;t<12;t++){teams.length=8;newCup('jigri');for(let i=0;i<k;i++)cupResult(i%2?-4:6);teams.push(...all.slice(8));const was=JSON.stringify(cup.games),n=cup.games.length;joinCup()
+       if(k===7){if(cupIds().length!==8||!cup.semis)throw Error('Semi-finals changed');continue}
+       if(!teamsKnown(JSON.parse(JSON.stringify(cup))))throw Error('Thrown away');if(JSON.stringify(cup.games)!==was||cupRound()!==k||cup.rounds.length!==9||cupNext().name!=='Match '+(k+1)+' of 9')throw Error('Round '+k)
+       if(new Set(Object.values(cup.kits)).size!==10||cupTable().length!==10)throw Error('Shirts');const met=[];while(!cup.semis){met.push(cupNext().rival);cupResult(9)}
+       if(cup.games.length!==45||cupTable().some(r=>r.p!==9)||new Set(met).size!==9-k||new Set(cup.games.map(g=>[g[0],g[1]].sort().join())).size!==45)throw Error('Fixtures '+k)}
+      cup=kept;playMode=mode;keepCup();return true}''')
     # One tap from the first screen starts a match, and a league match counts once.
     page.evaluate("()=>{paused=false;$('menu').close();$('dock').inert=false;phase='choose';history=[];reset()}")
     page.locator('[data-mode="league"]').click();page.wait_for_timeout(450);page.locator('[data-shirt="Violet"]').click();page.locator('#startCup').click();page.wait_for_timeout(450);page.locator('#autoPick').click()
