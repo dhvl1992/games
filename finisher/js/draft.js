@@ -423,8 +423,8 @@ function draftOver(){
 }
 // Last of all, when every file is here: look what the other phone did.
 if(!/[?&]batlab\b/.test(location.search))sync()
-// The balls of this bowler: one row, and on a phone in landscape a fan around the Bowl button (style.css), one every thirty degrees.
+// The balls of this bowler stand in a fan around the ball in his hand (style.css), one every thirty degrees.
 function fanBalls(){
- const all=[...$('shots').children].filter(b=>!b.hidden);$('shots').style.gridTemplateColumns='repeat('+all.length+',1fr)'
- all.forEach((b,i)=>{const a=(135+15*(all.length-1)-30*i)*rad;b.style.setProperty('--x',(121*cos(a)).toFixed(1)+'px');b.style.setProperty('--y',(121*sin(a)).toFixed(1)+'px')})
+ const all=[...$('shots').children].filter(b=>!b.hidden)
+ all.forEach((b,i)=>{const a=(135+15*(all.length-1)-30*i)*rad;b.style.setProperty('--x',cos(a).toFixed(3));b.style.setProperty('--y',sin(a).toFixed(3))})
 }

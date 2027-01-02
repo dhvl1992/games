@@ -57,31 +57,24 @@ function pitchCam(zb,top,low,wide,y=tower(),shift=0){
  const d=9+towerZ,head=(y-1.95)/d,foot=y/(zb+towerZ),f=min((low-top)/(foot-head),W/H*d/wide);
  return [0,y,-towerZ,PI,top-f*head,f,shift];
 }
-// A phone on its side: the score is a strip at the bottom and the controls stand on both sides (style.css). To choose a ball you look down from higher up,
-// so that the pitch is long in the picture, and it stands in the middle of the free part.
-const lowScreen=()=>!portrait&&H<560
+// On its side the captions at the bottom take a good part of the picture (style.css), so everything stands a little higher.
+const lowScreen=()=>!portrait
 // Look at a point from one of the towers. "tall" is how many metres the picture is high there, "row" where the point sits.
 function lookCam(end,x,y,z,tall,row=.5){
  const h=tower()+3,cz=end*towerZ,dx=x,dz=z-cz,d=hypot(dx,dz),f=d/tall;
- return [0,h,cz,Math.atan2(dx,-dz),row-(lowScreen()?.055:0)-f*(h-y)/d,f];
+ return [0,h,cz,Math.atan2(dx,-dz),row-(lowScreen()?min(.055,20/H):.02)-f*(h-y)/d,f];
 }
 // Go from one framing to another from the same tower.
 function blendCam(a,b,k){
  if(k<=0)return a;if(k>=1)return b;
  const turn=b[3]-a[3];return [a[0],lerp(a[1],b[1],k),a[2],a[3]+(turn-tau*round(turn/tau))*k,lerp(a[4],b[4],k),Math.exp(lerp(Math.log(a[5]),Math.log(b[5]),k))];
 }
-// Choosing a ball on a phone in landscape: low and close behind the bowler's end, so that the batter is big and the pitch is wide under your thumb.
-// A spot one metre past the middle sits just above the score, the batting crease a little above the middle of the screen. Who stands nearer than that is cut away.
-function closeCam(){
- const left=$('speedrow').getBoundingClientRect().right,right=$('dock').offsetLeft,near=-1.1,crease=8.84,far=21,all=far+crease-near,low=H*.84,high=H*.49
- const size=min(.285*H,(right-left-12)/3.05),f=size*far,y=(low-high)/(f/far-f/all)
- return [0,y,near-far,PI,(low-f*y/far)/H,f/H,(left+right-W)/2,far-5];
-}
-// Choosing a ball: the same tower, zoomed in, so that a short ball still lands above the controls.
+// Choosing a ball: low and close behind the bowler's end, so that the batter is big and the pitch is wide under your thumb. A spot one metre past the middle
+// sits just above the controls, the batting crease a little above the middle of the screen. Who stands nearer than that is cut away.
 function aimCam(){
- const floor=portrait?clamp($('dock').getBoundingClientRect().top/H||.74,.55,.85)-.015:.96;
- if(lowScreen())return closeCam()
- return pitchCam(-1.2,portrait?.19:.17,floor,portrait?3.5:5);
+ const left=$('speedrow').getBoundingClientRect().right,right=$('dock').getBoundingClientRect().left,z=-1.1,far=21,all=far+8.84-z,low=H*(portrait?.67:.84),high=H*(portrait?.385:.49)
+ const size=portrait?min(.15*H,(W-24)/3.05):min(.285*H,(right-left-12)/3.05),f=size*far,y=(low-high)/(f/far-f/all)
+ return [0,y,z-far,PI,(low-f*y/far)/H,f/H,portrait?0:(left+right-W)/2,far-5];
 }
 function resetCam(){setCamera(...aimCam())}
 // The point on the ground under a point of the screen.

@@ -23,6 +23,7 @@ put.rotation.set(0,0,0);put.scale.setScalar(1);stitches.frustumCulled=false;
 const farSeam=new THREE.Mesh(new THREE.TorusGeometry(.0352,.0026,6,40),seamMat);
 const ball=new THREE.Group();leather.castShadow=true;ball.add(leather,ridge,stitches,farSeam);scene.add(ball);
 function dressBall(white){
+ document.body.classList.toggle('whiteball',!!white);// the ball in your hand on the screen is the same one (style.css)
  leather.material.map=leather.material.bumpMap=ballSkins[white?1:0];leather.material.emissive.set(white?'#8d8a84':'#7a0c16');leather.material.needsUpdate=true;
  ridgeMat.color.set(white?'#d9d4c8':'#7c0d1a');seamMat.color.set(white?'#59606e':'#ecd2a4');
 }

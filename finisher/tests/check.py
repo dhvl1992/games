@@ -225,13 +225,15 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       cup=kept;playMode=mode;keepCup();return true}''')
     # One button: full screen and back.
     page.click('#wide');page.wait_for_function("document.fullscreenElement&&document.body.classList.contains('filled')");page.click('#wide');page.wait_for_function("!document.fullscreenElement&&!document.body.classList.contains('filled')")
-    # A phone on its side: score in a strip at the bottom, pace on the left, balls and Bowl on the right, and the whole pitch free between them.
-    # The place to choose is at least 115 points high and a touch there gives exactly that place.
-    size=page.viewport_size;page.set_viewport_size({'width':780,'height':360});page.wait_for_timeout(300)
-    low=page.evaluate("""()=>{const was=document.body.className;document.body.className='';resetCam();const r=id=>$(id).getBoundingClientRect(),p=[[-1.5,8.6],[1.5,8.6],[-1.5,-1.1],[1.5,-1.1]].map(q=>project(q[0],0,q[1])),g=groundAt(p[3].x,p[3].y),x=p.map(q=>q.x),y=p.map(q=>q.y)
-      const out={strip:r('score').top>300&&r('sub').top>300,head:project(0,1.95,9).y,high:Math.max(...y)-Math.min(...y),free:[Math.min(...x)-r('speedrow').right,r('dock').left-Math.max(...x),r('score').top-Math.max(...y)],touch:Math.hypot(g.x-1.5,g.z+1.1)};document.body.className=was;return out}""")
+    # Both ways up: captions in a strip at the bottom, the place to choose is high and wide enough for a thumb, nothing lies on the middle of the pitch,
+    # and a touch gives exactly the place under it.
+    size=page.viewport_size
+    for w,h,least in ((780,360,115),(412,800,190),(360,640,150),(1280,720,200)):
+      page.set_viewport_size({'width':w,'height':h});page.wait_for_timeout(300)
+      low=page.evaluate("""()=>{const was=document.body.className;document.body.className='';resetCam();const r=id=>$(id).getBoundingClientRect(),p=[[-1.5,8.6],[1.5,8.6],[-1.5,-1.1],[1.5,-1.1]].map(q=>project(q[0],0,q[1])),g=groundAt(p[3].x,p[3].y),y=p.map(q=>q.y)
+        const out={strip:r('score').top>H*.8&&r('sub').top>H*.8,head:project(0,1.95,9).y,high:Math.max(...y)-Math.min(...y),wide:abs(p[1].x-p[0].x),free:Math.min(r('score').top-Math.max(...y),r('dock').left-r('speedrow').right,Math.min(...p.map(q=>q.x)),W-Math.max(...p.map(q=>q.x))),touch:Math.hypot(g.x-1.5,g.z+1.1)};document.body.className=was;return out}""")
+      assert low['strip'] and low['head']>30 and low['high']>least and low['wide']>190 and low['free']>5 and low['touch']<.01,(w,h,low)
     page.set_viewport_size(size);page.wait_for_timeout(300)
-    assert low['strip'] and low['head']>30 and low['high']>115 and min(low['free'])>5 and low['touch']<.01,low
     # One tap from the first screen starts a match, and a league match counts once.
     page.evaluate("()=>{paused=false;$('menu').close();$('dock').inert=false;phase='choose';history=[];reset()}")
     page.locator('[data-mode="league"]').click();page.wait_for_timeout(450);page.locator('[data-shirt="Violet"]').click();page.locator('#startCup').click();page.wait_for_timeout(450);page.locator('#autoPick').click()

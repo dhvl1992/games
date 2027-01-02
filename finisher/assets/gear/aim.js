@@ -3,7 +3,7 @@
 const paint=(color,opacity)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
 const flatRing=(a,b)=>new THREE.RingGeometry(a,b,48).rotateX(-PI/2),flatDisc=r=>new THREE.CircleGeometry(r,36).rotateX(-PI/2);
 const aimSpot=new THREE.Group();
-aimSpot.add(new THREE.Mesh(flatDisc(.15),paint('#ffffff',.20)),new THREE.Mesh(flatRing(.150,.182),paint('#ffffff',.96)),new THREE.Mesh(flatDisc(.034),paint('#c4232f',1)));
+aimSpot.add(new THREE.Mesh(flatDisc(.16),paint('#ffffff',.14)),new THREE.Mesh(flatRing(.160,.180),paint('#ffffff',.92)),new THREE.Mesh(flatDisc(.034),paint('#c4232f',1)));
 aimSpot.position.y=.012;aimSpot.visible=false;scene.add(aimSpot);
 // A dark ball mark stays on the pitch after it bounces.
 const landMark=new THREE.Mesh(flatDisc(.07),paint('#7d1420',.85));landMark.position.y=.014;landMark.visible=false;scene.add(landMark);
