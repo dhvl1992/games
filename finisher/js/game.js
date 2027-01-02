@@ -160,13 +160,18 @@ function hud(){
   +Array.from({length:max(0,6-bowled)},(_,i)=>'<i class="'+(i?'':'current')+'"></i>').join('')
  drawOdds()
 }
-const ballIcon={top:'M4 8Q22-2 24 24M18 18l6 6 5-7',flight:'M4 24Q20-10 37 22M28 19l9 4 2-10',cross:'M8 4 34 24M34 4 8 24',slower:'M4 14h7m6 0h6m6 0h9M31 8l7 6-7 6',bouncer:'M4 6 20 23 38 4M30 4h8v8',slowbouncer:'M4 8l5 5m4 4 5 5m4-3 5-5m4-4 5-5M28 4h9v9',yorker:'M6 3 32 24M32 13v11H20'}
+const ballIcon={top:'M4 8Q22-2 24 24M18 18l6 6 5-7',flight:'M4 24Q20-10 37 22M28 19l9 4 2-10',cross:'M33 14A12 12 0 1 1 33 13.9M9 14H33M15 9.5v9M21 9.5v9M27 9.5v9',slower:'M4 14h7m6 0h6m6 0h9M31 8l7 6-7 6',bouncer:'M4 6 20 23 38 4M30 4h8v8',slowbouncer:'M4 8l5 5m4 4 5 5m4-3 5-5m4-4 5-5M28 4h9v9',yorker:'M6 3 32 24M32 13v11H20'}
 function updateChoice(){
  $('km').textContent=selection.speed
  for(const b of document.querySelectorAll('[data-swing]')){const w=+b.dataset.swing,on=(!selection.kind||bothWays(selection.kind))&&w*batSide()===selection.swing,label=swingName(w);b.lastChild.textContent=label;b.setAttribute('aria-label',label);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on)}
  const two=extrasNow()
  if(two)two.forEach((e,i)=>{const b=$('extra'+i),on=selection.kind===e.id;b.lastChild.textContent=e.name;b.dataset.ball=e.id;b.querySelector('path').setAttribute('d',ballIcon[e.id]);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',e.full)})
  $('side').lastChild.textContent=around?'Around':'Over';$('side').setAttribute('aria-label','Bowling '+(around?'around':'over')+' the wicket. Tap to change.')
+ $('side').classList.toggle('right',laneSide()<0)
+ const now=document.querySelector('#shots .selected');$('play').dataset.ball=now?now.lastChild.textContent:''
+ for(const b of $('shots').children){const d=b.querySelector('path').getAttribute('d'),at=d.match(/^M(\S+?)[ ,](\d+)/);let o=b.querySelector('.dot');if(!o){o=document.createElementNS('http://www.w3.org/2000/svg','circle');o.setAttribute('class','dot');b.firstChild.append(o)}// the red ball where its path begins
+  o.setAttribute('cx',at[1]);o.setAttribute('cy',at[2]);o.setAttribute('r',d===ballIcon.cross?0:5)}
+ {const e=$('speed');e.style.setProperty('--v',100*(e.value-e.min)/max(1,e.max-e.min)+'%')}
  placeAim();freshAim=true// the next picture shows it: one picture for a beat of the screen, however often the finger moves
 }
 $('side').onclick=()=>{if(phase!=='ready'||paused)return
