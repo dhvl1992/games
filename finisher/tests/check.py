@@ -132,19 +132,24 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert hits[0][1] < .15 and hits[1][1] > .35 and hits[1][0] > hits[0][0] + .2, hits
     # The training film: both endings play through, the promise is kept, and the match is as it was before.
     film = page.evaluate('''()=>{const draw=gl.render,raf=window.requestAnimationFrame,was=[striker.name,phase,active,$('menu').open],out=[];gl.render=()=>{};
-      try{for(const kind of ['yorker','full','good','short','trick'])for(const learned of [true,false]){startCamp(manOf('mitul'),{kind,learned});const b=camp.balls,end=b.at(-1);let n=0;
-        while(camp&&n++<900){elapsed+=.05;camp.dt=.05;playCamp(elapsed)}out.push([kind,learned,b[0].miss,!end.miss&&!end.wicket,n])}
+      try{for(const kind of ballNames)for(const learned of [true,false]){startCamp({learned,grew:Object.fromEntries(campKinds.map(k=>[k,{was:1,lv:learned?3:1,kind}]))});const b=camp.balls,men=new Set(b.map(s=>s.man.id)).size;let n=0;
+        while(camp&&n++<900){elapsed+=.05;camp.dt=.05;playCamp(elapsed)}out.push([kind,learned,b[0].miss,b.slice(1).every(s=>!s.miss&&!s.wicket),b.slice(1).every(s=>s.miss),men,n])}
       }finally{gl.render=draw;if(camp)endCamp()}return {out,same:JSON.stringify(was)===JSON.stringify([striker.name,phase,active,$('menu').open])}}''')
     print('Camp', json.dumps(film), flush=True)
-    assert film['same'] and all(m and hit == learned and n < 900 for _, learned, m, hit, n in film['out']), film
-    # A batter learns you: your habits are read from the matches, practice runs in its own thread, and a studied batter is right or wrong about you.
+    assert film['same'] and all(first and hit == learned and missed != learned and men == 3 and n < 900 for _, learned, first, hit, missed, men, n in film['out']), film
+    # Asked twice, a practice match comes out the same (one in eighty differs a little: where a fielder stood before).
+    # The batters learn you: your habits are read from the matches, practice runs in its own thread, and a studied side is right or wrong about you.
+    # The kinds never become alike: whatever they learn, a hitter stays more daring than a finisher, he more than the rest, and a solid man least.
     learn = page.evaluate('''async()=>{const keep=[campBook,records],L={yorker:1,good:5.6},g=[];for(let m=0;m<10;m++){const h=[];for(let i=0;i<18;i++){const k=momentNow(h)==='four'?'yorker':'good';h.push({x:.1,L:L[k],speed:130,swing:0,kind:'',bowler:1+i%2,len:lenOf(L[k]),line:1,result:i%4===1?4:1})}g.push(h)}
-      const D=ballsIn(g),tab=habitTable(D),main=mainHabit(tab,D).k,man=manOf('mitul'),job={man:{id:man.id,bats:man.bats,bat:1},balls:D,need:32,n:40,seed:9},mind={mind:strengthOf(man).mind,trust:1,commit:1,tab};
+      const D=ballsIn(g),tab=habitTable(D),main=mainHabit(tab,D).k,job={balls:D,need:32,n:80,seed:9},side=t=>Object.fromEntries(campKinds.map(k=>[k,{mind:batCards[k].mind,trust:t,commit:t,tab}])),R=campRange;
+      const apart=R.hitter.daring[0]>R.finisher.daring[1]&&R.finisher.daring[0]>R.pace.daring[1]&&R.finisher.daring[0]>R.spin.daring[1]&&min(R.pace.daring[0],R.spin.daring[0])>R.solid.daring[1]&&R.solid.rotate[0]>R.hitter.rotate[1]&&campKinds.every(k=>mindParts.every(q=>batCards[k].mind[q]>=R[k][q][0]&&batCards[k].mind[q]<=R[k][q][1]));
       const w=new Worker(new URL('js/brain.js?nolive',document.baseURI)),ask=m=>new Promise((ok,no)=>{w.onmessage=e=>e.data.error?no(Error(e.data.error)):ok(e.data.out??e.data.ready);w.onerror=e=>no(Error(e.message));w.postMessage(m)});
-      try{await ask({load:[...document.scripts].map(s=>s.src).filter(s=>s&&!/moves-live|bat-lab|reel|mp4|tour|camp\\.js/.test(s))});const before=[striker.name,phase,outs,balls,score].join(),a=await ask({id:1,...job,mind:null}),b=await ask({id:2,...job,mind}),c=await ask({id:3,...job,mind:null});
-       return {four:guessFrom(tab.four).k,main,same:a.join()===c.join(),better:b[0]>a[0],won:[a[0],b[0]],alone:before===[striker.name,phase,outs,balls,score].join()}}finally{w.terminate();[campBook,records]=keep}}''')
+      try{await ask({load:[...document.scripts].map(s=>s.src).filter(s=>s&&!/moves-live|bat-lab|reel|mp4|tour|camp\\.js/.test(s))});const before=[striker.name,phase,outs,balls,score].join(),a=await ask({id:1,...job,types:null}),b=await ask({id:2,...job,types:side(1)}),c=await ask({id:3,...job,types:null});
+       const turn=side(0);turn.solid.mind={...turn.solid.mind,rotate:6};const d=await ask({id:4,...job,n:160,types:side(0)}),e=await ask({id:5,...job,n:160,types:turn}),one=x=>x.sum.solid[3]/x.sum.solid[0];
+       return {four:guessFrom(tab.four).k,main,same:abs(a.w-c.w)<.04,won:[a.w,b.w],singles:[one(d),one(e)],apart,alone:before===[striker.name,phase,outs,balls,score].join()}}finally{w.terminate();[campBook,records]=keep}}''')
     print('Learn', json.dumps(learn), flush=True)
-    assert learn['four'] == 'yorker' and learn['main'] == 'good' and learn['same'] and learn['better'] and learn['alone'], learn
+    assert learn['four'] == 'yorker' and learn['main'] == 'good' and learn['same'] and learn['won'][1] > learn['won'][0] and learn['alone'] and learn['apart'], learn
+    assert learn['singles'][1] > learn['singles'][0] + .05, learn
     # Form: five scores and five figures for everybody, a match is written down once, and it only nudges.
     form = page.evaluate('''()=>{const keep=JSON.stringify(book()),c=card,was=[striker,partner],ids=people.filter(p=>crew[p.id]).map(p=>p.id);
       const all=ids.every(i=>lastOf(i)[0].length===5&&lastOf(i)[1].length===5&&lastOf(i)[0].every(goodScore)&&lastOf(i)[1].every(goodFigure));

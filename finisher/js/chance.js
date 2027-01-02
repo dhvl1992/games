@@ -9,12 +9,12 @@
 // Mind: what he listens to when he decides. This is the part that can be evolved.
 const ballKinds=[['full','Full'],['good','Good length'],['short','Short'],['yorker','Yorker'],['trick','Slower, tricks'],['turn','Spin']]
 const batCards={
- hitter:{body:{full:5,good:3,short:4,yorker:1,trick:1,turn:3},mind:{daring:5,patience:1,respect:2,form:4,keep:1}},
- solid:{body:{full:3,good:3,short:2,yorker:4,trick:4,turn:3},mind:{daring:1,patience:5,respect:4,form:2,keep:5}},
- finisher:{body:{full:4,good:3,short:3,yorker:4,trick:3,turn:2},mind:{daring:4,patience:3,respect:3,form:3,keep:3}},
- spin:{body:{full:4,good:3,short:2,yorker:2,trick:3,turn:5},mind:{daring:3,patience:4,respect:2,form:3,keep:3}},
- pace:{body:{full:4,good:3,short:5,yorker:3,trick:2,turn:1},mind:{daring:3,patience:2,respect:3,form:4,keep:3}},
- tail:{body:{full:3,good:1,short:1,yorker:1,trick:1,turn:1},mind:{daring:4,patience:0,respect:4,form:1,keep:1}}
+ hitter:{body:{full:5,good:3,short:4,yorker:1,trick:1,turn:3},mind:{daring:5,patience:1,respect:2,form:4,keep:1,rotate:1}},
+ solid:{body:{full:3,good:3,short:2,yorker:4,trick:4,turn:3},mind:{daring:1,patience:5,respect:4,form:2,keep:5,rotate:3}},
+ finisher:{body:{full:4,good:3,short:3,yorker:4,trick:3,turn:2},mind:{daring:4,patience:3,respect:3,form:3,keep:3,rotate:2}},
+ spin:{body:{full:4,good:3,short:2,yorker:2,trick:3,turn:5},mind:{daring:3,patience:4,respect:2,form:3,keep:3,rotate:2}},
+ pace:{body:{full:4,good:3,short:5,yorker:3,trick:2,turn:1},mind:{daring:3,patience:2,respect:3,form:4,keep:3,rotate:2}},
+ tail:{body:{full:3,good:1,short:1,yorker:1,trick:1,turn:1},mind:{daring:4,patience:0,respect:4,form:1,keep:1,rotate:2}}
 }
 const cardFor={Destroyer:'hitter',Anchor:'solid',Finisher:'finisher',Technician:'pace',Innovator:'spin',Tailender:'tail'}
 const cardsMade={}
@@ -60,7 +60,7 @@ const settled=man=>clamp((man.b||0)/12)// the first balls are the hardest
 // Out, and runs 0 1 2 4 6, for each choice. Measured in this game, ball by ball.
 function oddsFor(way,f,gap=.5){
  if(way===0)return {out:.012,r:[.63,.34,.01,.008,0]}
- if(way===1){const four=clamp(.02+.09*f+.05*(gap-.5)),none=lerp(.36,.15,clamp(f*1.6)),two=.26,out=lerp(.040,.010,clamp(f*2));return {out,r:[none,1-out-four-none-two,two,four,0]}}
+ if(way===1){const four=clamp(.02+.09*f+.05*(gap-.5)),none=lerp(.36,.15,clamp(f*1.6)),two=.19,out=lerp(.040,.010,clamp(f*2));return {out,r:[none,1-out-four-none-two,two,four,0]}}
  const out=f<.5?lerp(.27,.145,clamp((f-.25)/.25)):lerp(.145,.085,clamp((f-.5)/.35)),four=clamp(.03+(f-.3)*.35,.02,.25)+.05*(gap-.5),six=clamp((f-.37)*.42),none=lerp(.16,.04,f),two=.2
  return {out,r:[none,max(.04,1-out-four-max(0,six)-none-two),two,max(0,four),max(0,six)]}
 }
@@ -73,16 +73,20 @@ const winOdds=(()=>{let T=null;const N=70,B=24
  const worth=(o,w,b,n)=>{let v=o.out*at(w-1,b-1,n);for(let i=0;i<5;i++)v+=o.r[i]*at(w,b-1,n-[0,1,2,4,6][i]);return v}
  return {at:(w,b,n)=>{if(!T)make();return at(w,b,n)},worth:(o,w,b,n)=>{if(!T)make();return worth(o,w,b,n)}}
 })()
+// Soft hands: he drops it into the gap and takes one, so that the other man gets the strike. The more he likes to rotate, and the better the other man hits, the oftener.
+const softHands=man=>clamp(.16+.11*mindOf(man).rotate+.5*clamp((partner?.power??0)-(man.power??0),0,.3))
 // What he makes of it. `fit` is the truth, the answer comes from what he sees.
 function weigh({fit,hidden,gap,type,man,aggro,panic}){
  const sharp=clamp(man.skill-(type==='Tailender'?.25:0)+.12*settled(man)),calm=steady()
  const seen=clamp(fit+hidden+bell()*lerp(.34,.13,sharp))
  const w=10-outs,n=target-score,tight=winOdds.at(w,balls,n),room=.25+3*tight*(1-tight)// nothing to play for, nothing to lean on
- const {daring,patience,respect,form,keep}=mindOf(man)
+ const {daring,patience,respect,form,keep,rotate}=mindOf(man)
  const lean=(.013*(daring-3)+.12*(aggro-.45)+.012*form*calm-.011*respect*bowlerMood()-.012*patience*(1-settled(man))-.012)*room
+ // A single brings the other man on strike: good when he hits harder than you, unless it is the last ball of the over.
+ const mate=clamp(.5+2.2*((partner?.power??man.power??.8)-(man.power??.8)),0,1),single=.034*(rotate-2)*(.3+mate)*(balls%6===1?-.6:1)*room
  const shaky=(.032+.05*(1-sharp)+.012*(1-settled(man))+(panic?.10:0))*room
  let best=0,top=-1;const v=[]
- for(let way=0;way<3;way++){const o=oddsFor(way,seen,gap),s=winOdds.worth(o,w,balls,n)-.05*(keep-3)*o.out*room+[-.25,0,1][way]*lean+bell()*shaky;v.push(s);if(s>top){top=s;best=way}}
+ for(let way=0;way<3;way++){const o=oddsFor(way,seen,gap),s=winOdds.worth(o,w,balls,n)-.05*(keep-3)*o.out*room+[-.25,0,1][way]*lean+(way===1?single:0)+bell()*shaky;v.push(s);if(s>top){top=s;best=way}}
  return {way:best,seen,v}
 }
 // How far this is from comfortable, for him, now.

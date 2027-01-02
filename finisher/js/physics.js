@@ -299,7 +299,7 @@ function decide(fixture=null){
  let batMass=.40+.54*solid
  let restitution=(.16+.34*solid)*(1-.14*clamp(abs(along)/.22)**2)
  let transfer=(1+restitution)/(1+.156/batMass)
- const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(good?roles[active].hit:roles[active].loose)*(type==='Anchor'?.93:1)*(charge?1.06:1)*own.tame*(1-.40*strain)
+ const desiredSpeed=([15.5,31.2,38.4][mode]+familiar*.9+(spin?1.6:0)+(toss?1.5:0)+tune.drive*guess)*air1.soft*(.80+.20*man.power)*(1-tune.wide*stretch)*(1+.05*calm3+.10*bad)*(good?roles[active].hit:roles[active].loose)*(type==='Anchor'?.93:1)*(charge?1.06:1)*own.tame*(1-.40*strain)*(human&&mode===1&&!bad&&Math.random()<softHands(man)?between(.32,.46):1)
  let elevation=[-6,1,31][mode]+between(-2.4,2.4)+offset*52
  if(mode===2&&strain)elevation+=(Math.random()<.72?38:-22)*strain*Math.random()// under it, or on top of it
  if(mode===2&&jam)elevation-=14

@@ -97,7 +97,7 @@ const diary=(()=>{let b=null,me=store.get('finisher.phone','');const key='finish
  b.mine=()=>b.parts[me]??={xp:0,games:0,rivals:{}}
  b.sum=()=>{b.xp=b.games=0;b.rivals={};for(const q of Object.values(b.parts)){b.xp+=q.xp;b.games+=q.games;for(const [id,r] of Object.entries(q.rivals)){const t=b.rivals[id]||={p:0,w:0,l:0};t.p+=r.p;t.w+=r.w;t.l+=r.l}}}
  b.save=()=>{b.sum();store.set(key,b)};b.sum();return b})()
-const packDiary=()=>({parts:diary.parts,offset:diary.offset,streak:diary.streak,at:diary.at,added:diary.added,gone:diary.gone,form:book(),camp:{men:camps().men}})
+const packDiary=()=>({parts:diary.parts,offset:diary.offset,streak:diary.streak,at:diary.at,added:diary.added,gone:diary.gone,form:book(),camp:{types:camps().types,gen:camps().gen}})
 // Join what another phone saved. Counts only grow, so the bigger one is the newer one.
 function takeDiary(o){
  if(!o||typeof o!=='object')return false
@@ -166,8 +166,8 @@ function newRival(){const o=teams.filter(t=>t.id!==board.team&&t.id!==lastRival&
 // You have said whom you play: his best three for the day, and your own people with you among them.
 function meetThem(){
  const b=board;if(!b.cup)lastRival=b.rival;b.stage='pick';b.mine=[]
- b.his=teamMen(teamOf(b.rival)).map(m=>[Math.random()+(m.id===b.hero?9:campOf(m.id)?.4:0),m]).sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>x[1])
- b.hero='';b.pool=[...teamMen(teamOf(b.team)),abilities(b.you)].sort((x,y)=>y.kind-x.kind)
+ b.his=teamMen(teamOf(b.rival)).map(m=>[Math.random(),m]).sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>x[1])
+ b.pool=[...teamMen(teamOf(b.team)),abilities(b.you)].sort((x,y)=>y.kind-x.kind)
 }
 // Three from each side are chosen. The rest of his team bats after them, the rest of yours fields; neighbours fill the empty places.
 function dealTeams(){
@@ -216,7 +216,7 @@ function showDraft(){
   const n=b.mine.length
   $('situation').innerHTML='Defend <em>'+(target-score)+'</em> off <em>'+balls+'</em>'
   $('sides').innerHTML=shirtIcon(kits.bowl)+'<b>'+mine.name+'</b><i>v</i><button id="otherCaptain" aria-label="Play another team"'+(b.done?' disabled':'')+'><b>'+his.name+'</b></button>'+shirtIcon(kits.bat)
-  draftBox.innerHTML=pitchLine()+'<i>•</i>'+(10-outs)+' wickets left</div><div class="theirs"><small>They bat</small>'+b.his.map((m,i)=>'<span role="button" tabindex="0" data-his="'+i+'" aria-label="'+m.name+', what he can hit">'+face(m)+'<b>'+m.name+formArrow(m.id,0)+campMark(m.id)+'</b><small>'+batsAs[m.bats][0]+'</small></span>').join('')+'</div>'
+  draftBox.innerHTML=pitchLine()+'<i>•</i>'+(10-outs)+' wickets left</div><div class="theirs"><small>They bat</small>'+b.his.map((m,i)=>'<span role="button" tabindex="0" data-his="'+i+'" aria-label="'+m.name+', what he can hit">'+face(m)+'<b>'+m.name+formArrow(m.id,0)+'</b><small>'+batsAs[m.bats][0]+'</small></span>').join('')+'</div>'
    +'<div class="pickhead"><b>Pick 3 bowlers</b><span>'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span></div>'
    +'<div id="cards" class="'+(b.pool.length<5?'four':b.pool.length>6?'many':'')+'">'+b.pool.map((m,i)=>cardOf(m,i,b.mine.includes(m)?'mine':'','<span class="kind" title="'+kindName[m.kind]+'">'+kindIcon[m.kind]+'</span>')).join('')+'</div>'
    // A tap picks him, another tap puts him back. Nothing is final until you press the button.
