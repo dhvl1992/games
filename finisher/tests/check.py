@@ -225,10 +225,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       cup=kept;playMode=mode;keepCup();return true}''')
     # One button: full screen and back.
     page.click('#wide');page.wait_for_function("document.fullscreenElement&&document.body.classList.contains('filled')");page.click('#wide');page.wait_for_function("!document.fullscreenElement&&!document.body.classList.contains('filled')")
-    # A phone on its side: the batter and the keeper behind him stand below the score, and a short ball can still be aimed at.
+    # A phone on its side: score in a strip at the bottom, pace on the left, balls and Bowl on the right, and the whole pitch free between them.
+    # The place to choose is at least 115 points high and a touch there gives exactly that place.
     size=page.viewport_size;page.set_viewport_size({'width':780,'height':360});page.wait_for_timeout(300)
-    low=page.evaluate("()=>{resetCam();const q=[project(0,1.95,9).y,project(0,0,-1.1).y];return q}");page.set_viewport_size(size);page.wait_for_timeout(300)
-    assert low[0]>110 and low[1]<352,low
+    low=page.evaluate("""()=>{const was=document.body.className;document.body.className='';resetCam();const r=id=>$(id).getBoundingClientRect(),p=[[-1.5,8.6],[1.5,8.6],[-1.5,-1.1],[1.5,-1.1]].map(q=>project(q[0],0,q[1])),g=groundAt(p[3].x,p[3].y),x=p.map(q=>q.x),y=p.map(q=>q.y)
+      const out={strip:r('score').top>300&&r('sub').top>300,head:project(0,1.95,9).y,high:Math.max(...y)-Math.min(...y),free:[Math.min(...x)-r('speedrow').right,r('dock').left-Math.max(...x),r('score').top-Math.max(...y)],touch:Math.hypot(g.x-1.5,g.z+1.1)};document.body.className=was;return out}""")
+    page.set_viewport_size(size);page.wait_for_timeout(300)
+    assert low['strip'] and low['head']>60 and low['high']>115 and min(low['free'])>10 and low['touch']<.01,low
     # One tap from the first screen starts a match, and a league match counts once.
     page.evaluate("()=>{paused=false;$('menu').close();$('dock').inert=false;phase='choose';history=[];reset()}")
     page.locator('[data-mode="league"]').click();page.wait_for_timeout(450);page.locator('[data-shirt="Violet"]').click();page.locator('#startCup').click();page.wait_for_timeout(450);page.locator('#autoPick').click()

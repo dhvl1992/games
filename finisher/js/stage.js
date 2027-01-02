@@ -15,17 +15,18 @@ const villageParts=[];// hidden when the match is in the stadium
 const still=m=>{m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);return m};
 
 // ---------- camera: the game speaks in "where, which way, horizon height, zoom" ----------
-let W,H,D,F,horizon,portrait,yaw=0,quality=1,maxPoints=2;// maxPoints: the most points of the screen for one point of the page
+let W,H,D,F,horizon,portrait,midX=0,yaw=0,quality=1,maxPoints=2;// maxPoints: the most points of the screen for one point of the page
 const point=new V();
 function project(x,y,z){
  point.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);
  const s=F/-point.z;
- return {x:W/2+point.x*s,y:horizon-point.y*s,s};
+ return {x:midX+point.x*s,y:horizon-point.y*s,s};
 }
-function setCamera(x,y,z,angle,level,f){
- camera.position.set(x,y,z);yaw=angle;horizon=H*level;F=H*f;
+// shift: how far the middle of the picture is moved to the side, in points of the page.
+function setCamera(x,y,z,angle,level,f,shift=0){
+ camera.position.set(x,y,z);yaw=angle;horizon=H*level;F=H*f;midX=W/2+shift;
  camera.fov=2*Math.atan(.5/f)/rad;camera.aspect=W/H;camera.rotation.y=-angle;
- camera.setViewOffset(W,H,0,H/2-horizon,W,H);
+ camera.setViewOffset(W,H,-shift,H/2-horizon,W,H);
  camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 
@@ -52,17 +53,17 @@ const put=new THREE.Object3D();
 // move: they turn and they zoom. The long lens keeps bowler, umpire and batter close together in the picture.
 const tower=()=>portrait?13:9,towerZ=62;
 // Frame the pitch: the batter's head stays at row "top", the ground at zb sits at row "low". "wide" is the least width to show, in metres.
-function pitchCam(zb,top,low,wide){
- const y=tower(),d=9+towerZ,head=(y-1.95)/d,foot=y/(zb+towerZ),f=min((low-top)/(foot-head),W/H*d/wide);
- return [0,y,-towerZ,PI,top-f*head,f];
+function pitchCam(zb,top,low,wide,y=tower(),shift=0){
+ const d=9+towerZ,head=(y-1.95)/d,foot=y/(zb+towerZ),f=min((low-top)/(foot-head),W/H*d/wide);
+ return [0,y,-towerZ,PI,top-f*head,f,shift];
 }
-// A phone on its side is low, and the score takes a quarter of it. There everything starts further down and is smaller, so that the batter's head,
-// the keeper and the slips stand below the score. On a high screen nothing changes.
-const belowScore=(top,px,most)=>H<560&&!portrait?clamp(px/H,top,most):top
+// A phone on its side: the score is a strip at the bottom and the controls stand on both sides (style.css). To choose a ball you look down from higher up,
+// so that the pitch is long in the picture, and it stands in the middle of the free part.
+const lowScreen=()=>!portrait&&H<560
 // Look at a point from one of the towers. "tall" is how many metres the picture is high there, "row" where the point sits.
 function lookCam(end,x,y,z,tall,row=.5){
  const h=tower()+3,cz=end*towerZ,dx=x,dz=z-cz,d=hypot(dx,dz),f=d/tall;
- return [0,h,cz,Math.atan2(dx,-dz),row-f*(h-y)/d,f];
+ return [0,h,cz,Math.atan2(dx,-dz),row-(lowScreen()?.055:0)-f*(h-y)/d,f];
 }
 // Go from one framing to another from the same tower.
 function blendCam(a,b,k){
@@ -72,13 +73,14 @@ function blendCam(a,b,k){
 // Choosing a ball: the same tower, zoomed in, so that a short ball still lands above the controls.
 function aimCam(){
  const floor=portrait?clamp($('dock').getBoundingClientRect().top/H||.74,.55,.85)-.015:.96;
- return pitchCam(-1.2,portrait?.19:belowScore(.17,130,.365),floor,portrait?3.5:5);
+ if(lowScreen()){const left=$('speedrow').getBoundingClientRect().right;return pitchCam(-1.6,.30,.85,5,24,(left+$('dock').offsetLeft-W)/2)}
+ return pitchCam(-1.2,portrait?.19:.17,floor,portrait?3.5:5);
 }
 function resetCam(){setCamera(...aimCam())}
 // The point on the ground under a point of the screen.
 function groundAt(px,py){
  if(py<=horizon+8)return null;
- const p=camera.position,d=F*p.y/(py-horizon),side=(px-W/2)/F*d;
+ const p=camera.position,d=F*p.y/(py-horizon),side=(px-midX)/F*d;
  return new V(p.x+sin(yaw)*d+cos(yaw)*side,0,p.z-cos(yaw)*d+sin(yaw)*side);
 }
 function resize(){

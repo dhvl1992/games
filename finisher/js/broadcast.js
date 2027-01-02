@@ -18,7 +18,7 @@ function framePlay(cam, points, minHeight=0){
   top=min(top,slope);bottom=max(bottom,slope)
  }
  const f=min(lens,.38*W/H/wide,.59/max(.001,bottom-top),depth/max(.01,minHeight))
- return [x,y,z,yaw1,.496-f*(top+bottom)/2,f]
+ return [x,y,z,yaw1,(lowScreen()?.44:.496)-f*(top+bottom)/2,f]
 }
 function directPlay(s,after,at,rest,v){
  const r=s.relay,a=s.act

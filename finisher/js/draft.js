@@ -367,7 +367,7 @@ if(!/[?&](batlab|test|classic)\b/.test(location.search)){
   if(current()?.who){const w=selection.swing*batSide();if(!mayBowl(w))selection.swing=([1,0,-1].find(mayBowl)??0)*batSide()||0}
   const ways=[...document.querySelectorAll('[data-swing]')];for(const b of ways)b.hidden=!!current()?.who&&!mayBowl(+b.dataset.swing)
   $('extra1').hidden=!(day5||n>=3)
-  document.body.classList.toggle('ownfield',!!day5||n>=2);$('shots').style.gridTemplateColumns='repeat('+(ways.filter(b=>!b.hidden).length+[0,1].filter(i=>!$('extra'+i).hidden).length)+',1fr)'
+  document.body.classList.toggle('ownfield',!!day5||n>=2);{const n=ways.filter(b=>!b.hidden).length+[0,1].filter(i=>!$('extra'+i).hidden).length;$('shots').style.gridTemplateColumns='repeat('+n+',1fr)';$('shots').dataset.n=n}
   old()
  })(updateChoice)
  recordBall=(old=>function(s,note){old(s,note);const d=deliveries.at(-1);if(d&&s.trap?.shock>=.6&&!s.wide&&(s.wicket||s.miss||s.edge||s.mistimed))d.set=1})(recordBall)
