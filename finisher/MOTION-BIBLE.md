@@ -1,15 +1,40 @@
-# The motion bible, and where the game stands
+# The motion bible: how everybody moves
+
+This is the book about movement only. Everything else, and what is still open, is in [BIBLE.md](BIBLE.md).
 
 Source: the doc "Cricket motion bible for Finisher". One character per step, then a look on the phone.
 
 | Step | What | State |
 |---|---|---|
 | 1 | Bowler: fast, medium, spin | done |
-| 2 | Batter: shots from video, leave, trigger, finishes, running, dive, how he takes being out | revised, phone review pending |
-| 3 | Keeper: where he stands, rise when the ball pitches, side-steps, gloves that give, stumping | done (tossing the ball to a close fielder, and running after a ball behind him, come with the throws in step 4) |
-| 4 | Fielders: walk in, hop at the hit, long barrier, slide at the rope, sidearm and underarm throws | partly there |
-| 5 | Positions: chaser, both ends covered, backer-up 10-20 m behind on the line of the throw, others drift in | partly there |
-| 6 | Appeals, umpire signals, walk-offs, handshakes, end of the over | partly there |
+| 2 | Batter: shots from video, leave, trigger, finishes, running, dive, how he takes being out | done: all 18 shots rebuilt, then gone over again on 1 January 2027 (see below) |
+| 3 | Keeper: where he stands, rise when the ball pitches, side-steps, gloves that give, stumping | done (not there: tossing the ball to a close fielder). Short balls dip after the bat, so he reaches about 99 in 100 |
+| 4 | Fielders: walk in, hop at the hit, long barrier, slide at the rope, sidearm and underarm throws | mostly done: dives both ways, flying catches, saves at the rope, long and quick throws. Not there: walking in, the hop at the hit, sidearm and underarm |
+| 5 | Positions: chaser, both ends covered, backer-up 10-20 m behind on the line of the throw, others drift in | mostly done: both ends covered, one man backs up 5 m behind, nobody runs through anybody |
+| 6 | Appeals, umpire signals, walk-offs, handshakes, end of the over | mostly done: the appeal, the finger and the shake of the head, wide and no ball, walk-offs, the victory walk. Not there: signals for four and six, handshakes |
+
+## The rule for the arm, and the second look at every shot (1 January 2027)
+
+**Elbow, grip and bat are nearly one straight line.** Seen from the side it bends a little outward, seen by the bowler a little inward. The elbow leads and pulls the bat. The bat comes down in line with the ball, not round from outside.
+
+Where a chapter below says something else about the elbow or the way down, this table is newer.
+
+| Shot | What changed |
+|---|---|
+| Straight drive | the elbow goes down a little, then forward, then up to the shoulder at the ball. The bat waits longer behind the hands |
+| Cover drive | the same arm. Cover, straight and on drive only to a full ball below the knee (48 cm) |
+| On drive | the bat comes straight down. Before, it swung 23 cm out to the off side first |
+| Flick | the same: it swung 40 cm out. The elbow is below the shoulder and above the grip |
+| Back-foot punch | pose as before. Only for defence or one or two, never lofted |
+| Square cut | the bat stays high and opens to the off side, weight and head over the back leg, the ball met a little later |
+| Pull | met 7 cm further in front, arms out, front elbow down |
+| Pick-up | straight down, turning to leg only at the end, front elbow down |
+| Lofted drive | the bat leans about 13° at the ball, not 32°. The front leg stays out of the way |
+| Slog sweep | front elbow down, met 4 cm further in front |
+| Both defences | elbow level with the shoulder, forearm hanging down. The height of the ball decides: under the middle of the thigh he goes forward, above it back |
+| Late cut | the bat stays on the off side on the way down and stops low, pointing to third man |
+
+When he stands deep the bat goes over the stumps in the backlift on most balls.
 
 ## Step 1, measured (`bowling/`)
 
@@ -135,7 +160,7 @@ Flat video has no depth, so a leg that points at the camera looks bent. From the
 | Fastest hip rise or fall in 0.1 s, except the sweep | a few cm | 13.7 cm | 5.5 cm |
 | Fastest in the sweep | | 22.7 cm | 11.0 cm |
 
-`tests/batting.js` fails when any of these leave their range. Ducking under a bouncer and the walking steps down the pitch are outside this check: there the knees must bend more. Fixes 2 (wrists) and 3 (bat face) are open.
+`tests/batting.js` fails when any of these leave their range. Ducking under a bouncer and the walking steps down the pitch are outside this check: there the knees must bend more. Fixes 2 (wrists) and 3 (bat face) came with the shots, one by one.
 
 ## Step 2 review — straight drive
 
@@ -167,7 +192,7 @@ The measured pelvis travel is 23.1 cm from the top of the backlift to impact and
 
 The 100 ms plant and knee angles are animation choices for this example. [Stretch et al.](https://pubmed.ncbi.nlm.nih.gov/10189076/) and [Penn and Spratford](https://researchsystem.canberra.edu.au/ws/files/5520362/Are_current_coaching_recommendations_for_cricket_batting_technique_supported_by_biomechanical_research.pdf) describe front-foot timing and knee flexion. [Stuelcken et al.](https://pubmed.ncbi.nlm.nih.gov/15807374/) describe coordination in match drives. The timing can vary with the stroke and delivery.
 
-The other eight strokes still use the earlier system below. The previous nine-stroke preview includes the superseded straight drive. The reference off and on drives still need back-foot work. A passing contact test alone does not establish that a shot looks natural.
+Since then every stroke has been rebuilt in the same way (the chapters below). The nine-stroke preview is older than that. A passing contact test alone does not establish that a shot looks natural.
 
 ## Earlier Step 2 revision — nine batting strokes
 

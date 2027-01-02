@@ -2,6 +2,8 @@
 
 3D cricket: you bowl, the batter tries to win. Read his feet, weight and bat before you choose the ball. Plain HTML/CSS/JS + Three.js (r160, in `vendor/`). No build step.
 
+**How the whole game works, looks and is balanced: [BIBLE.md](BIBLE.md).** This page only says which file does what.
+
 ## What lives where
 
 | Folder | What | Change it to… |
@@ -57,6 +59,7 @@
 | `js/camp.js` | The training film: nets, coach, three balls, and a picture of what he learned. `?camp` shows it alone, `?camp=none` when nothing was learned | change the film |
 | `js/learn.js`, `js/brain.js` | All five kinds of batter learn your bowling every ten matches, each in his own family with his own limits (`campRange`) and his own reward (`campJob`), so they never become alike. Habits come from your own matches, the genetic algorithm runs in a second thread, and there is an exam on matches they have not seen. `?campdemo` tries it on a phone without matches | how often, how long, how much he gains |
 | `js/tricks.js` | The five balls of each bowler, the set-up (`trapFor`), the kinds of batters and their nerve | change a ball, or how much a set-up is worth |
+| `BIBLE.md` | The whole game: look, players, rules, odds, learning, what is open | after every change people can notice. Its tables and pictures come from the game: `python tests/bible.py --pictures` |
 | `MOTION-BIBLE.md` | The rules for how everybody moves, and what is done | after every step |
 | `assets/moves/batting/motion.js` | Ten real batting strokes, read frame by frame from video: body, feet, hands and bat | do not edit by hand; each row is one moment |
 | `assets/moves/batting/legs.js` | The batter's knees by rule (degrees per shot); the hips follow | change how much a knee bends in a shot |
@@ -98,7 +101,7 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 
 ![The five grounds](docs/grounds.webp)
 - Wind moves the landing spot, so aim off against it. It also carries big hits.
-- **Fields:** eight, in `fields` in `js/game.js`, as `[angle, metres]` from the batter. Keep to the rules: 9 men, at most 5 outside the circle, 5 on the leg side, 2 behind square leg.
+- **Fields:** eight, in `fields` in `js/field.js`, as `[angle, metres]` from the batter. Keep to the rules: 9 men, at most 5 outside the circle, 5 on the leg side, 2 behind square leg.
 - Batters aim for the gaps, and step across if they learn you always bowl wide.
 - Wides follow the real twenty-over rules (`wideCall` in `js/physics.js`): the off-side line moves with a batter who steps across, a ball between his legs and the stumps is never a wide, a ball over his head is.
 - **Test match**: they bat for a draw, you have to take the wickets left. `edge`, `temper` and `craft` in `js/day5.js` set the contest. A few lines in `js/physics.js` ask `day5`: the leave, the bat-pad catch, wider edges, no free hit. In every other match `day5` is null and nothing changes.
@@ -111,7 +114,7 @@ Touch the pitch: that is where the ball lands if the release tap is perfect. Ear
 
 - Every match is the last three overs. Wickets, runs, pitch, weather and time change.
 - Poses and ball paths are worked out for a right-hander, then mirrored with `batSide()` and `armOf()`. Lines and fields mean off side or leg side of whoever is batting.
-- Every match shuffles all 16 people, so nobody bats and bowls in the same match.
+- Nobody bats and bowls in the same match. (`?classic` shuffles everybody into two sides.)
 - Records belong to a person's `id`. Renaming someone in the game changes only the name, so old records stay with that player.
 - Only runs, balls and wickets from balls bowled in the game count.
 
