@@ -122,7 +122,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     pairs = page.evaluate('()=>(' + script('teams.js') + ')(' + str(20) + ')')
     share = sum(r[0] + r[2] for r in pairs.values()) / sum(r[1] + r[3] for r in pairs.values())
     print('Teams', len(pairs), round(share, 2), flush=True)
-    assert len(pairs) == 56 and .35 < share < .49, share  # about two wins in five, as asked for
+    assert len(pairs) == 90 and .35 < share < .49, share  # about two wins in five, as asked for
     # What a man can hit: a yorker is hardly ever a boundary, a loose full ball often is, and he can tell them apart (js/chance.js).
     hits = page.evaluate('''()=>{const R=Math.random,out=[];let n=5;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
       try{for(const L of [.9,3.2]){let big=0,far=0;for(let i=0;i<900;i++){if(i%20===0){drawMatch();newMind();seenBalls=[];const b=batsAs.finisher;striker={...striker,bats:'finisher',skill:b[1],power:b[2],type:b[3]}}active=1+i%2;history=[];outs=6;balls=14;score=150;target=172
@@ -190,7 +190,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       const R=Math.random,out=[];let N=5;Math.random=()=>((N=Math.imul(N,1664525)+1013904223>>>0)/4294967296);const keep=[seenBalls,board];
       for(const kind of [0,1,2]){const o=[0,0,0]
        for(const id of Object.keys(crew).filter(i=>manOf(i).kind===kind))for(let j=0;j<150;j++){
-        redraft=false;drawMatch();level=0;const me=manOf(id);board.team='jigri';do board.rival=teams[pick(8)].id;while(teamOf(board.rival).men.includes(id));if(board.rival==='jigri')board.team='nirma'
+        redraft=false;drawMatch();level=0;const me=manOf(id);board.team='jigri';do board.rival=teams[pick(teams.length)].id;while(teamOf(board.rival).men.includes(id));if(board.rival==='jigri')board.team='nirma'
         meetThem();board.mine=[me,...board.pool.filter(m=>m.id!==id)].slice(0,3);dealTeams();active=kind;bowlers=[me,me,me];attack[kind].who=me;history=[];balls=18-6*pick(3);fieldPick=1;around=false;seenBalls=[];newMind()
         for(let k=0,b=0;b<6&&outs<10&&k<14;k++){shot=null;arrange();stance=readBatter();commit()
          selection={x:between(-.1,.24),L:between(4.4,7.2),speed:current().stock-pick(3)*4,swing:pick(3)-1,kind:''};shot={release:releaseOf(),batter:striker,auto:bell()*38};shot=decide()
@@ -199,13 +199,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       Math.random=R;[seenBalls,board]=keep;reset();return out}''')
     print('Kinds', [[round(v, 2) for v in k] for k in kinds], flush=True)
     assert kinds[1][0] < min(kinds[0][0], kinds[2][0]) and max(k[0] for k in kinds) - kinds[1][0] < 4.2 and kinds[0][1] > max(kinds[1][1], kinds[2][1]) and kinds[2][1] > kinds[1][1], kinds
-    # The league, 300 times over: 28 matches, seven for everybody, four go on, one champion, and it always ends.
+    # The league, 300 times over: 45 matches, nine for everybody, four go on, one champion, and it always ends.
     ends = page.evaluate('''()=>{
       const kept=[cup,playMode,store.get('finisher.titles',0)],all={won:0,final:0,semi:0,out:0}
       for(let k=0;k<300;k++){
-       const me=cupIds()[k%8],met=[];newCup(me);let n=0
-       while(cupNext()){if(++n>9)throw Error('The league does not end');met.push(cupNext().rival);if(cupNext().rival===me)throw Error('You meet yourself');cupResult(k%3===0?pick(41)-20:k%3===1?-1:9)}
-       const t=cupTable();if(cup.games.length!==28||t.some(r=>r.p!==7)||new Set(met.slice(0,7)).size!==7)throw Error('Fixtures')
+       const me=teams[k%10].id,met=[];newCup(me);let n=0
+       while(cupNext()){if(++n>11)throw Error('The league does not end');met.push(cupNext().rival);if(cupNext().rival===me)throw Error('You meet yourself');cupResult(k%3===0?pick(41)-20:k%3===1?-1:9)}
+       const t=cupTable();if(cup.games.length!==45||t.some(r=>r.p!==9)||new Set(met.slice(0,9)).size!==9)throw Error('Fixtures')
        if(new Set(cup.semis.flatMap(g=>g.slice(0,2))).size!==4||!cup.champion||!cup.final.includes(cup.champion))throw Error('Knockout')
        if(k%3===2&&cup.champion!==me||k%3===1&&cup.champion===me)throw Error('Wrong champion')
        all[cup.champion===me?'won':cup.final.includes(me)?'final':cup.semis.some(g=>g.includes(me))?'semi':'out']++
@@ -214,17 +214,20 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
       cup=kept[0];playMode=kept[1];keepCup();store.set('finisher.titles',kept[2]);return all
     }''')
     print('League', ends, flush=True)
+    # A league begun when there were eight teams goes on with its eight, to the end.
+    assert page.evaluate('''()=>{const kept=cup,mode=playMode,all=teams.slice();teams.length=8;newCup('jigri');teams.push(...all.slice(8));let n=0
+      if(!teamsKnown(cup))throw Error('The old league is thrown away');while(cupNext()&&n++<12)cupResult(9);const ok=cupIds().length===8&&cup.champion==='jigri'&&cup.games.length===28;cup=kept;playMode=mode;keepCup();return ok}''')
     # One tap from the first screen starts a match, and a league match counts once.
     page.evaluate("()=>{paused=false;$('menu').close();$('dock').inert=false;phase='choose';history=[];reset()}")
     page.locator('[data-mode="league"]').click();page.wait_for_timeout(450);page.locator('[data-shirt="Violet"]').click();page.locator('#startCup').click();page.wait_for_timeout(450);page.locator('#autoPick').click()
     page.wait_for_function("phase==='ready'&&board.cup")
     page.evaluate("()=>{score=target;balls=2;phase='end';draftOver();modal(true)}")
-    assert page.evaluate("[cup.games.length,$('again').hidden,$('redraft').hidden,cupTable().find(r=>r.id===cup.team).l]") == [4, True, True, 1]
+    assert page.evaluate("[cup.games.length,$('again').hidden,$('redraft').hidden,cupTable().find(r=>r.id===cup.team).l]") == [5, True, True, 1]
     # Everybody keeps his kit for the whole league, no two the same, and nobody looks like you.
     worn = page.evaluate("[kits.bowl.name,kits.bat.name===cup.kits[board.rival],new Set(Object.values(cup.kits)).size]")
-    assert worn == ['Violet', True, 8], worn
-    assert page.evaluate("()=>{const kept=JSON.stringify(cup.kits);for(const k of shirts){dealKits(k.name);const l=Object.values(cup.kits).map(n=>shirts.find(s=>s.name===n));if(new Set(l).size!==8||l.slice(1).some(o=>apart(o.shirt,k.shirt)<.7))return false}cup.kits=JSON.parse(kept);keepCup();return true}")
-    page.locator('#resume').click();page.wait_for_function("cupNext().name==='Match 2 of 7'&&kits.bowl.name==='Violet'&&kits.bat.name===cup.kits[board.rival]&&board.rival===cupNext().rival")
+    assert worn == ['Violet', True, 10], worn
+    assert page.evaluate("()=>{const kept=JSON.stringify(cup.kits);for(const k of shirts){dealKits(k.name);const l=Object.values(cup.kits).map(n=>shirts.find(s=>s.name===n));if(new Set(l).size!==10||l.slice(1).some(o=>apart(o.shirt,k.shirt)<.7))return false}cup.kits=JSON.parse(kept);keepCup();return true}")
+    page.locator('#resume').click();page.wait_for_function("cupNext().name==='Match 2 of 9'&&kits.bowl.name==='Violet'&&kits.bat.name===cup.kits[board.rival]&&board.rival===cupNext().rival")
     page.locator('[data-mode="quick"]').click();assert page.evaluate("!board.cup&&board.rival!==board.team")
     # No ball, free hit, dropped catch, and the second after the result: played in the real loop.
     late = page.evaluate('''()=>{const R=Math.random,raf=window.requestAnimationFrame,draw=gl.render,kept=[active,striker,partner,bench,balls,outs,score,target,history,deliveries,feed];let n=1,T=performance.now()+1e4;gl.render=()=>{};window.requestAnimationFrame=()=>0;Math.random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)

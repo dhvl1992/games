@@ -6,7 +6,7 @@
 
 | Folder | What | Change it to… |
 |---|---|---|
-| `assets/players/names.js` | The 30 people (10 fast, 10 medium, 10 spin), who is left-handed, batting positions, the shuffle | make someone left-handed (`bat:-1` bats left, `arm:-1` bowls left), rebalance positions |
+| `assets/players/names.js` | The 47 people (new ones go at the end of the list), who is left-handed, batting positions, the shuffle | make someone left-handed (`bat:-1` bats left, `arm:-1` bowls left), rebalance positions |
 | `assets/players/kits.js` | 20 shirt designs, two picked per match | add or change shirts (one line each) |
 | `assets/players/shapes.js` | Body, head, helmet, pads, gloves, joints | improve the body |
 | `assets/players/clothes.js` | Skin, face, shirt patterns | improve looks |
@@ -40,11 +40,11 @@
 | `assets/gear/` | `bat.js`, `ball.js`, stumps, bails, dust, the aim spot. `loft.js` has the shape helpers | improve equipment. The name on bat and ball is `brand` in `bat.js` |
 | `assets/ground/conditions.js` | Every pitch, weather and time of day: look and behaviour in one table | add or rebalance conditions |
 | `assets/moves/joints.js` | what a joint can do: after every fielding pose the elbows and knees take a place a real shoulder or hip allows, and no arm goes into the body | the limits, in radians, in `naturalJoints` |
-| `js/league.js` | The league: kits for the whole league (pictures: `tests/kits.py`), seven matches, semi-finals, final, and the saved results (`played`) the other teams draw from | run `tests/teams.js` with 40 matches and paste the letters if the balance changes |
+| `js/league.js` | The league: kits for the whole league (pictures: `tests/kits.py`), everybody meets everybody, semi-finals, final, and the saved results (`played`) the other teams draw from | run `tests/teams.js` with 40 matches and paste the letters if the balance changes |
 | `js/day5.js` | Test match, the last day: three sizes, two elevens, batters who play for time, Test fields, the ageing ball and pitch, tired bowlers, evening light, saving before every ball, a draw | run `tests/check.py` (it plays Tests with `tests/day5.js`) |
 | `assets/moves/celebrations/cup.js` | How a league ends: podium, cup, sparks, paper and fireworks (at night), or the slow walk off | times and places are the lists `winners`, `losers` and the numbers beside them |
 | `js/lighter.js` | The same picture for less work: fewer corners on far men, nothing drawn that nobody sees, the ground painted once a match on slow phones | `cells`, `sheets`; the steps are `renderScales` in `js/game.js`; the choices in the settings are `pictures` there |
-| `js/draft.js` | The match: eight teams (`teams`), your team against another, three of your own bowl, who beats who, one tag per player, small body signs from the batter (`tell`), XP and ranks. `?classic` opens the older game without these | a player is a name in `crew` with two words: his tag and how he bats. Add his id to a team in `teams` too. `tags`, `crafts`: what a tag means. `pay`, `ranks`, `opens`: XP. XP is counted per phone and summed (`takeDiary`) |
+| `js/draft.js` | The match: ten teams (`teams`), your team against another, three of your own bowl, who beats who, one tag per player, small body signs from the batter (`tell`), XP and ranks. `?classic` opens the older game without these | a player is a name in `crew` with two words: his tag and how he bats. Add his id to a team in `teams` too. `tags`, `crafts`: what a tag means. `pay`, `ranks`, `opens`: XP. XP is counted per phone and summed (`takeDiary`) |
 | `assets/players/portraits.webp` | The faces on the pick screen, made by `tests/portraits.py` from the game's own heads | run it again after a new face |
 | `assets/ground/venues.js` | The five grounds, one function each: stands, buildings, what stands behind them | add a ground (also one line in `grounds`, `conditions.js`) |
 | `assets/ground/landscape.js` | Parts for the grounds: mountains, city, trees, roofs, windows that light up | better parts |
