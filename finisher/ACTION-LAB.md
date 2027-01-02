@@ -1,5 +1,7 @@
 # Action Lab
 
+The lab will be taken out of the game later. Nothing new is added to it: it knows 9 bowling actions, the game has 13.
+
 Change how the players move, on your phone, while the game waits. Settings → **Open Action Lab**, or the pause menu.
 
 ## Checklist
